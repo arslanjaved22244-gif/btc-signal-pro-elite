@@ -23,7 +23,17 @@ class LiveInferenceSafetyTests(unittest.TestCase):
         self.assertEqual(MODULE.authorize_candidate("BUY_NOW", {"passed": True}), "WAIT")
 
     def test_feature_schema_mismatch_blocks_old_model_bundle(self):
-        self.assertNotEqual("causal-context-v2", "causal-context-v3-macd")
+        with self.assertRaisesRegex(RuntimeError, "feature schema mismatch"):
+            MODULE.validate_feature_schema(
+                {"feature_version": "causal-context-v2"},
+                AI.FEATURE_VERSION
+            )
+
+    def test_matching_feature_schema_is_accepted(self):
+        self.assertTrue(MODULE.validate_feature_schema(
+            {"feature_version": AI.FEATURE_VERSION},
+            AI.FEATURE_VERSION
+        ))
 
     def test_wait_only_threshold_blocks_directional_candidate(self):
         self.assertEqual(AI.predict_actionable_class([0.8, 0.1, 0.1], 1.0), 1)
