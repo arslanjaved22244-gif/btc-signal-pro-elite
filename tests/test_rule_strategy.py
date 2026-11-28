@@ -72,6 +72,27 @@ class RuleStrategyTests(unittest.TestCase):
         self.assertGreater(result["average_net_return_pct"], 0)
         self.assertEqual(result["signal"], "LONG")
 
+    def test_negative_calibration_candidate_fails_closed(self):
+        end = 1_700_000_000_000
+        rows5 = [
+            {"time": end - (500 - i) * 300_000, "open": 10000,
+             "high": 10001, "low": 9999, "close": 10000, "volume": 100}
+            for i in range(500)
+        ]
+        def higher(duration):
+            return [{"time": end - (300 - i) * duration} for i in range(300)]
+        data = {
+            "5m": {"ok": True, "candles": rows5},
+            "15m": {"ok": True, "candles": higher(900_000)},
+            "1h": {"ok": True, "candles": higher(3_600_000)},
+            "4h": {"ok": True, "candles": higher(14_400_000)}
+        }
+        with patch.object(RULE, "_direction_at", return_value="LONG"):
+            result = RULE.evaluate(data)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["status"], "NO_PROFITABLE_CALIBRATION_CANDIDATE")
+        self.assertEqual(result["signal"], "WAIT")
+
     def test_costs_are_included_in_net_return(self):
         gross = 0.0010
         net = gross - RULE.COST_ROUND_TRIP
