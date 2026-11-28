@@ -92,10 +92,20 @@ def _aligned_index(base_time, rows):
 def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_OOS_TRADES):
     """Chronological 70/30 split, three-candle forward outcome, explicit costs."""
     required = ("5m", "15m", "1h", "4h")
-    if any(not isinstance(candles_by_tf.get(tf), list) for tf in required):
-        return {"status": "DATA_UNAVAILABLE", "passed": False, "signal": "WAIT", "trades": 0}
-    rows5 = candles_by_tf["5m"]
-    rows15, rows1h, rows4h = (candles_by_tf[x] for x in ("15m", "1h", "4h"))
+    normalized = {}
+    for tf in required:
+        item = candles_by_tf.get(tf)
+        if isinstance(item, dict):
+            if item.get("ok") is not True:
+                return {"status": "DATA_UNAVAILABLE", "passed": False, "signal": "WAIT", "trades": 0,
+                        "reason": f"{tf} Futures candles are not marked healthy."}
+            item = item.get("candles")
+        if not isinstance(item, list):
+            return {"status": "DATA_UNAVAILABLE", "passed": False, "signal": "WAIT", "trades": 0,
+                    "reason": f"{tf} Futures candle array is missing."}
+        normalized[tf] = item
+    rows5 = normalized["5m"]
+    rows15, rows1h, rows4h = (normalized[x] for x in ("15m", "1h", "4h"))
     if len(rows5) < 500 or min(len(rows15), len(rows1h), len(rows4h)) < 205:
         return {"status": "INSUFFICIENT_HISTORY", "passed": False, "signal": "WAIT", "trades": 0}
     split = int(len(rows5) * 0.70)
