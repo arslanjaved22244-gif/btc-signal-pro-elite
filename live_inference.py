@@ -17,6 +17,17 @@ OUTPUT_FILE = ROOT / "ai_result.json"
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
 
 
+def validate_feature_schema(bundle, expected_version):
+    """Reject model weights trained against a different feature layout."""
+    actual_version = bundle.get("feature_version")
+    if actual_version != expected_version:
+        raise RuntimeError(
+            "LIVE INFERENCE BLOCKED: model bundle feature schema mismatch; "
+            f"expected {expected_version}, received {actual_version!r}. Retrain the model bundle."
+        )
+    return True
+
+
 def authorize_candidate(candidate, validation):
     """Never turn fresh data into a validation pass."""
     return candidate if validation.get("passed") is True and candidate in ("LONG", "SHORT", "WAIT") else "WAIT"
@@ -59,12 +70,7 @@ def main():
         raise RuntimeError(f"LIVE INFERENCE BLOCKED: latest completed 5m candle age is {candle_age_ms / 60_000:.1f} minutes.")
 
     module = load_model_module()
-    expected_feature_version = "causal-context-v3-macd"
-    if bundle.get("feature_version") != expected_feature_version:
-        raise RuntimeError(
-            "LIVE INFERENCE BLOCKED: model bundle feature schema mismatch; "
-            "retrain the bundle with the current causal MACD/RSI feature set."
-        )
+    validate_feature_schema(bundle, module.FEATURE_VERSION)
     prepared = {timeframe: module.precompute_candle_features(rows) for timeframe, rows in candles.items()}
     latest_features = module.combined_features(candles, len(candles["5m"]) - 1, prepared)
     if latest_features is None:
