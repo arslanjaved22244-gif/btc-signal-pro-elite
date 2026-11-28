@@ -59,6 +59,12 @@ def main():
         raise RuntimeError(f"LIVE INFERENCE BLOCKED: latest completed 5m candle age is {candle_age_ms / 60_000:.1f} minutes.")
 
     module = load_model_module()
+    expected_feature_version = "causal-context-v3-macd"
+    if bundle.get("feature_version") != expected_feature_version:
+        raise RuntimeError(
+            "LIVE INFERENCE BLOCKED: model bundle feature schema mismatch; "
+            "retrain the bundle with the current causal MACD/RSI feature set."
+        )
     prepared = {timeframe: module.precompute_candle_features(rows) for timeframe, rows in candles.items()}
     latest_features = module.combined_features(candles, len(candles["5m"]) - 1, prepared)
     if latest_features is None:
