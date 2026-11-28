@@ -86,5 +86,64 @@ class ActionableDecisionRuleTests(unittest.TestCase):
         self.assertAlmostEqual(result[1], 0.35*0.1 + 0.20*0.8 + 0.20*0.1 + 0.25*0.3)
 
 
+
+class ValidationGateTests(unittest.TestCase):
+    def passing_validation(self):
+        return {
+            "accuracy": 65.0,
+            "macro_f1": 35.0,
+            "majority_class_baseline_pct": 59.0,
+            "out_of_sample_samples": 1200,
+            "cost_aware_backtest": {
+                "trades": 60,
+                "average_net_trade_return_pct": 0.12,
+                "estimated_net_win_rate_pct": 55.0,
+                "directional_performance": {
+                    "LONG": {"trades": 30, "average_net_trade_return_pct": 0.15, "net_win_rate_pct": 56.0},
+                    "SHORT": {"trades": 30, "average_net_trade_return_pct": 0.09, "net_win_rate_pct": 54.0},
+                },
+            },
+        }
+
+    def test_validation_gate_passes_only_when_every_evidence_check_passes(self):
+        passed, report = AI.evaluate_validation_gate(self.passing_validation(), True)
+        self.assertTrue(passed)
+        self.assertTrue(all(report["checks"].values()))
+        self.assertEqual(report["decision"], "directional signals allowed")
+
+    def test_validation_gate_blocks_non_futures_training_source(self):
+        passed, report = AI.evaluate_validation_gate(self.passing_validation(), False)
+        self.assertFalse(passed)
+        self.assertFalse(report["checks"]["futures_source_passed"])
+
+    def test_validation_gate_blocks_each_failed_performance_requirement(self):
+        mutations = {
+            "accuracy_passed": lambda v: v.update(accuracy=59.0),
+            "macro_f1_passed": lambda v: v.update(macro_f1=29.9),
+            "majority_baseline_passed": lambda v: v.update(accuracy=59.0, majority_class_baseline_pct=59.0),
+            "minimum_backtest_trades_passed": lambda v: v["cost_aware_backtest"].update(trades=29),
+            "minimum_out_of_sample_samples_passed": lambda v: v.update(out_of_sample_samples=299),
+            "positive_average_net_return_passed": lambda v: v["cost_aware_backtest"].update(average_net_trade_return_pct=-0.01),
+            "net_win_rate_passed": lambda v: v["cost_aware_backtest"].update(estimated_net_win_rate_pct=49.9),
+            "short_direction_passed": lambda v: v["cost_aware_backtest"]["directional_performance"]["SHORT"].update(average_net_trade_return_pct=-0.01),
+            "long_direction_passed": lambda v: v["cost_aware_backtest"]["directional_performance"]["LONG"].update(net_win_rate_pct=49.9),
+        }
+        for failed_check, mutate in mutations.items():
+            with self.subTest(check=failed_check):
+                validation = self.passing_validation()
+                mutate(validation)
+                passed, report = AI.evaluate_validation_gate(validation, True)
+                self.assertFalse(passed)
+                self.assertFalse(report["checks"][failed_check])
+                self.assertEqual(report["decision"], "WAIT only — profitability evidence insufficient")
+
+    def test_validation_gate_rejects_missing_profit_evidence(self):
+        validation = self.passing_validation()
+        validation["cost_aware_backtest"]["average_net_trade_return_pct"] = None
+        passed, report = AI.evaluate_validation_gate(validation, True)
+        self.assertFalse(passed)
+        self.assertFalse(report["checks"]["positive_average_net_return_passed"])
+
+
 if __name__ == "__main__":
     unittest.main()
