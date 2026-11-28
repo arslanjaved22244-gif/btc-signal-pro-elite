@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-11-28T21:33:12.333484+00:00",
+  "generated_at": "2026-11-28T21:59:14.552976+00:00",
   "timeframe_indicators": {
     "5m": {
       "available": true,
-      "ema50": 59325.39,
-      "ema200": 59479.43,
-      "rsi14": 45.04,
+      "ema50": 59302.58,
+      "ema200": 59465.74,
+      "rsi14": 46.21,
       "macd": {
-        "macd": -17.7598,
-        "signal": -22.9426,
-        "histogram": 5.1828,
-        "bullish": true,
+        "macd": -31.0823,
+        "signal": -28.341,
+        "histogram": -2.7413,
+        "bullish": false,
         "cross_up": false,
         "cross_down": false
       },
@@ -18,39 +18,39 @@
         "trend": "DOWNTREND",
         "event": "NONE",
         "last_swing_high": 59316.2,
-        "last_swing_low": 59212.0,
+        "last_swing_low": 59125.4,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 46.11,
-      "atr_pct": 0.0778
+      "volatility_atr14": 55.74,
+      "atr_pct": 0.0941
     },
     "15m": {
       "available": true,
-      "ema50": 59407.8,
-      "ema200": 59929.94,
-      "rsi14": 44.35,
+      "ema50": 59397.8,
+      "ema200": 59919.85,
+      "rsi14": 36.31,
       "macd": {
-        "macd": -29.0801,
-        "signal": -18.2518,
-        "histogram": -10.8283,
+        "macd": -39.4234,
+        "signal": -22.4861,
+        "histogram": -16.9373,
         "bullish": false,
         "cross_up": false,
         "cross_down": false
       },
       "structure": {
         "trend": "RANGE",
-        "event": "NONE",
+        "event": "BEARISH_BOS",
         "last_swing_high": 59363.9,
         "last_swing_low": 59212.0,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 87.96,
-      "atr_pct": 0.1484
+      "volatility_atr14": 92.59,
+      "atr_pct": 0.1565
     },
     "1h": {
       "available": true,
       "ema50": 59925.19,
-      "ema200": 60653.93,
+      "ema200": 60929.21,
       "rsi14": 39.5,
       "macd": {
         "macd": -235.9495,
@@ -73,7 +73,7 @@
     "4h": {
       "available": true,
       "ema50": 60907.68,
-      "ema200": 68200.71,
+      "ema200": 68181.27,
       "rsi14": 41.09,
       "macd": {
         "macd": -259.9264,
@@ -120,19 +120,28 @@
   "backtest_5m": {
     "status": "COMPLETED",
     "method": "Chronological 60/20/20 split; reported trades only in final 20% holdout",
-    "total_candles": 2999,
-    "test_candles": 1200,
-    "test_start_time": 1795541400000,
-    "trades": 63,
-    "win_rate_pct": 19.05,
-    "net_return_pct": -12.59,
-    "profit_factor": 0.113,
-    "max_drawdown_pct": 12.59,
+    "total_candles": 17999,
+    "test_candles": 7200,
+    "test_start_time": 1793742900000,
+    "trades": 349,
+    "win_rate_pct": 16.05,
+    "net_return_pct": -40.82,
+    "profit_factor": 0.421,
+    "max_drawdown_pct": 40.98,
     "fee_per_side_pct": 0.05,
     "slippage_per_side_pct": 0.02,
     "round_trip_cost_pct": 0.13999999999999999,
     "warning": "Illustrative OHLCV simulation; funding, partial fills, liquidation and intrabar stop execution are not modeled."
   },
+  "independent_rule_strategy": {
+    "status": "NO_PROFITABLE_CALIBRATION",
+    "passed": false,
+    "signal": "WAIT",
+    "calibration_trades": 51,
+    "calibration_average_net_return_pct": -0.13422,
+    "reason": "Fixed trend-pullback rules did not show positive net expectancy on the calibration segment."
+  },
+  "backtest_5m_role": "LEGACY_DIAGNOSTIC_ONLY_NOT_USED_FOR_RULE_AUTHORIZATION",
   "risk_10x": {
     "status": "WAIT_OR_EQUITY_REQUIRED",
     "leverage_cap": 10,
