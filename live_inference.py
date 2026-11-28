@@ -17,6 +17,11 @@ OUTPUT_FILE = ROOT / "ai_result.json"
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
 
 
+def authorize_candidate(candidate, validation):
+    """Never turn fresh data into a validation pass."""
+    return candidate if validation.get("passed") is True and candidate in ("LONG", "SHORT", "WAIT") else "WAIT"
+
+
 def load_json(path):
     with path.open("r", encoding="utf-8") as handle:
         return json.load(handle)
@@ -66,7 +71,7 @@ def main():
     validation = bundle.get("validation_gate", {})
     # Historical model validation remains mandatory. Fresh data fixes stale
     # inference; it does not turn weak out-of-sample performance into a PASS.
-    signal = candidate if validation.get("passed") is True else "WAIT"
+    signal = authorize_candidate(candidate, validation)
 
     exchange = str(market.get("exchange") or "Unknown Futures venue")
     live_source = exchange + " live perpetual Futures inference"
