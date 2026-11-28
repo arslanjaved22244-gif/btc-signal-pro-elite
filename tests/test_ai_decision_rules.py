@@ -9,6 +9,14 @@ SPEC.loader.exec_module(AI)
 
 
 class ActionableDecisionRuleTests(unittest.TestCase):
+    def test_class_distribution_reports_imbalance_and_weights(self):
+        report = AI.class_distribution([0, 1, 1, 1, 2])
+        self.assertEqual(report["samples"], 5)
+        self.assertEqual(report["counts"], {"SHORT": 1, "WAIT": 3, "LONG": 1})
+        self.assertEqual(report["percentages"]["WAIT"], 60.0)
+        self.assertEqual(report["balanced_class_weights"]["SHORT"], 1.66667)
+        self.assertEqual(report["balanced_class_weights"]["WAIT"], 0.55556)
+
     def test_wait_probability_keeps_wait(self):
         self.assertEqual(AI.predict_actionable_class([0.35, 0.40, 0.25], 0.30), 1)
 
