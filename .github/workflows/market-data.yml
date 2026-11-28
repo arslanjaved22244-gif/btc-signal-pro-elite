@@ -14,6 +14,8 @@ on:
       - "exchange_compare.py"
       - "news_guard.py"
       - "signal_engine.py"
+      - "live_inference.py"
+      - "ai_model_bundle.json"
       - "advanced_modules.py"
       - "liquidation_monitor.py"
       - "telegram_alerts.py"
@@ -40,6 +42,13 @@ jobs:
         run: python -m py_compile market_data.py signal_engine.py institutional_intelligence.py paper_trader.py advanced_modules.py
       - name: Collect public Futures data
         run: python market_data.py
+      - name: Refresh AI prediction from current Futures candles
+        run: |
+          if [ -f ai_model_bundle.json ]; then
+            python live_inference.py
+          else
+            echo "No trained model bundle yet; retaining WAIT-only safety until AI training publishes one."
+          fi
       - name: Scan public news and event risk
         run: python news_guard.py
       - name: Install liquidation WebSocket dependency
@@ -76,7 +85,7 @@ jobs:
           # Keep this run's generated JSON, but base its commit on the newest main.
           # This avoids rebase conflicts when scheduled runs overlap with code deploys.
           git reset --mixed origin/main
-          git add market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json liquidation_data.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json
+          git add ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json liquidation_data.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh Futures data and AI signal"
           fi
