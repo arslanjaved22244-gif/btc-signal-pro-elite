@@ -119,7 +119,7 @@ def _aligned_index(base_time, rows):
 
 
 def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_OOS_TRADES):
-    """Chronological 70/30 split, three-candle forward outcome, explicit costs."""
+    """Chronological 70/30 split; calibrate setup and horizon, then test once OOS."""
     required = ("5m", "15m", "1h", "4h")
     normalized = {}
     for tf in required:
