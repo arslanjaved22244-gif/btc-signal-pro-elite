@@ -1,33 +1,33 @@
 {
-  "generated_at": "2026-11-28T20:19:04.215904+00:00",
+  "generated_at": "2026-11-28T20:34:09.930977+00:00",
   "timeframe_indicators": {
     "5m": {
       "available": true,
-      "ema50": 59365.21,
-      "ema200": 59512.26,
-      "rsi14": 43.08,
+      "ema50": 59359.7,
+      "ema200": 59507.94,
+      "rsi14": 39.98,
       "macd": {
-        "macd": -26.2968,
-        "signal": -27.2475,
-        "histogram": 0.9507,
-        "bullish": true,
+        "macd": -27.1613,
+        "signal": -26.9736,
+        "histogram": -0.1876,
+        "bullish": false,
         "cross_up": false,
-        "cross_down": false
+        "cross_down": true
       },
       "structure": {
         "trend": "RANGE",
         "event": "NONE",
-        "last_swing_high": 59487.0,
+        "last_swing_high": 59363.9,
         "last_swing_low": 59257.6,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 61.74,
-      "atr_pct": 0.1041
+      "volatility_atr14": 45.35,
+      "atr_pct": 0.0765
     },
     "15m": {
       "available": true,
-      "ema50": 59437.58,
-      "ema200": 59964.23,
+      "ema50": 59437.57,
+      "ema200": 59961.12,
       "rsi14": 44.77,
       "macd": {
         "macd": -14.0615,
@@ -49,8 +49,8 @@
     },
     "1h": {
       "available": true,
-      "ema50": 59951.15,
-      "ema200": 60655.41,
+      "ema50": 59951.16,
+      "ema200": 60945.69,
       "rsi14": 40.12,
       "macd": {
         "macd": -241.6589,
@@ -73,7 +73,7 @@
     "4h": {
       "available": true,
       "ema50": 60907.68,
-      "ema200": 68200.71,
+      "ema200": 68181.27,
       "rsi14": 41.09,
       "macd": {
         "macd": -259.9264,
@@ -122,10 +122,10 @@
     "method": "Chronological 60/20/20 split; reported trades only in final 20% holdout",
     "total_candles": 17999,
     "test_candles": 7200,
-    "test_start_time": 1793736900000,
+    "test_start_time": 1793737500000,
     "trades": 348,
     "win_rate_pct": 16.38,
-    "net_return_pct": -40.54,
+    "net_return_pct": -40.58,
     "profit_factor": 0.423,
     "max_drawdown_pct": 40.75,
     "fee_per_side_pct": 0.05,
@@ -134,33 +134,41 @@
     "warning": "Illustrative OHLCV simulation; funding, partial fills, liquidation and intrabar stop execution are not modeled."
   },
   "independent_rule_strategy": {
-    "status": "INSUFFICIENT_CALIBRATION_TRADES",
+    "status": "NOT_VALIDATED",
     "passed": false,
     "signal": "WAIT",
-    "oos_trades": 0,
-    "calibration_candidates": {
+    "oos_trades": 535,
+    "minimum_oos_trades": 30,
+    "average_net_return_pct": -0.13399,
+    "net_win_rate_pct": 27.48,
+    "round_trip_cost_pct": 0.14,
+    "holding_horizon_5m_candles": 3,
+    "validation_split": "chronological_last_30_percent_untouched",
+    "selected_setup_mode": "momentum",
+    "training_calibration_candidates": {
       "pullback": {
-        "calibration_trades": 0,
-        "average_net_return_pct": null,
-        "net_win_rate_pct": null
+        "calibration_trades": 308,
+        "average_net_return_pct": -0.1506,
+        "net_win_rate_pct": 18.51
       },
       "momentum": {
-        "calibration_trades": 0,
-        "average_net_return_pct": null,
-        "net_win_rate_pct": null
+        "calibration_trades": 250,
+        "average_net_return_pct": -0.14012,
+        "net_win_rate_pct": 21.2
       },
       "breakout": {
-        "calibration_trades": 0,
-        "average_net_return_pct": null,
-        "net_win_rate_pct": null
+        "calibration_trades": 75,
+        "average_net_return_pct": -0.16981,
+        "net_win_rate_pct": 17.33
       },
       "all": {
-        "calibration_trades": 0,
-        "average_net_return_pct": null,
-        "net_win_rate_pct": null
+        "calibration_trades": 364,
+        "average_net_return_pct": -0.14884,
+        "net_win_rate_pct": 18.96
       }
     },
-    "reason": "No setup family produced 20 non-overlapping training-calibration trades."
+    "training_calibration_window": "first_70_percent_only; inner calibration tail; no final-holdout tuning",
+    "note": "No directional candidate is emitted unless out-of-sample trade count, net expectancy and win-rate gates all pass."
   },
   "backtest_5m_role": "LEGACY_DIAGNOSTIC_ONLY_NOT_USED_FOR_RULE_AUTHORIZATION",
   "risk_10x": {
