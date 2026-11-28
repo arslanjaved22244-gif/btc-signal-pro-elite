@@ -285,6 +285,8 @@ button{background:#f5b942;color:#111;border:0;padding:12px 18px;border-radius:8p
 <div class="metric"><span>Walk-forward validation gate</span><b id="advValidationGate">WAIT / NOT TESTED</b></div>
 <div class="metric"><span>Validation accuracy / macro F1</span><b id="advValidationScores">--</b></div>
 <div class="metric"><span>Majority baseline</span><b id="advBaseline">--</b></div>
+<div class="metric"><span>Cost-aware threshold calibration</span><b id="advCalibration">Waiting for calibration report</b></div>
+<div class="metric"><span>Threshold candidate results</span><b id="advCalibrationCandidates">--</b></div>
 <div class="metric"><span>AI direction diagnostics (raw → actionable)</span><b id="advDecisionDiagnostics">Waiting for next AI run</b></div>
 <div class="metric"><span>Regime-specific validation</span><b id="advRegimeMetrics">Collecting</b></div>
 <div class="metric"><span>Liquidity sweep detector</span><b id="advSweep">--</b></div>
@@ -1539,6 +1541,16 @@ async function loadAdvancedIntelligence(force=false){
   setText("advValidationGate",gate.passed===true?"PASSED":gate.passed===false?"FAILED — WAIT ONLY":"NOT AVAILABLE");
   setText("advValidationScores",(vm.accuracy??"--")+"% accuracy • "+(vm.macro_f1??"--")+"% macro F1");
   setText("advBaseline",vm.majority_class_baseline_pct==null?"--":vm.majority_class_baseline_pct+"% • model must beat this");
+  const calibration=data.wait_threshold_calibration||{};
+  const candidates=Array.isArray(calibration.candidates)?calibration.candidates:[];
+  const qualifying=candidates.filter(x=>x.eligible===true).length;
+  const selected=calibration.selected_threshold??data.wait_probability_threshold;
+  const calStatus=calibration.status||"NOT REPORTED";
+  setText("advCalibration",selected==null?calStatus:calStatus+" • selected threshold "+Number(selected).toFixed(2)+" • "+qualifying+"/"+candidates.length+" candidates eligible");
+  const candidateSummary=candidates.length
+   ? candidates.map(x=>Number(x.threshold).toFixed(2)+": "+(x.trades||0)+" trades, "+(x.average_net_return_pct==null?"n/a":Number(x.average_net_return_pct).toFixed(3)+"% net avg")+(x.eligible?" ✓":" ✕")).join(" | ")
+   : (calibration.note||"No candidate diagnostics published");
+  setText("advCalibrationCandidates",candidateSummary);
   const dd=vm.decision_diagnostics||{};
   const rawCounts=dd.raw_argmax_counts||{},actionCounts=dd.actionable_counts||{};
   const diagText=dd.raw_argmax_counts
