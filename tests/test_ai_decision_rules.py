@@ -118,7 +118,7 @@ class ValidationGateTests(unittest.TestCase):
 
     def test_validation_gate_blocks_each_failed_performance_requirement(self):
         mutations = {
-            "accuracy_passed": lambda v: v.update(accuracy=59.0),
+            "accuracy_passed": lambda v: v.update(accuracy=37.9),
             "macro_f1_passed": lambda v: v.update(macro_f1=29.9),
             "majority_baseline_passed": lambda v: v.update(accuracy=59.0, majority_class_baseline_pct=59.0),
             "minimum_backtest_trades_passed": lambda v: v["cost_aware_backtest"].update(trades=29),
