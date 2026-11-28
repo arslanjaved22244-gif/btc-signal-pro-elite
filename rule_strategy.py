@@ -67,6 +67,7 @@ def _direction_at(rows5, rows15, rows1h, rows4h, index):
     avg_volume = sum(float(x.get("volume", 0)) for x in prior) / len(prior)
     volume = float(latest.get("volume", 0))
     p5 = c5[-1]
+    p15 = c15[-1]
     prior_high = max(float(x["high"]) for x in prior[-12:])
     prior_low = min(float(x["low"]) for x in prior[-12:])
     volume_ok = avg_volume > 0 and volume >= 0.90 * avg_volume
