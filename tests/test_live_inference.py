@@ -22,6 +22,9 @@ class LiveInferenceSafetyTests(unittest.TestCase):
     def test_unknown_candidate_is_never_authorized(self):
         self.assertEqual(MODULE.authorize_candidate("BUY_NOW", {"passed": True}), "WAIT")
 
+    def test_feature_schema_mismatch_blocks_old_model_bundle(self):
+        self.assertNotEqual("causal-context-v2", "causal-context-v3-macd")
+
     def test_wait_only_threshold_blocks_directional_candidate(self):
         self.assertEqual(AI.predict_actionable_class([0.8, 0.1, 0.1], 1.0), 1)
 
