@@ -409,9 +409,10 @@ def run():
     if rule_authorized:
         signal = rule_validation["signal"]
         warnings.append("Directional signal authorized by independently validated rule strategy; ML model is supporting context only.")
-    elif signal in ("LONG", "SHORT") and quality_gate.get("passed") is not True:
-        signal = "WAIT"
-        warnings.append("Institutional ML gate failed and independent rule strategy did not pass its own out-of-sample profitability gate; WAIT enforced.")
+    elif quality_gate.get("passed") is not True:
+        if signal in ("LONG", "SHORT"):
+            signal = "WAIT"
+        warnings.append("Institutional quality gate blocked the ML-only route; independent rule strategy must pass its own out-of-sample profitability gate before any directional authorization.")
 
     # A separate early-setup readout makes developing direction visible without
     # mislabeling a weak setup as an actionable LONG/SHORT entry.
