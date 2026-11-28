@@ -1,33 +1,33 @@
 {
-  "generated_at": "2026-11-28T23:49:24.235034+00:00",
+  "generated_at": "2026-11-28T23:56:48.262247+00:00",
   "timeframe_indicators": {
     "5m": {
       "available": true,
-      "ema50": 59330.39,
-      "ema200": 59441.94,
-      "rsi14": 50.55,
+      "ema50": 59330.18,
+      "ema200": 59440.77,
+      "rsi14": 48.13,
       "macd": {
-        "macd": 18.7258,
-        "signal": 21.4329,
-        "histogram": -2.7071,
+        "macd": 14.7315,
+        "signal": 20.0926,
+        "histogram": -5.3612,
         "bullish": false,
         "cross_up": false,
         "cross_down": false
       },
       "structure": {
         "trend": "UPTREND",
-        "event": "NONE",
+        "event": "BEARISH_BOS",
         "last_swing_high": 59432.1,
         "last_swing_low": 59328.0,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 53.27,
-      "atr_pct": 0.0898
+      "volatility_atr14": 51.04,
+      "atr_pct": 0.086
     },
     "15m": {
       "available": true,
-      "ema50": 59381.52,
-      "ema200": 59901.87,
+      "ema50": 59381.51,
+      "ema200": 59874.99,
       "rsi14": 50.81,
       "macd": {
         "macd": -2.5687,
@@ -50,7 +50,7 @@
     "1h": {
       "available": true,
       "ema50": 59879.51,
-      "ema200": 60607.54,
+      "ema200": 60897.54,
       "rsi14": 43.09,
       "macd": {
         "macd": -213.6936,
@@ -73,7 +73,7 @@
     "4h": {
       "available": true,
       "ema50": 60907.68,
-      "ema200": 68200.71,
+      "ema200": 68181.27,
       "rsi14": 41.09,
       "macd": {
         "macd": -259.9264,
@@ -120,19 +120,43 @@
   "backtest_5m": {
     "status": "COMPLETED",
     "method": "Chronological 60/20/20 split; reported trades only in final 20% holdout",
-    "total_candles": 2999,
-    "test_candles": 1200,
-    "test_start_time": 1795549500000,
-    "trades": 62,
-    "win_rate_pct": 17.74,
-    "net_return_pct": -12.5,
-    "profit_factor": 0.112,
-    "max_drawdown_pct": 12.51,
+    "total_candles": 17999,
+    "test_candles": 7200,
+    "test_start_time": 1793749800000,
+    "trades": 348,
+    "win_rate_pct": 16.09,
+    "net_return_pct": -40.66,
+    "profit_factor": 0.422,
+    "max_drawdown_pct": 41.01,
     "fee_per_side_pct": 0.05,
     "slippage_per_side_pct": 0.02,
     "round_trip_cost_pct": 0.13999999999999999,
     "warning": "Illustrative OHLCV simulation; funding, partial fills, liquidation and intrabar stop execution are not modeled."
   },
+  "independent_rule_strategy": {
+    "status": "NO_PROFITABLE_CALIBRATION",
+    "passed": false,
+    "signal": "WAIT",
+    "strategy_calibration": {
+      "breakout": {
+        "trades": 33,
+        "average_net_return_pct": -0.16158,
+        "eligible": false
+      },
+      "trend_pullback": {
+        "trades": 42,
+        "average_net_return_pct": -0.14515,
+        "eligible": false
+      },
+      "mean_reversion": {
+        "trades": 49,
+        "average_net_return_pct": -0.15769,
+        "eligible": false
+      }
+    },
+    "reason": "None of the three predeclared strategy families achieved positive net expectancy with at least 20 calibration trades."
+  },
+  "backtest_5m_role": "LEGACY_DIAGNOSTIC_ONLY_NOT_USED_FOR_RULE_AUTHORIZATION",
   "risk_10x": {
     "status": "WAIT_OR_EQUITY_REQUIRED",
     "leverage_cap": 10,
