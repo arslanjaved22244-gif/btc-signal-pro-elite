@@ -16,16 +16,17 @@ def row(stamp):
 
 class FuturesHistoryPaginationTests(unittest.TestCase):
     def test_paginates_backwards_and_returns_sorted_unique_closed_candles(self):
-        pages = [
-            [row(6), row(7), row(8), row(9)],
-            [row(4), row(5)]
-        ]
+        newest_page = [row(stamp) for stamp in range(10_000, 11_500)]
+        older_page = [row(9_998), row(9_999)]
+        pages = [newest_page, older_page]
         with patch.object(MARKET, "request_json", side_effect=pages) as request, \
              patch.object(MARKET.time, "time", return_value=10_000_000):
-            candles = MARKET.candles("5m", limit=6)
-        self.assertEqual([c["time"] for c in candles], [4, 5, 6, 7, 8, 9])
+            candles = MARKET.candles("5m", limit=1502)
+        self.assertEqual(len(candles), 1502)
+        self.assertEqual([c["time"] for c in candles[:2]], [9_998, 9_999])
+        self.assertEqual([c["time"] for c in candles[-2:]], [11_498, 11_499])
         self.assertEqual(request.call_count, 2)
-        self.assertEqual(request.call_args_list[1].args[1]["endTime"], 5)
+        self.assertEqual(request.call_args_list[1].args[1]["endTime"], 9_999)
 
     def test_rejects_nonpositive_history_limit(self):
         with self.assertRaises(ValueError):
