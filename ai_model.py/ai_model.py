@@ -23,6 +23,7 @@ INTERVALS = {"5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}
 FUTURE_CANDLES = 3
 MOVE_THRESHOLD = 0.0005
 OUTPUT_FILE = "ai_result.json"
+MODEL_BUNDLE_FILE = "ai_model_bundle.json"
 CLASSES = ("SHORT", "WAIT", "LONG")
 
 
@@ -3115,6 +3116,25 @@ def main():
     # Never publish a BTC/USDT Futures directional call from Spot-proxy training data.
     futures_source_gate = "Futures" in str(source) and "Spot" not in str(source)
     validation_gate, validation_gate_report = evaluate_validation_gate(validation, futures_source_gate)
+    # Persist the trained, JSON-serializable primary ensemble separately from its
+    # historical metrics. The live workflow can then refresh predictions every
+    # market cycle without retraining the entire model or reusing stale prices.
+    model_bundle = {
+        "bundle_version": 1,
+        "trained_at": datetime.now(timezone.utc).isoformat(),
+        "model_version": "4.7-live-inference-bundle",
+        "ensemble": final_model,
+        "wait_probability_threshold": final_wait_threshold,
+        "validation_gate": {"passed": validation_gate, **validation_gate_report},
+        "walk_forward_metrics": validation,
+        "training_data_source": source,
+        "training_data_source_by_timeframe": data_source_by_tf,
+        "training_symbol": "BTC/USD" if any("Spot" in item for item in used_sources) else symbol,
+        "feature_timeframes": list(INTERVALS.keys()),
+        "feature_version": "causal-context-v2"
+    }
+    with open(MODEL_BUNDLE_FILE, "w", encoding="utf-8") as bundle_file:
+        json.dump(model_bundle, bundle_file, indent=2)
     # Backtest, calibration and live output now share one actionable decision rule.
     signal = CLASSES[calibrated_class] if validation_gate else "WAIT"
     trend_alignment = multi_timeframe_trend_alignment(data)
