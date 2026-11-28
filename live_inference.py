@@ -73,7 +73,8 @@ def main():
     # inference; it does not turn weak out-of-sample performance into a PASS.
     signal = authorize_candidate(candidate, validation)
 
-    exchange = str(market.get("exchange") or "Unknown Futures venue")
+    market_type = str(market.get("market_type") or "")
+    exchange = str(market.get("exchange") or ("Binance" if "BINANCE" in market_type else "Bybit" if "BYBIT" in market_type else "OKX" if "OKX" in market_type else "Unknown Futures venue"))
     live_source = exchange + " live perpetual Futures inference"
     try:
         prior = load_json(OUTPUT_FILE)
@@ -113,6 +114,7 @@ def main():
             "trained_at": bundle.get("trained_at"),
             "live_market_generated_at": market.get("generated_at"),
             "live_exchange": exchange,
+            "market_type": market_type,
             "fresh_inference": True,
             "historical_validation_passed": validation.get("passed") is True,
             "authorization_note": "Fresh inference is not a validation pass. Directional output remains WAIT until historical out-of-sample and profitability gates pass."
