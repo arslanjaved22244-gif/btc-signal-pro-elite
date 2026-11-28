@@ -1,14 +1,14 @@
 {
   "system": "BTC Signal Pro Elite Advanced ML",
   "model": "Four-model vote: full-history logistic, recent-regime logistic, nearest-centroid and decision-stump ensemble",
-  "model_version": "4.6-causal-market-context",
-  "data_source": "Binance USD-M Futures public OHLC candles",
+  "model_version": "4.7-live-inference-bundle",
+  "data_source": "OKX live perpetual Futures inference",
   "data_source_by_timeframe": {
-    "5m": "Binance USD-M Futures",
-    "15m": "Binance USD-M Futures",
-    "1h": "Binance USD-M Futures",
-    "4h": "Binance USD-M Futures",
-    "1d": "Binance USD-M Futures"
+    "5m": "OKX live perpetual Futures inference",
+    "15m": "OKX live perpetual Futures inference",
+    "1h": "OKX live perpetual Futures inference",
+    "4h": "OKX live perpetual Futures inference",
+    "1d": "OKX live perpetual Futures inference"
   },
   "symbol": "BTC/USDT",
   "quote_asset_note": "Binance USD-M BTCUSDT Futures market data.",
@@ -22,9 +22,9 @@
   ],
   "signal": "WAIT",
   "class_scores": {
-    "SHORT": 27.89,
-    "WAIT": 45.86,
-    "LONG": 26.25
+    "SHORT": 29.98,
+    "WAIT": 40.31,
+    "LONG": 29.71
   },
   "individual_model_votes": {
     "full_history_logistic": "WAIT",
@@ -54,8 +54,8 @@
       "LONG": 10.7
     }
   },
-  "confidence_score": 45.86,
-  "confidence_margin": 17.98,
+  "confidence_score": 40.31,
+  "confidence_margin": 10.33,
   "wait_probability_threshold": 1.0,
   "wait_threshold_calibration": {
     "selected_threshold": 1.0,
@@ -489,11 +489,6 @@
   },
   "validation_gate": {
     "passed": false,
-    "futures_source_required": true,
-    "minimum_accuracy_pct": 38.0,
-    "minimum_macro_f1_pct": 30.0,
-    "must_beat_majority_baseline": true,
-    "profitability_evidence_required": true,
     "checks": {
       "futures_source_passed": true,
       "accuracy_passed": true,
@@ -2185,22 +2180,22 @@
     "horizon_candles": 3,
     "lookahead_free": true
   },
-  "last_price": 59445.4,
-  "last_candle_time": 1795884000000,
+  "last_price": 59525.8,
+  "last_candle_time": 1795884600000,
   "data_freshness": {
     "status": "FRESH",
-    "latest_5m_candle_age_minutes": 8.34,
-    "latest_5m_candle_time": "2026-11-28T16:40:00+00:00",
+    "latest_5m_candle_age_minutes": 2.39,
+    "latest_5m_candle_time": "2026-11-28T16:50:00+00:00",
     "source_by_timeframe": {
-      "5m": "Binance USD-M Futures",
-      "15m": "Binance USD-M Futures",
-      "1h": "Binance USD-M Futures",
-      "4h": "Binance USD-M Futures",
-      "1d": "Binance USD-M Futures"
+      "5m": "OKX live perpetual Futures inference",
+      "15m": "OKX live perpetual Futures inference",
+      "1h": "OKX live perpetual Futures inference",
+      "4h": "OKX live perpetual Futures inference",
+      "1d": "OKX live perpetual Futures inference"
     },
-    "max_allowed_age_minutes": 15
+    "max_allowed_age_minutes": 10
   },
-  "generated_at": "2026-11-28T16:56:24.365324+00:00",
+  "generated_at": "2026-11-28T16:57:23.528791+00:00",
   "history_depth_pages": {
     "5m": 20,
     "15m": 16,
@@ -2553,5 +2548,25 @@
     "net_win_rate_pct": null,
     "weights_retrained": false,
     "note": "Feedback changes risk permission only; it does not retrain neural-network weights."
-  }
+  },
+  "raw_live_candidate": "WAIT",
+  "training_data_source": "Binance USD-M Futures public OHLC candles",
+  "training_data_source_by_timeframe": {
+    "5m": "Binance USD-M Futures",
+    "15m": "Binance USD-M Futures",
+    "1h": "Binance USD-M Futures",
+    "4h": "Binance USD-M Futures",
+    "1d": "Binance USD-M Futures"
+  },
+  "live_inference": {
+    "status": "UPDATED",
+    "trained_at": "2026-11-28T16:56:24.354904+00:00",
+    "live_market_generated_at": "2026-11-28T16:57:18.341885+00:00",
+    "live_exchange": "OKX",
+    "market_type": "OKX_BTC_USDT_SWAP",
+    "fresh_inference": true,
+    "historical_validation_passed": false,
+    "authorization_note": "Fresh inference is not a validation pass. Directional output remains WAIT until historical out-of-sample and profitability gates pass."
+  },
+  "execution": "MANUAL_ONLY_NO_ORDERS"
 }
