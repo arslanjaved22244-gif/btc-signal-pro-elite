@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "liquidation_data.json"
 URL = "wss://fstream.binance.com/ws/btcusdt@forceOrder"
 lock = threading.Lock()
-status = {"connected": False, "last_message": None, "last_error": None, "market_ok": False, "market_updated_at": None}
+status = {"connected": False, "connected_since": None, "heartbeat_at": None, "last_message": None, "last_error": None, "market_ok": False, "market_updated_at": None}
 try:
     existing = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     events = [item for item in existing.get("events", [])
@@ -28,6 +28,8 @@ def save_liquidations():
         snapshot = list(events[-500:])
         connected = status["connected"]
         last_message = status["last_message"]
+        heartbeat_at = status["heartbeat_at"]
+        connected_since = status["connected_since"]
         last_error = status["last_error"]
     long_usd = sum(x["notional_usdt"] for x in snapshot if x["side"] == "SELL")
     short_usd = sum(x["notional_usdt"] for x in snapshot if x["side"] == "BUY")
@@ -36,6 +38,7 @@ def save_liquidations():
         "status": "CONNECTED" if connected else "DISCONNECTED",
         "source": "Binance USD-M forceOrder WebSocket",
         "generated_at": utc(), "last_message_at": last_message,
+        "heartbeat_at": heartbeat_at, "connected_since": connected_since,
         "event_count": len(snapshot),
         "retained_session_events": len(snapshot),
         "last_event_time": snapshot[-1].get("time") if snapshot else None,
@@ -51,6 +54,8 @@ def save_liquidations():
 def on_open(ws):
     with lock:
         status["connected"] = True
+        status["connected_since"] = utc()
+        status["heartbeat_at"] = utc()
         status["last_error"] = None
     save_liquidations()
     print("Liquidation WebSocket connected", flush=True)
@@ -81,6 +86,16 @@ def on_close(ws, code, message):
         status["connected"] = False
     save_liquidations()
     print("Liquidation WebSocket disconnected; reconnecting", flush=True)
+
+def liquidation_heartbeat_worker():
+    """Persist connection liveness independently of rare liquidation events."""
+    while True:
+        with lock:
+            if status["connected"]:
+                status["heartbeat_at"] = utc()
+        save_liquidations()
+        time.sleep(30)
+
 
 def liquidation_worker():
     while True:
@@ -194,5 +209,6 @@ def monitor_worker():
 
 if __name__ == "__main__":
     threading.Thread(target=liquidation_worker, daemon=True).start()
+    threading.Thread(target=liquidation_heartbeat_worker, daemon=True).start()
     threading.Thread(target=dashboard_server, daemon=True).start()
     monitor_worker()
