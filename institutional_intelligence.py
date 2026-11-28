@@ -351,7 +351,10 @@ def feed_health(market, news, liquidation, comparison, now=None):
     compare_age = _age_minutes(comparison.get("generated_at"), now)
     venues = comparison.get("venues", {})
     venue_count = sum(1 for item in venues.values() if isinstance(item, dict) and item.get("available") is True)
-    last_liq_age = _age_minutes(liquidation.get("last_message_at"), now)
+    # A forceOrder stream can be healthy for hours without any liquidation event.
+    # Use the runner heartbeat for connection liveness; event time is diagnostic only.
+    heartbeat_stamp = liquidation.get("heartbeat_at")
+    last_liq_age = _age_minutes(heartbeat_stamp, now) if heartbeat_stamp else None
     trump_sources = news.get("sources", [])
     checks = [
         ("5m_futures_candles", bool(five.get("ok")) and isinstance(five_age, (int, float)) and five_age <= 600,
@@ -373,8 +376,8 @@ def feed_health(market, news, liquidation, comparison, now=None):
          "unofficial third-party RSS archive; may lag or omit posts"),
         ("cross_exchange_perpetuals", venue_count >= 2 and compare_age is not None and compare_age <= 15,
          f"{venue_count} venues available; snapshot age {compare_age}m" if compare_age is not None else f"{venue_count} venues; timestamp unavailable"),
-        ("continuous_liquidation_stream", liquidation.get("continuous") is True and liquidation.get("connected") is True and last_liq_age is not None and last_liq_age <= 2,
-         f"last WebSocket event/message age {last_liq_age}m" if last_liq_age is not None else "not connected / no recent message")
+        ("continuous_liquidation_stream", liquidation.get("continuous") is True and liquidation.get("connected") is True and last_liq_age is not None and 0 <= last_liq_age <= 2,
+         f"connection heartbeat age {last_liq_age}m" if last_liq_age is not None else "runner heartbeat missing / stream disconnected")
     ]
     items = [{"name": name, "passed": bool(passed), "detail": detail} for name, passed, detail in checks]
     return {
@@ -383,7 +386,7 @@ def feed_health(market, news, liquidation, comparison, now=None):
         "total": len(items),
         "items": items,
         "market_snapshot_age_minutes": generated_age,
-        "note": "A feed marked unavailable is not guessed or replaced. This audit reports source presence and freshness, not signal accuracy. GitHub Actions sampled liquidation data does not count as a continuous stream."
+        "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
     }
 
 
