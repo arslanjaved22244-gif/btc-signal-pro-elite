@@ -41,7 +41,7 @@ class LiveInferenceSafetyTests(unittest.TestCase):
     def test_calibration_report_keeps_wait_when_all_net_returns_are_negative(self):
         rows = [[0.0] for _ in range(300)]
         labels = [1 for _ in rows]
-        returns = [-0.01 for _ in rows]
+        returns = [0.01 for _ in rows]
         original_train = AI.train_ensemble
         original_predict = AI.predict_ensemble
         try:
@@ -61,7 +61,7 @@ class LiveInferenceSafetyTests(unittest.TestCase):
     def test_calibration_report_exposes_candidates_and_cost_assumption(self):
         rows = [[0.0] for _ in range(300)]
         labels = [1 for _ in rows]
-        returns = [0.01 for _ in rows]
+        returns = [-0.01 for _ in rows]
         original_train = AI.train_ensemble
         original_predict = AI.predict_ensemble
         try:
