@@ -921,7 +921,7 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
     test_size = n // 6
     if test_size < 25:
         raise ValueError("Not enough samples for three walk-forward test windows.")
-    actual_all, predicted_all, regime_all, fold_results = [], [], [], []
+    actual_all, predicted_all, actionable_all, regime_all, fold_results = [], [], [], [], []
     decision_diagnostics = {
         "raw_argmax_counts": {name: 0 for name in CLASSES},
         "actionable_counts": {name: 0 for name in CLASSES},
@@ -943,7 +943,7 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
         train_labels = labels[:train_end]
         wait_threshold = tune_wait_threshold(rows[:train_end], train_labels, forward_returns[:train_end], round_trip_cost_pct)
         model = train_ensemble(rows[:train_end], train_labels)
-        fold_actual, fold_predicted, fold_regimes = [], [], []
+        fold_actual, fold_predicted, fold_actionable, fold_regimes = [], [], [], []
         fold_raw_argmax_counts = {name: 0 for name in CLASSES}
         fold_probability_values = {name: [] for name in CLASSES}
         majority_label = max(range(len(CLASSES)), key=lambda k: train_labels.count(k))
@@ -975,7 +975,12 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
                 elif block_reason == "confidence_margin":
                     decision_diagnostics["blocked_by_confidence_margin"] += 1
             fold_actual.append(actual)
-            fold_predicted.append(predicted)
+            # Classifier quality must be measured on its raw argmax output.
+            # Applying the WAIT/trade filter before classification metrics makes
+            # an abstaining policy look like a WAIT-only classifier and hides
+            # whether the underlying model distinguishes LONG/SHORT/WAIT.
+            fold_predicted.append(raw_candidate)
+            fold_actionable.append(predicted)
             fold_regimes.append(classify_feature_regime(row))
             # Non-overlapping 15m trades; each position is held for exactly 3 closed 5m candles.
             if forward_returns is not None and predicted in (0, 2) and row_index >= next_entry_index:
@@ -1025,10 +1030,14 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
         })
         actual_all.extend(fold_actual)
         predicted_all.extend(fold_predicted)
+        actionable_all.extend(fold_actionable)
         regime_all.extend(fold_regimes)
     if not actual_all:
         raise ValueError("Walk-forward validation could not create a valid fold.")
     aggregate = classification_metrics(actual_all, predicted_all)
+    aggregate["actionable_decision_metrics"] = classification_metrics(actual_all, actionable_all)
+    aggregate["actionable_decision_metrics"]["note"] = "Metrics after WAIT/confidence/calibration filters; separate from raw classifier quality."
+    aggregate["classification_metrics_source"] = "raw_argmax_before_actionability_filters"
     aggregate["out_of_sample_samples"] = len(actual_all)
     aggregate["majority_class_baseline_pct"] = round(
         baseline_correct / max(1, baseline_total) * 100, 2
