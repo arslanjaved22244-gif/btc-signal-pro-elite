@@ -31,8 +31,13 @@ RISK_TERMS = (
 
 
 def broad_news_coverage_available(source_used):
-    """Only a broad independent news feed can establish monitor health."""
+    """A broad independent news feed is required for macro/event coverage."""
     return bool(source_used)
+
+
+def required_news_coverage_available(source_used, trump_feed_available):
+    """Both broad news and the requested Trump-post monitor must be reachable."""
+    return broad_news_coverage_available(source_used) and bool(trump_feed_available)
 
 
 def collect():
@@ -113,7 +118,9 @@ def collect():
     # A Trump-post archive is only a supplement. It cannot replace broad,
     # independent market/news coverage; otherwise a Trump-only feed could
     # incorrectly mark the entire event monitor healthy.
-    result["available"] = broad_news_coverage_available(source_used)
+    result["broad_news_available"] = broad_news_coverage_available(source_used)
+    result["trump_posts_available"] = bool(trump_feed_available)
+    result["available"] = required_news_coverage_available(source_used, trump_feed_available)
     if source_used or trump_feed_available:
         sources = ([source_used] if source_used else []) + (["Trump's Truth independent archive (unofficial)"] if trump_feed_available else [])
         result["source"] = " + ".join(sources)
