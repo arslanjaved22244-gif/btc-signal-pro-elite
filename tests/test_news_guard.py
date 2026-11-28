@@ -12,6 +12,13 @@ class NewsRiskKeywordTests(unittest.TestCase):
     def is_risk(self, headline):
         return any(term in headline.lower() for term in NEWS.RISK_TERMS)
 
+    def test_trump_archive_alone_does_not_mark_broad_news_monitor_healthy(self):
+        self.assertFalse(NEWS.broad_news_coverage_available(None))
+        self.assertFalse(NEWS.broad_news_coverage_available(""))
+
+    def test_broad_news_feed_marks_monitor_healthy(self):
+        self.assertTrue(NEWS.broad_news_coverage_available("Google News RSS public fallback"))
+
     def test_generic_bitcoin_headline_does_not_trigger_event_lock(self):
         self.assertFalse(self.is_risk("bitcoin market update today"))
 
