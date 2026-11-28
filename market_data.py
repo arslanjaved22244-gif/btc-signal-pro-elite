@@ -425,9 +425,12 @@ def okx_candles(interval, limit=300):
     # using the oldest timestamp returned; never include the live candle.
     raw_all=[]
     cursor=None
-    # Collect up to 18,000 completed 5m candles so the selected OKX fallback
-    # also has a meaningful chronological holdout; keep higher timeframes to one page.
-    pages=60 if interval=="5m" else 1
+    # Keep all strategy timeframes on a common historical window. Fetching
+    # 18,000 5m candles while leaving 15m/1h/4h at 300 rows makes most of the
+    # 5m calibration period impossible to align, producing a false zero-trade
+    # validation result. These page counts provide about 62.5 days per frame.
+    history_pages = {"5m": 60, "15m": 20, "1h": 5, "4h": 2, "1d": 1}
+    pages = history_pages[interval]
     for _ in range(pages):
         params={"instId":"BTC-USDT-SWAP","bar":bar,"limit":str(limit)}
         if cursor is not None:
