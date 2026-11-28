@@ -801,38 +801,81 @@ def cost_aware_threshold_score(probability_rows, forward_returns, start_index,
     }
 
 
-def tune_wait_threshold(rows, labels, forward_returns=None,
-                        round_trip_cost_pct=0.14, minimum_calibration_trades=20):
-    # Tune only on a chronological calibration tail inside the training data.
-    # If costs erase the edge, return WAIT-only rather than a threshold chosen
-    # to maximize classification F1 while losing money. The outer test fold is
-    # never used to select this value.
+def wait_threshold_calibration_report(rows, labels, forward_returns=None,
+                                      round_trip_cost_pct=0.14,
+                                      minimum_calibration_trades=20):
+    """Explain the chronological cost-aware WAIT calibration without weakening it."""
     n = len(rows)
     split = int(n * 0.80)
     calibration_start = split + FUTURE_CANDLES
     if split < 150 or calibration_start >= n - 30:
-        return 1.0
+        return {
+            "selected_threshold": 1.0, "status": "WAIT_ONLY_INSUFFICIENT_CALIBRATION_DATA",
+            "calibration_samples": max(0, n - calibration_start),
+            "minimum_calibration_trades": minimum_calibration_trades,
+            "candidates": []
+        }
     if forward_returns is None or len(forward_returns) != n:
-        return 1.0
+        return {
+            "selected_threshold": 1.0, "status": "WAIT_ONLY_FORWARD_RETURNS_UNAVAILABLE",
+            "calibration_samples": n - calibration_start,
+            "minimum_calibration_trades": minimum_calibration_trades,
+            "candidates": []
+        }
     calibration_model = train_ensemble(rows[:split], labels[:split])
     probability_rows = [
         predict_ensemble(calibration_model, row) for row in rows[calibration_start:]
     ]
+    candidates = []
     best_threshold = None
     best_score = None
     for step in range(11):
-        threshold = 0.20 + step * 0.05
+        threshold = round(0.20 + step * 0.05, 2)
+        # Score with a one-trade floor so diagnostics can distinguish no
+        # opportunities from opportunities that fail sample/return requirements.
         score = cost_aware_threshold_score(
             probability_rows, forward_returns, calibration_start, threshold,
-            round_trip_cost_pct, minimum_calibration_trades
+            round_trip_cost_pct, 1
         )
-        if score is None or score["average_net_return_pct"] <= 0:
+        eligible = bool(
+            score is not None
+            and score["trades"] >= minimum_calibration_trades
+            and score["average_net_return_pct"] > 0
+        )
+        candidates.append({
+            "threshold": threshold,
+            "trades": score["trades"] if score else 0,
+            "average_net_return_pct": round(score["average_net_return_pct"], 5) if score else None,
+            "compounded_net_return_pct": round(score["compounded_net_return_pct"], 5) if score else None,
+            "eligible": eligible
+        })
+        if not eligible:
             continue
         key = (score["compounded_net_return_pct"], score["average_net_return_pct"], score["trades"])
         if best_score is None or key > best_score:
             best_score = key
             best_threshold = threshold
-    return best_threshold if best_threshold is not None else 1.0
+    selected = best_threshold if best_threshold is not None else 1.0
+    return {
+        "selected_threshold": selected,
+        "status": "COST_AWARE_THRESHOLD_SELECTED" if best_threshold is not None else "WAIT_ONLY_NO_QUALIFYING_EDGE",
+        "calibration_samples": n - calibration_start,
+        "minimum_calibration_trades": minimum_calibration_trades,
+        "round_trip_cost_pct": round_trip_cost_pct,
+        "candidates": candidates,
+        "note": ("Threshold selected only when calibration has the minimum trade count and positive average net return after costs."
+                 if best_threshold is not None else
+                 "No tested threshold met both the minimum trade count and positive average net return after costs; WAIT-only is retained.")
+    }
+
+
+def tune_wait_threshold(rows, labels, forward_returns=None,
+                        round_trip_cost_pct=0.14, minimum_calibration_trades=20):
+    # Compatibility wrapper used by walk-forward folds; preserves the same gate.
+    return wait_threshold_calibration_report(
+        rows, labels, forward_returns, round_trip_cost_pct,
+        minimum_calibration_trades
+    )["selected_threshold"]
 
 
 def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pct=0.14):
@@ -3077,7 +3120,8 @@ def main():
     if len(rows) < 250:
         raise ValueError(f"Not enough aligned multi-timeframe samples: {len(rows)}")
     validation, folds = walk_forward_validate(rows, labels, primary_forward_returns)
-    final_wait_threshold = tune_wait_threshold(rows, labels, primary_forward_returns)
+    final_calibration_report = wait_threshold_calibration_report(rows, labels, primary_forward_returns)
+    final_wait_threshold = final_calibration_report["selected_threshold"]
     final_model = train_ensemble(rows, labels)
     class_counts = [max(1, labels.count(k)) for k in range(len(CLASSES))]
     class_weights = [min(2.5, len(labels) / (len(CLASSES) * count)) for count in class_counts]
@@ -3160,6 +3204,7 @@ def main():
         "model_version": "4.7-live-inference-bundle",
         "ensemble": final_model,
         "wait_probability_threshold": final_wait_threshold,
+        "wait_threshold_calibration": final_calibration_report,
         "validation_gate": {"passed": validation_gate, **validation_gate_report},
         "walk_forward_metrics": validation,
         "training_data_source": source,
@@ -3242,6 +3287,7 @@ def main():
         "confidence_score": round(scores[best] * 100, 2),
         "confidence_margin": round(margin * 100, 2),
         "wait_probability_threshold": final_wait_threshold,
+        "wait_threshold_calibration": final_calibration_report,
         "ensemble_configuration": {"models": ["full_history_logistic", "recent_regime_logistic", "nearest_centroid", "decision_stumps"], "weights": production_weights, "candidate_adaptive_weights": adaptive_weights, "adaptive_weights_applied": False, "recent_training_window": final_model["recent_window"]},
         "adaptive_learning": adaptive_learning,
         "walk_forward_metrics": validation,
