@@ -40,7 +40,7 @@ def _closes(rows):
     return [float(row["close"]) for row in rows]
 
 
-def _direction_at(rows5, rows15, rows1h, rows4h, index):
+def _direction_at(rows5, rows15, rows1h, rows4h, index, setup_mode="all"):
     """Return a direction from one of three explicit trend-continuation setups.
 
     Setups share the higher-timeframe regime but use different 5m/15m entries:
@@ -89,9 +89,16 @@ def _direction_at(rows5, rows15, rows1h, rows4h, index):
     long_breakout = bullish_trend and bullish_15m and p5 > prior_high and volume_ok and r15 < 78
     short_breakout = bearish_trend and bearish_15m and p5 < prior_low and volume_ok and r15 > 22
 
-    if long_pullback or long_momentum or long_breakout:
+    allow_pullback = setup_mode in ("all", "pullback")
+    allow_momentum = setup_mode in ("all", "momentum")
+    allow_breakout = setup_mode in ("all", "breakout")
+    if ((allow_pullback and long_pullback) or
+        (allow_momentum and long_momentum) or
+        (allow_breakout and long_breakout)):
         return "LONG"
-    if short_pullback or short_momentum or short_breakout:
+    if ((allow_pullback and short_pullback) or
+        (allow_momentum and short_momentum) or
+        (allow_breakout and short_breakout)):
         return "SHORT"
     return None
 
@@ -131,6 +138,63 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
     if len(rows5) < 500 or min(len(rows15), len(rows1h), len(rows4h)) < 205:
         return {"status": "INSUFFICIENT_HISTORY", "passed": False, "signal": "WAIT", "trades": 0}
     split = int(len(rows5) * 0.70)
+    # Select one of a small, predeclared setup families using only the first
+    # 70% of history. The final 30% remains a one-time untouched OOS holdout.
+    calibration_start = max(60, int(split * 0.70))
+    candidate_modes = ("pullback", "momentum", "breakout", "all")
+    candidate_scores = {}
+    best_mode = None
+    best_key = None
+
+    for mode in candidate_modes:
+        train_returns = []
+        next_train_index = calibration_start
+        for i in range(calibration_start, max(calibration_start, split - HORIZON)):
+            if i < next_train_index:
+                continue
+            stamp = int(rows5[i]["time"])
+            i15 = _aligned_index(stamp, rows15)
+            i1h = _aligned_index(stamp, rows1h)
+            i4h = _aligned_index(stamp, rows4h)
+            if min(i15, i1h, i4h) < 204:
+                continue
+            side = _direction_at(
+                rows5, rows15[:i15 + 1], rows1h[:i1h + 1],
+                rows4h[:i4h + 1], i, mode
+            )
+            if not side:
+                continue
+            entry = float(rows5[i]["close"])
+            exit_price = float(rows5[i + HORIZON]["close"])
+            if entry <= 0:
+                continue
+            move = exit_price / entry - 1.0
+            train_returns.append((move if side == "LONG" else -move) - float(cost_round_trip))
+            next_train_index = i + HORIZON
+
+        trades = len(train_returns)
+        avg = sum(train_returns) / trades if trades else None
+        win_rate = sum(1 for value in train_returns if value > 0) / trades if trades else None
+        candidate_scores[mode] = {
+            "calibration_trades": trades,
+            "average_net_return_pct": round(avg * 100, 5) if avg is not None else None,
+            "net_win_rate_pct": round(win_rate * 100, 2) if win_rate is not None else None
+        }
+        # Require a useful calibration sample. Select by expectancy first;
+        # tie-break by win rate and sample size. No holdout data is consulted.
+        if trades >= 20:
+            key = (avg, win_rate, trades)
+            if best_key is None or key > best_key:
+                best_key, best_mode = key, mode
+
+    if best_mode is None:
+        return {
+            "status": "INSUFFICIENT_CALIBRATION_TRADES", "passed": False,
+            "signal": "WAIT", "oos_trades": 0,
+            "calibration_candidates": candidate_scores,
+            "reason": "No setup family produced 20 non-overlapping training-calibration trades."
+        }
+
     outcomes = []
     next_available_index = max(60, split)
     for i in range(max(60, split), len(rows5) - HORIZON):
@@ -143,7 +207,10 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         i4h = _aligned_index(stamp, rows4h)
         if min(i15, i1h, i4h) < 204:
             continue
-        side = _direction_at(rows5, rows15[:i15 + 1], rows1h[:i1h + 1], rows4h[:i4h + 1], i)
+        side = _direction_at(
+            rows5, rows15[:i15 + 1], rows1h[:i1h + 1],
+            rows4h[:i4h + 1], i, best_mode
+        )
         if not side:
             continue
         entry = float(rows5[i]["close"])
@@ -169,7 +236,7 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         i1h = _aligned_index(stamp, rows1h)
         i4h = _aligned_index(stamp, rows4h)
         if min(i15, i1h, i4h) >= 204:
-            current = _direction_at(rows5, rows15[:i15 + 1], rows1h[:i1h + 1], rows4h[:i4h + 1], i)
+            current = _direction_at(rows5, rows15[:i15 + 1], rows1h[:i1h + 1], rows4h[:i4h + 1], i, best_mode)
     return {
         "status": "VALIDATED" if passed else "NOT_VALIDATED",
         "passed": passed,
@@ -180,6 +247,9 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         "net_win_rate_pct": round(win_rate * 100, 2) if win_rate is not None else None,
         "round_trip_cost_pct": round(float(cost_round_trip) * 100, 4),
         "holding_horizon_5m_candles": HORIZON,
-        "validation_split": "chronological_last_30_percent",
+        "validation_split": "chronological_last_30_percent_untouched",
+        "selected_setup_mode": best_mode,
+        "training_calibration_candidates": candidate_scores,
+        "training_calibration_window": "first_70_percent_only; inner calibration tail; no final-holdout tuning",
         "note": "No directional candidate is emitted unless out-of-sample trade count, net expectancy and win-rate gates all pass."
     }
