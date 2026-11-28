@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-11-28T15:37:15.351391+00:00",
+  "generated_at": "2026-11-28T15:56:54.888556+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
     "ema50_200_spread_pct": -1.1146,
     "ema50_slope_6h_pct": -0.3666,
-    "atr_pct": 0.2751,
+    "atr_pct": 0.2661,
     "source_timeframe": "1h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -17,10 +17,10 @@
     "poc": 60500.59,
     "value_area_high": 61169.74,
     "value_area_low": 58596.1,
-    "vwap": 59974.65,
-    "last_price": 59285.1,
+    "vwap": 59975.7,
+    "last_price": 59277.8,
     "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 35103360.03,
+    "total_sampled_volume": 35088287.89,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
@@ -29,15 +29,15 @@
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.8065,
-    "call_open_interest": 191176.0,
-    "put_open_interest": 154188.3,
-    "call_volume_24h": 5901.8,
-    "put_volume_24h": 5644.1,
-    "average_call_mark_iv_pct": 56.88,
-    "average_put_mark_iv_pct": 56.88,
+    "put_call_open_interest_ratio": 0.8066,
+    "call_open_interest": 191192.9,
+    "put_open_interest": 154209.3,
+    "call_volume_24h": 5963.9,
+    "put_volume_24h": 5514.1,
+    "average_call_mark_iv_pct": 56.68,
+    "average_put_mark_iv_pct": 56.68,
     "approx_max_pain_strike": 68000.0,
-    "btc_index_price": 59190.04,
+    "btc_index_price": 59425.64,
     "instruments_sampled": 956,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -46,12 +46,12 @@
     "window": "14 days of hourly returns",
     "correlations_vs_btc": {
       "NASDAQ": {
-        "correlation": 0.751,
+        "correlation": 0.752,
         "samples": 59,
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": -0.403,
+        "correlation": -0.406,
         "samples": 203,
         "status": "AVAILABLE"
       },
@@ -66,31 +66,31 @@
   "next_move_scenarios": {
     "15m": {
       "status": "RESEARCH_ONLY",
-      "scenario": "RANGE_OR_WAIT",
-      "directional_score": 1.21,
-      "recent_momentum_pct": -0.2305,
-      "ema_spread_bps": 4.39,
-      "atr_pct": 0.1608,
+      "scenario": "LONG_BIAS",
+      "directional_score": 5.13,
+      "recent_momentum_pct": 0.3458,
+      "ema_spread_bps": 7.78,
+      "atr_pct": 0.1637,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "30m": {
       "status": "RESEARCH_ONLY",
-      "scenario": "RANGE_OR_WAIT",
-      "directional_score": 1.28,
-      "recent_momentum_pct": -0.2009,
-      "ema_spread_bps": 4.39,
-      "atr_pct": 0.1608,
+      "scenario": "LONG_BIAS",
+      "directional_score": 4.77,
+      "recent_momentum_pct": 0.2006,
+      "ema_spread_bps": 7.78,
+      "atr_pct": 0.1637,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "1h": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -12.77,
-      "recent_momentum_pct": 0.0172,
-      "ema_spread_bps": -5.89,
-      "atr_pct": 0.2751,
+      "directional_score": -11.94,
+      "recent_momentum_pct": 0.0062,
+      "ema_spread_bps": -4.84,
+      "atr_pct": 0.2661,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     }
@@ -152,8 +152,8 @@
       "type": "BLOCKED",
       "ai_venue": "OKX BTC-USDT-SWAP Futures",
       "market_venue": "OKX",
-      "basis_pct": 0.59039,
-      "candle_skew_minutes": 335.0,
+      "basis_pct": 0.22261,
+      "candle_skew_minutes": 355.0,
       "max_basis_pct": 0.25,
       "max_candle_skew_minutes": 15,
       "reason": "Perpetual price basis or 5m candle-time skew exceeds the safety tolerance."
@@ -168,7 +168,7 @@
       {
         "name": "5m_futures_candles",
         "passed": true,
-        "detail": "candle age 103s"
+        "detail": "candle age 85s"
       },
       {
         "name": "all_five_timeframes",
@@ -183,7 +183,7 @@
       {
         "name": "open_interest_data",
         "passed": true,
-        "detail": "historical OI latest row age 2.27m"
+        "detail": "historical OI latest row age 1.93m"
       },
       {
         "name": "executed_taker_flow",
@@ -203,7 +203,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.5m"
+        "detail": "news snapshot age 0.45m"
       },
       {
         "name": "trump_public_post_archive",
@@ -213,7 +213,7 @@
       {
         "name": "cross_exchange_perpetuals",
         "passed": true,
-        "detail": "2 venues available; snapshot age 0.05m"
+        "detail": "2 venues available; snapshot age 0.03m"
       },
       {
         "name": "continuous_liquidation_stream",
@@ -221,7 +221,7 @@
         "detail": "not connected / no recent message"
       }
     ],
-    "market_snapshot_age_minutes": 0.56,
+    "market_snapshot_age_minutes": 0.53,
     "note": "A feed marked unavailable is not guessed or replaced. This audit reports source presence and freshness, not signal accuracy. GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
