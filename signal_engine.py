@@ -412,8 +412,6 @@ def run():
     elif signal in ("LONG", "SHORT") and quality_gate.get("passed") is not True:
         signal = "WAIT"
         warnings.append("Institutional ML gate failed and independent rule strategy did not pass its own out-of-sample profitability gate; WAIT enforced.")
-    elif signal in ("LONG", "SHORT") and quality_gate.get("passed") is not True:
-        signal = "WAIT"
 
     # A separate early-setup readout makes developing direction visible without
     # mislabeling a weak setup as an actionable LONG/SHORT entry.
