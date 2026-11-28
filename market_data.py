@@ -56,7 +56,7 @@ def safe_fetch(name, path, params=None):
 def candles(interval, limit=None):
     # The independent rule strategy needs a meaningful chronological OOS sample.
     # Binance caps each kline response at 1500 rows, so page backwards safely.
-    target = int(limit or (4500 if interval == "5m" else 1500))
+    target = int(limit or (24000 if interval == "5m" else 1500))
     if target < 1:
         raise ValueError("Candle history limit must be positive")
     now_ms = int(time.time() * 1000)
