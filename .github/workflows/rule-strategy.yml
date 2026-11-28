@@ -1,0 +1,36 @@
+name: Independent Rule Strategy Validation
+
+on:
+  push:
+    branches:
+      - main
+      - "fix/**"
+    paths:
+      - "rule_strategy.py"
+      - "signal_engine.py"
+      - "tests/**"
+      - ".github/workflows/rule-strategy.yml"
+  pull_request:
+    paths:
+      - "rule_strategy.py"
+      - "signal_engine.py"
+      - "tests/**"
+      - ".github/workflows/rule-strategy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile strategy and engine
+        run: python -m py_compile rule_strategy.py signal_engine.py
+      - name: Run complete unit test suite
+        run: python -m unittest discover -s tests -v
