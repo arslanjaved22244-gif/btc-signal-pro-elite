@@ -110,7 +110,11 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         return {"status": "INSUFFICIENT_HISTORY", "passed": False, "signal": "WAIT", "trades": 0}
     split = int(len(rows5) * 0.70)
     outcomes = []
+    next_available_index = max(60, split)
     for i in range(max(60, split), len(rows5) - HORIZON):
+        # Do not count overlapping positions as independent trades.
+        if i < next_available_index:
+            continue
         stamp = int(rows5[i]["time"])
         i15 = _aligned_index(stamp, rows15)
         i1h = _aligned_index(stamp, rows1h)
@@ -127,6 +131,7 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         gross = exit_price / entry - 1.0
         net = (gross if side == "LONG" else -gross) - float(cost_round_trip)
         outcomes.append(net)
+        next_available_index = i + HORIZON
 
     count = len(outcomes)
     avg_net = sum(outcomes) / count if count else None
