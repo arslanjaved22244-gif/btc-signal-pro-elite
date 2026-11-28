@@ -32,6 +32,17 @@ class FuturesHistoryPaginationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             MARKET.candles("5m", limit=0)
 
+    def test_strategy_timeframes_use_common_historical_window(self):
+        self.assertEqual(MARKET.history_limit("5m"), 18000)
+        self.assertEqual(MARKET.history_limit("15m"), 6000)
+        self.assertEqual(MARKET.history_limit("1h"), 1500)
+        self.assertEqual(MARKET.history_limit("4h"), 375)
+        self.assertEqual(MARKET.history_limit("1d"), 63)
+
+    def test_unknown_timeframe_is_rejected(self):
+        with self.assertRaises(ValueError):
+            MARKET.history_limit("2m")
+
 
 if __name__ == "__main__":
     unittest.main()
