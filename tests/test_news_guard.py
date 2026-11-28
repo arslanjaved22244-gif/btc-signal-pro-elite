@@ -16,8 +16,14 @@ class NewsRiskKeywordTests(unittest.TestCase):
         self.assertFalse(NEWS.broad_news_coverage_available(None))
         self.assertFalse(NEWS.broad_news_coverage_available(""))
 
-    def test_broad_news_feed_marks_monitor_healthy(self):
+    def test_broad_news_feed_alone_does_not_complete_required_monitoring(self):
         self.assertTrue(NEWS.broad_news_coverage_available("Google News RSS public fallback"))
+        self.assertFalse(NEWS.required_news_coverage_available("Google News RSS public fallback", False))
+
+    def test_broad_news_and_trump_posts_are_both_required(self):
+        self.assertTrue(NEWS.required_news_coverage_available("GDELT DOC public API", True))
+        self.assertFalse(NEWS.required_news_coverage_available(None, True))
+        self.assertFalse(NEWS.required_news_coverage_available("GDELT DOC public API", False))
 
     def test_generic_bitcoin_headline_does_not_trigger_event_lock(self):
         self.assertFalse(self.is_risk("bitcoin market update today"))
