@@ -25,6 +25,7 @@ MOVE_THRESHOLD = 0.0005
 OUTPUT_FILE = "ai_result.json"
 MODEL_BUNDLE_FILE = "ai_model_bundle.json"
 CLASSES = ("SHORT", "WAIT", "LONG")
+FEATURE_VERSION = "causal-context-v3-macd"
 
 
 def get_binance_data(interval):
@@ -3293,7 +3294,7 @@ def main():
         "training_data_source_by_timeframe": data_source_by_tf,
         "training_symbol": "BTC/USD" if any("Spot" in item for item in used_sources) else symbol,
         "feature_timeframes": list(INTERVALS.keys()),
-        "feature_version": "causal-context-v3-macd"
+        "feature_version": FEATURE_VERSION
     }
     with open(MODEL_BUNDLE_FILE, "w", encoding="utf-8") as bundle_file:
         json.dump(model_bundle, bundle_file, indent=2)
@@ -3387,7 +3388,7 @@ def main():
         "future_horizon": f"{FUTURE_CANDLES} candles / 15 minutes",
         "neutral_threshold_pct": MOVE_THRESHOLD * 100,
         "labeling_method": "volatility-adaptive ATR neutral band",
-        "feature_engineering": {"version": "causal-context-v3-macd", "added_features_per_timeframe": ["ATR percent", "20-candle range percent", "20-candle close location", "candle body/range", "upper wick/range", "lower wick/range", "12-candle realized volatility", "24-candle realized volatility", "recent-vs-baseline volume acceleration", "normalized MACD line", "normalized MACD histogram", "3-candle RSI momentum"], "lookahead_free": True},
+        "feature_engineering": {"version": FEATURE_VERSION, "added_features_per_timeframe": ["ATR percent", "20-candle range percent", "20-candle close location", "candle body/range", "upper wick/range", "lower wick/range", "12-candle realized volatility", "24-candle realized volatility", "recent-vs-baseline volume acceleration", "normalized MACD line", "normalized MACD histogram", "3-candle RSI momentum"], "lookahead_free": True},
         "label_threshold": {
             "formula": "max(0.18%, 20% of trailing 14-candle ATR as a fraction of price)",
             "horizon_candles": FUTURE_CANDLES,
