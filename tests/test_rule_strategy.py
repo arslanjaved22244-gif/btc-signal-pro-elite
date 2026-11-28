@@ -67,7 +67,7 @@ class RuleStrategyTests(unittest.TestCase):
     def test_backtest_uses_non_overlapping_oos_trades_and_costs(self):
         end = 1_700_000_000_000
         rows5 = []
-        for i in range(5000):
+        for i in range(6500):
             stamp = end - (5000 - i) * 300_000
             close = 10_000 * (1.002 ** i)
             rows5.append({"time": stamp, "open": close, "high": close * 1.001,
@@ -76,9 +76,9 @@ class RuleStrategyTests(unittest.TestCase):
             return [{"time": end - (count - i) * duration} for i in range(count)]
         data = {
             "5m": {"ok": True, "candles": rows5},
-            "15m": {"ok": True, "candles": higher(900_000, 2500)},
-            "1h": {"ok": True, "candles": higher(3_600_000, 600)},
-            "4h": {"ok": True, "candles": higher(14_400_000, 320)}
+            "15m": {"ok": True, "candles": higher(900_000, 5600)},
+            "1h": {"ok": True, "candles": higher(3_600_000, 1400)},
+            "4h": {"ok": True, "candles": higher(14_400_000, 340)}
         }
         with patch.object(RULE, "_direction_at", return_value="LONG"):
             result = RULE.evaluate(data, min_oos_trades=30)
