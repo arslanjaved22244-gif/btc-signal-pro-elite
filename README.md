@@ -56,3 +56,16 @@ Open the additional [Institutional Intelligence dashboard](./institutional.html)
 The quality gate blocks LONG/SHORT until all checks pass: the AI model beats the majority-class baseline, macro-F1 is at least 30, at least 30 shadow forecasts are closed and pass validation, and a cost-aware 300+ candle holdout backtest is completed with positive net return. This is deliberately conservative and may keep the system on WAIT for an extended period. Options and macro feeds are optional context and are marked unavailable if a public source fails.
 
 This layer is public-data research only. It does not place orders, and scenario scores are not calibrated probabilities or profit guarantees. GitHub Actions refreshes market and signal snapshots on a best-effort 15-minute schedule, subject to delays; AI training runs separately. It is not a five-second server-side AI engine.
+
+
+## Free operation mode (no VPS)
+
+The project can be used without a paid server:
+1. Keep the GitHub Pages dashboard enabled and open the published URL.
+2. Keep the existing GitHub Actions scheduled workflows enabled; they publish best-effort market and signal snapshots using GitHub-hosted runners.
+3. Check the repository Actions tab for failed or delayed runs. GitHub-hosted schedules are not guaranteed to run exactly on time.
+4. Do not configure `live_runner.py` or purchase a VPS for this free mode.
+
+**Free-mode limitations:** GitHub Actions can only sample the liquidation WebSocket during each job; it cannot maintain a continuous WebSocket between jobs. Therefore continuous liquidation-feed health must remain PARTIAL/UNAVAILABLE in free mode. The browser's five-second price refresh works only while the dashboard is open and does not mean the backend AI is recalculated every five seconds. If public exchange APIs are blocked by the runner region (for example HTTP 403/451), the affected source must be shown unavailable and the bot must use a verified fallback or WAIT; never invent or silently reuse stale data.
+
+The AI quality gate must not be weakened to make the dashboard show LONG/SHORT. Until the model beats its majority baseline, meets the macro-F1 threshold, closes enough shadow forecasts, and produces a positive cost-aware holdout backtest, WAIT is the correct safe output. Free hosting does not change those validation requirements.
