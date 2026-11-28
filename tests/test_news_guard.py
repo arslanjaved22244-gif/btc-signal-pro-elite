@@ -9,13 +9,21 @@ SPEC.loader.exec_module(NEWS)
 
 
 class NewsRiskKeywordTests(unittest.TestCase):
+    def is_risk(self, headline):
+        return any(term in headline.lower() for term in NEWS.RISK_TERMS)
+
     def test_generic_bitcoin_headline_does_not_trigger_event_lock(self):
-        self.assertFalse(any(term in "bitcoin market update today" for term in NEWS.RISK_TERMS))
+        self.assertFalse(self.is_risk("bitcoin market update today"))
+
+    def test_person_or_country_mention_alone_does_not_trigger_lock(self):
+        for headline in ("Donald Trump speaks today", "Iran economic update",
+                         "Israel market reaction", "China announces a meeting"):
+            self.assertFalse(self.is_risk(headline), headline)
 
     def test_material_macro_and_geopolitical_terms_are_retained(self):
         for headline in ("Federal Reserve emergency rate decision", "Iran missile attack",
                          "Trump announces new tariff", "major crypto exchange hack"):
-            self.assertTrue(any(term in headline.lower() for term in NEWS.RISK_TERMS), headline)
+            self.assertTrue(self.is_risk(headline), headline)
 
 
 if __name__ == "__main__":
