@@ -3387,7 +3387,7 @@ def main():
         "future_horizon": f"{FUTURE_CANDLES} candles / 15 minutes",
         "neutral_threshold_pct": MOVE_THRESHOLD * 100,
         "labeling_method": "volatility-adaptive ATR neutral band",
-        "feature_engineering": {"version": "causal-context-v3-macd", "added_features_per_timeframe": ["ATR percent", "20-candle range percent", "20-candle close location", "candle body/range", "upper wick/range", "lower wick/range", "12-candle realized volatility", "24-candle realized volatility", "recent-vs-baseline volume acceleration"], "lookahead_free": True},
+        "feature_engineering": {"version": "causal-context-v3-macd", "added_features_per_timeframe": ["ATR percent", "20-candle range percent", "20-candle close location", "candle body/range", "upper wick/range", "lower wick/range", "12-candle realized volatility", "24-candle realized volatility", "recent-vs-baseline volume acceleration", "normalized MACD line", "normalized MACD histogram", "3-candle RSI momentum"], "lookahead_free": True},
         "label_threshold": {
             "formula": "max(0.18%, 20% of trailing 14-candle ATR as a fraction of price)",
             "horizon_candles": FUTURE_CANDLES,
