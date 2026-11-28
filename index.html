@@ -1556,7 +1556,7 @@ async function loadAdvancedIntelligence(force=false){
   const diagText=dd.raw_argmax_counts
    ? ("Raw S/L/W: "+(rawCounts.SHORT||0)+"/"+(rawCounts.LONG||0)+"/"+(rawCounts.WAIT||0)
      +" → Active: "+(actionCounts.SHORT||0)+"/"+(actionCounts.LONG||0)+"/"+(actionCounts.WAIT||0)
-     +" • Blocked W/conf/margin: "+(dd.blocked_by_wait_probability||0)+"/"+(dd.blocked_by_direction_confidence||0)+"/"+(dd.blocked_by_confidence_margin||0))
+     +" • Blocked calibration/W/conf/margin: "+(dd.blocked_by_no_qualifying_calibration||0)+"/"+(dd.blocked_by_wait_probability||0)+"/"+(dd.blocked_by_direction_confidence||0)+"/"+(dd.blocked_by_confidence_margin||0))
    : "Waiting for next AI run";
   setText("advDecisionDiagnostics",diagText);
   const rb=vm.regime_breakdown||{};
