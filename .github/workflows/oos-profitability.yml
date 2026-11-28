@@ -1,0 +1,38 @@
+name: Real Futures OOS Profitability Validation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * *"
+  push:
+    branches:
+      - main
+      - "fix/**"
+    paths:
+      - "scripts/run_oos_validation.py"
+      - "rule_strategy.py"
+      - "market_data.py"
+      - ".github/workflows/oos-profitability.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Fetch completed perpetual Futures candles and run untouched OOS test
+        run: python scripts/run_oos_validation.py
+      - name: Upload auditable OOS report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-futures-oos-validation
+          path: oos_validation_report.json
+          if-no-files-found: warn
+          retention-days: 90
