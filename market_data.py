@@ -425,9 +425,9 @@ def okx_candles(interval, limit=300):
     # using the oldest timestamp returned; never include the live candle.
     raw_all=[]
     cursor=None
-    # Collect up to 3,000 completed 5m candles for a more meaningful
-    # chronological holdout; keep higher timeframes to one page.
-    pages=10 if interval=="5m" else 1
+    # Collect up to 18,000 completed 5m candles so the selected OKX fallback
+    # also has a meaningful chronological holdout; keep higher timeframes to one page.
+    pages=60 if interval=="5m" else 1
     for _ in range(pages):
         params={"instId":"BTC-USDT-SWAP","bar":bar,"limit":str(limit)}
         if cursor is not None:
