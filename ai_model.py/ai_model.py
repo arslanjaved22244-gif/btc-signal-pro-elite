@@ -554,6 +554,24 @@ def build_dataset(data, prepared, include_forward_returns=False):
     return rows, labels
 
 
+def class_distribution(labels):
+    """Return chronological label counts, percentages and training weights."""
+    total = len(labels)
+    counts = {name: sum(1 for value in labels if value == index)
+              for index, name in enumerate(CLASSES)}
+    percentages = {
+        name: round(count / total * 100.0, 3) if total else 0.0
+        for name, count in counts.items()
+    }
+    weights = {
+        name: round(min(2.5, total / (len(CLASSES) * max(1, counts[name]))), 5)
+        if total else None
+        for name in CLASSES
+    }
+    return {"samples": total, "counts": counts,
+            "percentages": percentages, "balanced_class_weights": weights}
+
+
 def softmax(scores):
     peak = max(scores)
     exps = [math.exp(max(-40.0, min(40.0, score - peak))) for score in scores]
@@ -926,12 +944,17 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
         wait_threshold = tune_wait_threshold(rows[:train_end], train_labels, forward_returns[:train_end], round_trip_cost_pct)
         model = train_ensemble(rows[:train_end], train_labels)
         fold_actual, fold_predicted, fold_regimes = [], [], []
+        fold_raw_argmax_counts = {name: 0 for name in CLASSES}
+        fold_probability_values = {name: [] for name in CLASSES}
         majority_label = max(range(len(CLASSES)), key=lambda k: train_labels.count(k))
         next_entry_index = test_start
         for row_index in range(test_start, test_end):
             row, actual = rows[row_index], labels[row_index]
             probs = predict_ensemble(model, row)
             raw_candidate = max(range(len(CLASSES)), key=lambda k: probs[k])
+            fold_raw_argmax_counts[CLASSES[raw_candidate]] += 1
+            for class_index, class_name in enumerate(CLASSES):
+                fold_probability_values[class_name].append(float(probs[class_index]))
             decision_diagnostics["raw_argmax_counts"][CLASSES[raw_candidate]] += 1
             if raw_candidate in (0, 2):
                 candidate_name = CLASSES[raw_candidate]
@@ -983,6 +1006,20 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
             "wait_threshold": wait_threshold,
             "train_majority_class": CLASSES[majority_label],
             "majority_baseline_accuracy": round(fold_baseline / len(fold_actual) * 100, 2),
+            "label_diagnostics": {
+                "training": class_distribution(train_labels),
+                "test": class_distribution(fold_actual),
+                "raw_argmax_counts": fold_raw_argmax_counts,
+                "mean_predicted_probability_pct": {
+                    name: round(sum(values) / len(values) * 100.0, 3) if values else None
+                    for name, values in fold_probability_values.items()
+                },
+                "p90_predicted_probability_pct": {
+                    name: round(sorted(values)[min(len(values)-1, int(0.90 * (len(values)-1)))] * 100.0, 3)
+                    if values else None
+                    for name, values in fold_probability_values.items()
+                }
+            },
             "metrics": fold_metrics,
             "regime_metrics": fold_regime_metrics
         })
