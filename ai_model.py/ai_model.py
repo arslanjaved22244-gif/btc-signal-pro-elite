@@ -1000,6 +1000,7 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
     aggregate["decision_diagnostics"] = {
         "raw_argmax_counts": decision_diagnostics["raw_argmax_counts"],
         "actionable_counts": decision_diagnostics["actionable_counts"],
+        "blocked_by_no_qualifying_calibration": decision_diagnostics["blocked_by_no_qualifying_calibration"],
         "blocked_by_wait_probability": decision_diagnostics["blocked_by_wait_probability"],
         "blocked_by_direction_confidence": decision_diagnostics["blocked_by_direction_confidence"],
         "blocked_by_confidence_margin": decision_diagnostics["blocked_by_confidence_margin"],
