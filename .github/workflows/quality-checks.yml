@@ -2,6 +2,18 @@ name: BTC Signal Pro Elite Quality Checks
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "ai_model.py/**"
+      - "tests/**"
+      - "market_data.py"
+      - "signal_engine.py"
+      - "paper_trader.py"
+      - "institutional_intelligence.py"
+      - "news_guard.py"
+      - "live_runner.py"
+      - "runner_safety.py"
+      - ".github/workflows/quality-checks.yml"
   push:
     paths:
       - "ai_model.py/**"
