@@ -3,6 +3,7 @@
 Institutional intelligence quality gate is mandatory for directional authorization."""
 import json
 import math
+import rule_strategy
 from datetime import datetime, timezone
 
 MARKET_FILE = "market_data.json"
@@ -237,6 +238,7 @@ def detect_recent_liquidity_sweep(market):
 def run():
     market, model, news = load(MARKET_FILE), load(MODEL_FILE), load(NEWS_FILE)
     institutional = load(INTELLIGENCE_FILE)
+    rule_validation = rule_strategy.evaluate(market.get("timeframes", {}))
     quality_gate = institutional.get("signal_quality_gate", {})
     quality = market.get("data_quality", {})
     analyses = {tf: timeframe_analysis(market.get("timeframes", {}).get(tf, {})) for tf in TIMEFRAMES}
@@ -393,12 +395,25 @@ def run():
         signal = "WAIT"
         warnings.append("Volatility circuit breaker active: 5m ATR or candle range exceeded safety threshold.")
 
-    # Additional evidence gate: no directional signal until the full six-part
-    # intelligence layer confirms validation, shadow sample and cost-aware backtest.
-    if quality_gate.get("passed") is not True:
-        if signal in ("LONG", "SHORT"):
-            signal = "WAIT"
-        warnings.append("Institutional quality gate blocked: directional entries remain disabled until AI baseline, macro-F1, 30+ shadow forecasts and positive 300+ candle cost-aware backtest all pass.")
+    # Independent deterministic strategy can authorize only after its own
+    # chronological OOS, trade-count, net-expectancy and win-rate gates pass.
+    # It does not bypass data freshness, news, volatility or manual-only controls.
+    rule_authorized = (
+        rule_validation.get("passed") is True
+        and rule_validation.get("signal") in ("LONG", "SHORT")
+        and quality.get("status") == "HEALTHY"
+        and quality.get("five_minute_data_fresh") is True
+        and news_fresh and not news.get("block")
+        and not volatility_block
+    )
+    if rule_authorized:
+        signal = rule_validation["signal"]
+        warnings.append("Directional signal authorized by independently validated rule strategy; ML model is supporting context only.")
+    elif signal in ("LONG", "SHORT") and quality_gate.get("passed") is not True:
+        signal = "WAIT"
+        warnings.append("Institutional ML gate failed and independent rule strategy did not pass its own out-of-sample profitability gate; WAIT enforced.")
+    elif signal in ("LONG", "SHORT") and quality_gate.get("passed") is not True:
+        signal = "WAIT"
 
     # A separate early-setup readout makes developing direction visible without
     # mislabeling a weak setup as an actionable LONG/SHORT entry.
@@ -471,6 +486,7 @@ def run():
         "news_guard": news,
         "volatility_guard": {"blocked": volatility_block, "atr_5m_pct": round(atr_pct, 4), "atr_threshold_pct": 0.45, "range_spike": range_spike},
         "institutional_quality_gate": quality_gate,
+        "independent_rule_strategy": rule_validation,
         "warnings": warnings,
         "execution": "MANUAL_ONLY_NO_ORDERS"
     }
