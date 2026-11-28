@@ -25,6 +25,16 @@ class LiveInferenceSafetyTests(unittest.TestCase):
     def test_wait_only_threshold_blocks_directional_candidate(self):
         self.assertEqual(AI.predict_actionable_class([0.8, 0.1, 0.1], 1.0), 1)
 
+    def test_wait_only_block_reason_identifies_failed_cost_aware_calibration(self):
+        self.assertEqual(
+            AI.actionable_block_reason([0.80, 0.10, 0.10], 1.0),
+            "no_qualifying_cost_aware_calibration"
+        )
+
+    def test_directional_block_reason_reports_confidence_and_margin_separately(self):
+        self.assertEqual(AI.actionable_block_reason([0.45, 0.40, 0.15], 0.30), "direction_confidence")
+        self.assertEqual(AI.actionable_block_reason([0.50, 0.45, 0.05], 0.30), "confidence_margin")
+
     def test_net_cost_is_subtracted_from_threshold_evaluation(self):
         probs = [[0.05, 0.05, 0.90] for _ in range(30)]
         returns = [0.002 for _ in range(30)]
