@@ -23,6 +23,8 @@ class RuleStrategyTests(unittest.TestCase):
         rows1h = [{"time": i * 3_600_000, "close": 100 + i} for i in range(210)]
         rows4h = [{"time": i * 14_400_000, "close": 100 + i} for i in range(210)]
         rows5[-1]["volume"] = 150
+        rows5[-1]["close"] = 110
+        rows5[-1]["high"] = 111
         with patch.object(RULE, "rsi", return_value=60):
             side = RULE._direction_at(rows5, rows15, rows1h, rows4h, 79)
         self.assertEqual(side, "LONG")
@@ -68,12 +70,12 @@ class RuleStrategyTests(unittest.TestCase):
             close = 10_000 * (1.002 ** i)
             rows5.append({"time": stamp, "open": close, "high": close * 1.001,
                           "low": close * 0.999, "close": close, "volume": 100})
-        def higher(duration):
-            return [{"time": end - (500 - i) * duration} for i in range(500)]
+        def higher(duration, count=500):
+            return [{"time": end - (count - i) * duration} for i in range(count)]
         data = {
             "5m": {"ok": True, "candles": rows5},
             "15m": {"ok": True, "candles": higher(900_000)},
-            "1h": {"ok": True, "candles": higher(3_600_000)},
+            "1h": {"ok": True, "candles": higher(3_600_000, 1200)},
             "4h": {"ok": True, "candles": higher(14_400_000)}
         }
         with patch.object(RULE, "_direction_at", return_value="LONG"):
