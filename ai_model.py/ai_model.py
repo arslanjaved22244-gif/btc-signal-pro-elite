@@ -775,6 +775,23 @@ def predict_actionable_class(probs, wait_threshold, min_direction_score=0.48, mi
     return candidate
 
 
+def actionable_block_reason(probs, wait_threshold, min_direction_score=0.48, min_margin=0.10):
+    """Return the first explicit WAIT gate that blocks a raw directional candidate."""
+    candidate = max(range(len(probs)), key=lambda k: float(probs[k]))
+    if candidate == 1:
+        return None
+    if float(wait_threshold) >= 1.0:
+        return "no_qualifying_cost_aware_calibration"
+    if float(probs[1]) >= float(wait_threshold):
+        return "wait_probability"
+    if float(probs[candidate]) < min_direction_score:
+        return "direction_confidence"
+    ordered = sorted((float(value) for value in probs), reverse=True)
+    if ordered[0] - ordered[1] < min_margin:
+        return "confidence_margin"
+    return None
+
+
 def cost_aware_threshold_score(probability_rows, forward_returns, start_index,
                                threshold, round_trip_cost_pct=0.14,
                                minimum_trades=20):
@@ -890,6 +907,7 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
     decision_diagnostics = {
         "raw_argmax_counts": {name: 0 for name in CLASSES},
         "actionable_counts": {name: 0 for name in CLASSES},
+        "blocked_by_no_qualifying_calibration": 0,
         "blocked_by_wait_probability": 0,
         "blocked_by_direction_confidence": 0,
         "blocked_by_confidence_margin": 0,
@@ -924,11 +942,14 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
             predicted = predict_actionable_class(probs, wait_threshold)
             decision_diagnostics["actionable_counts"][CLASSES[predicted]] += 1
             if predicted == 1 and raw_candidate in (0, 2):
-                if float(probs[1]) >= wait_threshold:
+                block_reason = actionable_block_reason(probs, wait_threshold)
+                if block_reason == "no_qualifying_cost_aware_calibration":
+                    decision_diagnostics["blocked_by_no_qualifying_calibration"] += 1
+                elif block_reason == "wait_probability":
                     decision_diagnostics["blocked_by_wait_probability"] += 1
-                elif float(probs[raw_candidate]) < 0.48:
+                elif block_reason == "direction_confidence":
                     decision_diagnostics["blocked_by_direction_confidence"] += 1
-                elif candidate_margin < 0.10:
+                elif block_reason == "confidence_margin":
                     decision_diagnostics["blocked_by_confidence_margin"] += 1
             fold_actual.append(actual)
             fold_predicted.append(predicted)
