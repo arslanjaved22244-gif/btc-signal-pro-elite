@@ -17,7 +17,7 @@ RISK_TERMS = (
     # These phrases also apply to the unofficial Trump-post archive.
     "military strike", "airstrike", "missile attack", "invasion", "declares war",
     "war declared", "new sanctions", "sanctions imposed", "emergency sanctions",
-    "tariff announced", "tariffs announced", "trade war", "emergency rate",
+    "new tariff", "new tariffs", "tariff announced", "tariffs announced", "trade war", "emergency rate",
     "emergency rate cut", "emergency rate hike", "rate decision", "rate hike",
     "rate cut", "inflation report", "cpi report", "hotter-than-expected inflation",
     "fomc decision", "fed emergency meeting", "exchange hack", "security breach",
