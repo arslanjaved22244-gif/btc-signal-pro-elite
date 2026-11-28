@@ -55,36 +55,33 @@ def _closes(rows):
     return [float(row["close"]) for row in rows]
 
 
-def _direction_at(rows5, rows15, rows1h, rows4h, index, setup_mode="pullback"):
-    """Trend-aligned 5m EMA20 reclaim with 15m momentum confirmation."""
-    if index < 60 or len(rows15) < 60 or len(rows1h) < 205 or len(rows4h) < 205:
+def _direction_at(rows5, rows15, rows1h, rows4h, index, setup_mode="breakout"):
+    """Multi-timeframe trend + 5m Donchian breakout with volume confirmation."""
+    lookback = 20
+    if index < lookback + 1 or len(rows15) < 60 or len(rows1h) < 205 or len(rows4h) < 205:
         return None
     c5 = _closes(rows5[:index + 1])
     c15, c1h, c4h = map(_closes, (rows15, rows1h, rows4h))
-    if len(c5) < 60:
-        return None
     e50_1h, e200_1h = ema(c1h, 50)[-1], ema(c1h, 200)[-1]
     e50_4h, e200_4h = ema(c4h, 50)[-1], ema(c4h, 200)[-1]
     e20_15, e50_15 = ema(c15, 20)[-1], ema(c15, 50)[-1]
-    e20_5_series = ema(c5, 20)
-    e20_5 = e20_5_series[-1]
-    prev_close, price = c5[-2], c5[-1]
     r15 = rsi(c15)
-    candle = rows5[index]
-    prior = rows5[index - 20:index]
-    avg_volume = sum(float(x.get("volume", 0)) for x in prior) / max(len(prior), 1)
-    volume = float(candle.get("volume", 0))
-    volume_ok = avg_volume <= 0 or volume >= 0.80 * avg_volume
+    price = c5[-1]
+    previous = rows5[index - lookback:index]
+    upper = max(float(row["high"]) for row in previous)
+    lower = min(float(row["low"]) for row in previous)
+    volumes = [float(row.get("volume", 0)) for row in previous]
+    avg_volume = sum(volumes) / len(volumes) if volumes else 0.0
+    current_volume = float(rows5[index].get("volume", 0))
+    volume_ok = avg_volume <= 0 or current_volume >= 1.20 * avg_volume
     bull = e50_1h > e200_1h and e50_4h > e200_4h and e20_15 > e50_15 and c15[-1] > e50_15
     bear = e50_1h < e200_1h and e50_4h < e200_4h and e20_15 < e50_15 and c15[-1] < e50_15
-    # Reclaim/continuation requires a fresh move back through EMA20 and a
-    # directional close; RSI extremes are excluded to avoid chasing extensions.
-    if bull and price > e20_5 and price > prev_close and 48 <= r15 <= 68 and volume_ok:
+    # Avoid late entries: require directional 15m momentum without extreme RSI.
+    if bull and price > upper and 52 <= r15 <= 72 and volume_ok:
         return "LONG"
-    if bear and price < e20_5 and price < prev_close and 32 <= r15 <= 52 and volume_ok:
+    if bear and price < lower and 28 <= r15 <= 48 and volume_ok:
         return "SHORT"
     return None
-
 
 def _aligned_index(base_time, rows):
     """Latest higher-timeframe candle whose close time is no later than base_time."""
@@ -157,7 +154,7 @@ def _backtest(rows5, rows15, rows1h, rows4h, start, end, cost):
 
 
 def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_OOS_TRADES):
-    """Fixed-rule 70/30 chronological validation; no setup/horizon grid search."""
+    """Fixed Donchian breakout 70/30 chronological validation; no setup/horizon grid search."""
     required = ("5m", "15m", "1h", "4h")
     normalized = {}
     for tf in required:
@@ -183,7 +180,7 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
             "status": "NO_PROFITABLE_CALIBRATION", "passed": False, "signal": "WAIT",
             "calibration_trades": len(calibration),
             "calibration_average_net_return_pct": round(cal_avg * 100, 5) if cal_avg is not None else None,
-            "reason": "Fixed trend-pullback rules did not show positive net expectancy on the calibration segment."
+            "reason": "Fixed trend-breakout rules did not show positive net expectancy on the calibration segment."
         }
     # Purge one maximum holding period between calibration and OOS to prevent overlap.
     oos_start = split + MAX_HOLD_BARS
@@ -211,6 +208,6 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         "stop_loss_atr_multiple": STOP_ATR, "take_profit_r_multiple": TARGET_R,
         "maximum_holding_5m_candles": MAX_HOLD_BARS,
         "validation_split": "chronological_last_30_percent_untouched_with_48_bar_purge",
-        "strategy": "MULTI_TIMEFRAME_TREND_PULLBACK_EMA20_RECLAIM_ATR_EXIT",
+        "strategy": "MULTI_TIMEFRAME_DONCHIAN_BREAKOUT_VOLUME_ATR_EXIT",
         "note": "No directional signal unless calibration and untouched OOS trade-count, net-expectancy and win-rate gates pass."
     }
