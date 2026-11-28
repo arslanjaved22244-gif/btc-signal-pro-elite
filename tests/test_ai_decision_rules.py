@@ -48,9 +48,13 @@ class ActionableDecisionRuleTests(unittest.TestCase):
             })
             price = close
         prepared = AI.precompute_candle_features(candles)
-        self.assertEqual(len(prepared[199]), 23)
-        self.assertEqual(len(prepared[-1]), 23)
+        self.assertEqual(len(prepared[199]), 26)
+        self.assertEqual(len(prepared[-1]), 26)
         self.assertTrue(all(value == value for value in prepared[-1]))
+        # The final three context values are normalized MACD line,
+        # normalized MACD histogram, and short-term RSI momentum.
+        self.assertEqual(len(prepared[-1][23:]), 3)
+        self.assertTrue(all(abs(value) < 1.0 for value in prepared[-1][23:]))
         # Changing a future candle must not alter an earlier feature vector.
         original = list(prepared[220])
         altered = [dict(item) for item in candles]
