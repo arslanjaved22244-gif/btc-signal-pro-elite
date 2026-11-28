@@ -41,7 +41,13 @@ def _closes(rows):
 
 
 def _direction_at(rows5, rows15, rows1h, rows4h, index):
-    """Return LONG/SHORT only when higher-TF trend and lower-TF trigger agree."""
+    """Return a direction from one of three explicit trend-continuation setups.
+
+    Setups share the higher-timeframe regime but use different 5m/15m entries:
+    (1) pullback reclaim, (2) momentum continuation, (3) range breakout.
+    They are evaluated together on the untouched chronological OOS segment;
+    validation thresholds are deliberately unchanged.
+    """
     if index < 60 or len(rows15) < 60 or len(rows1h) < 205 or len(rows4h) < 205:
         return None
     c5 = _closes(rows5[:index + 1])
@@ -51,9 +57,9 @@ def _direction_at(rows5, rows15, rows1h, rows4h, index):
 
     e50_1h, e200_1h = ema(c1h, 50)[-1], ema(c1h, 200)[-1]
     e50_4h, e200_4h = ema(c4h, 50)[-1], ema(c4h, 200)[-1]
-    p15 = c15[-1]
     e20_15, e50_15 = ema(c15, 20)[-1], ema(c15, 50)[-1]
     r15 = rsi(c15)
+    e20_5 = ema(c5, 20)[-1]
     latest = rows5[index]
     prior = rows5[index - 20:index]
     if len(prior) < 20:
@@ -63,13 +69,28 @@ def _direction_at(rows5, rows15, rows1h, rows4h, index):
     p5 = c5[-1]
     prior_high = max(float(x["high"]) for x in prior[-12:])
     prior_low = min(float(x["low"]) for x in prior[-12:])
+    volume_ok = avg_volume > 0 and volume >= 0.90 * avg_volume
 
     bullish_trend = e50_1h > e200_1h and e50_4h > e200_4h
     bearish_trend = e50_1h < e200_1h and e50_4h < e200_4h
-    volume_ok = avg_volume > 0 and volume >= 1.10 * avg_volume
-    if bullish_trend and p15 > e20_15 > e50_15 and 52 <= r15 <= 72 and p5 > prior_high and volume_ok:
+    bullish_15m = e20_15 > e50_15 and p15 > e50_15
+    bearish_15m = e20_15 < e50_15 and p15 < e50_15
+
+    # Setup 1: pullback/reclaim in the direction of the higher-timeframe trend.
+    long_pullback = bullish_trend and bullish_15m and p5 > e20_5 and 42 <= r15 <= 68
+    short_pullback = bearish_trend and bearish_15m and p5 < e20_5 and 32 <= r15 <= 58
+
+    # Setup 2: momentum continuation; does not require a fresh range breakout.
+    long_momentum = bullish_trend and bullish_15m and 54 <= r15 <= 74 and p5 > c5[-2]
+    short_momentum = bearish_trend and bearish_15m and 26 <= r15 <= 46 and p5 < c5[-2]
+
+    # Setup 3: confirmed local breakout, retaining a volume participation check.
+    long_breakout = bullish_trend and bullish_15m and p5 > prior_high and volume_ok and r15 < 78
+    short_breakout = bearish_trend and bearish_15m and p5 < prior_low and volume_ok and r15 > 22
+
+    if long_pullback or long_momentum or long_breakout:
         return "LONG"
-    if bearish_trend and p15 < e20_15 < e50_15 and 28 <= r15 <= 48 and p5 < prior_low and volume_ok:
+    if short_pullback or short_momentum or short_breakout:
         return "SHORT"
     return None
 
