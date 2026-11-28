@@ -53,22 +53,43 @@ def safe_fetch(name, path, params=None):
         return {"ok": False, "error": str(exc), "latency_ms": round((time.time() - started) * 1000)}
 
 
-def candles(interval, limit=300):
-    raw = request_json("/fapi/v1/klines", {"symbol": SYMBOL, "interval": interval, "limit": limit})
+def candles(interval, limit=None):
+    # The independent rule strategy needs a meaningful chronological OOS sample.
+    # Binance caps each kline response at 1500 rows, so page backwards safely.
+    target = int(limit or (4500 if interval == "5m" else 1500))
+    if target < 1:
+        raise ValueError("Candle history limit must be positive")
     now_ms = int(time.time() * 1000)
-    rows = []
-    for r in raw:
-        # Keep completed candles only; an in-progress candle can distort indicators.
-        if int(r[6]) >= now_ms:
-            continue
-        rows.append({
-            "time": int(r[0]), "open": float(r[1]), "high": float(r[2]),
-            "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
-            "quote_volume": float(r[7]), "trades": int(r[8]),
-            "taker_buy_base": float(r[9]), "taker_buy_quote": float(r[10])
-        })
+    by_time = {}
+    end_time = None
+    while len(by_time) < target:
+        batch_limit = min(1500, target - len(by_time))
+        params = {"symbol": SYMBOL, "interval": interval, "limit": batch_limit}
+        if end_time is not None:
+            params["endTime"] = end_time
+        raw = request_json("/fapi/v1/klines", params)
+        if not isinstance(raw, list) or not raw:
+            break
+        for r in raw:
+            # Keep completed candles only; an in-progress candle can distort indicators.
+            if int(r[6]) >= now_ms:
+                continue
+            by_time[int(r[0])] = {
+                "time": int(r[0]), "open": float(r[1]), "high": float(r[2]),
+                "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
+                "quote_volume": float(r[7]), "trades": int(r[8]),
+                "taker_buy_base": float(r[9]), "taker_buy_quote": float(r[10])
+            }
+        oldest = min(int(row[0]) for row in raw)
+        if len(raw) < batch_limit or oldest <= 0:
+            break
+        next_end = oldest - 1
+        if end_time is not None and next_end >= end_time:
+            raise ValueError("Kline pagination did not move backwards")
+        end_time = next_end
+    rows = [by_time[stamp] for stamp in sorted(by_time)][-target:]
     if len(rows) < 50:
-        raise ValueError("Insufficient completed candles")
+        raise ValueError(f"Insufficient completed {interval} Futures candles: {len(rows)}")
     return rows
 
 
