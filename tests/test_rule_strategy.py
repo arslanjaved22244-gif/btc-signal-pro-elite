@@ -37,6 +37,8 @@ class RuleStrategyTests(unittest.TestCase):
         with patch.object(RULE, "rsi", return_value=60):
             self.assertIsNone(RULE._direction_at(rows5, rows15, rows1h, rows4h, 79))
             rows5[-1]["volume"] = 150
+            rows5[-1]["close"] = 110
+            rows5[-1]["high"] = 111
             self.assertEqual(RULE._direction_at(rows5, rows15, rows1h, rows4h, 79), "LONG")
 
     def test_missing_data_fails_closed(self):
@@ -70,13 +72,13 @@ class RuleStrategyTests(unittest.TestCase):
             close = 10_000 * (1.002 ** i)
             rows5.append({"time": stamp, "open": close, "high": close * 1.001,
                           "low": close * 0.999, "close": close, "volume": 100})
-        def higher(duration, count=500):
+        def higher(duration, count):
             return [{"time": end - (count - i) * duration} for i in range(count)]
         data = {
             "5m": {"ok": True, "candles": rows5},
-            "15m": {"ok": True, "candles": higher(900_000)},
-            "1h": {"ok": True, "candles": higher(3_600_000, 1200)},
-            "4h": {"ok": True, "candles": higher(14_400_000)}
+            "15m": {"ok": True, "candles": higher(900_000, 2500)},
+            "1h": {"ok": True, "candles": higher(3_600_000, 600)},
+            "4h": {"ok": True, "candles": higher(14_400_000, 320)}
         }
         with patch.object(RULE, "_direction_at", return_value="LONG"):
             result = RULE.evaluate(data, min_oos_trades=30)
