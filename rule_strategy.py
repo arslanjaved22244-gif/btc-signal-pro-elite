@@ -9,7 +9,7 @@ from __future__ import annotations
 
 COST_ROUND_TRIP = 0.0014
 MIN_OOS_TRADES = 30
-HORIZON = 3
+HORIZONS = (3, 6, 12, 24, 48, 96)
 
 
 def ema(values, period):
@@ -144,60 +144,65 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
     candidate_modes = ("pullback", "momentum", "breakout", "all")
     candidate_scores = {}
     best_mode = None
+    best_horizon = None
     best_key = None
 
+    # Choose setup AND holding horizon using only the first 70% of history.
+    # The final 30% is untouched until a single candidate has been selected.
     for mode in candidate_modes:
-        train_returns = []
-        next_train_index = calibration_start
-        for i in range(calibration_start, max(calibration_start, split - HORIZON)):
-            if i < next_train_index:
-                continue
-            stamp = int(rows5[i]["time"])
-            i15 = _aligned_index(stamp, rows15)
-            i1h = _aligned_index(stamp, rows1h)
-            i4h = _aligned_index(stamp, rows4h)
-            if min(i15, i1h, i4h) < 204:
-                continue
-            side = _direction_at(
-                rows5, rows15[:i15 + 1], rows1h[:i1h + 1],
-                rows4h[:i4h + 1], i, mode
-            )
-            if not side:
-                continue
-            entry = float(rows5[i]["close"])
-            exit_price = float(rows5[i + HORIZON]["close"])
-            if entry <= 0:
-                continue
-            move = exit_price / entry - 1.0
-            train_returns.append((move if side == "LONG" else -move) - float(cost_round_trip))
-            next_train_index = i + HORIZON
+        candidate_scores[mode] = {}
+        for horizon in HORIZONS:
+            train_returns = []
+            next_train_index = calibration_start
+            for i in range(calibration_start, max(calibration_start, split - horizon)):
+                if i < next_train_index:
+                    continue
+                stamp = int(rows5[i]["time"])
+                i15 = _aligned_index(stamp, rows15)
+                i1h = _aligned_index(stamp, rows1h)
+                i4h = _aligned_index(stamp, rows4h)
+                if min(i15, i1h, i4h) < 204:
+                    continue
+                side = _direction_at(
+                    rows5, rows15[:i15 + 1], rows1h[:i1h + 1],
+                    rows4h[:i4h + 1], i, mode
+                )
+                if not side:
+                    continue
+                entry = float(rows5[i]["close"])
+                exit_price = float(rows5[i + horizon]["close"])
+                if entry <= 0:
+                    continue
+                move = exit_price / entry - 1.0
+                train_returns.append((move if side == "LONG" else -move) - float(cost_round_trip))
+                next_train_index = i + horizon
 
-        trades = len(train_returns)
-        avg = sum(train_returns) / trades if trades else None
-        win_rate = sum(1 for value in train_returns if value > 0) / trades if trades else None
-        candidate_scores[mode] = {
-            "calibration_trades": trades,
-            "average_net_return_pct": round(avg * 100, 5) if avg is not None else None,
-            "net_win_rate_pct": round(win_rate * 100, 2) if win_rate is not None else None
-        }
-        # Require a useful calibration sample. Select by expectancy first;
-        # tie-break by win rate and sample size. No holdout data is consulted.
-        if trades >= 20:
-            key = (avg, win_rate, trades)
-            if best_key is None or key > best_key:
-                best_key, best_mode = key, mode
+            trades = len(train_returns)
+            avg = sum(train_returns) / trades if trades else None
+            win_rate = sum(1 for value in train_returns if value > 0) / trades if trades else None
+            candidate_scores[mode][str(horizon)] = {
+                "calibration_trades": trades,
+                "average_net_return_pct": round(avg * 100, 5) if avg is not None else None,
+                "net_win_rate_pct": round(win_rate * 100, 2) if win_rate is not None else None
+            }
+            # A candidate must first demonstrate positive net expectancy in
+            # calibration; a negative candidate is never promoted to OOS.
+            if trades >= 20 and avg is not None and avg > 0:
+                key = (avg, win_rate, trades)
+                if best_key is None or key > best_key:
+                    best_key, best_mode, best_horizon = key, mode, horizon
 
     if best_mode is None:
         return {
-            "status": "INSUFFICIENT_CALIBRATION_TRADES", "passed": False,
+            "status": "NO_PROFITABLE_CALIBRATION_CANDIDATE", "passed": False,
             "signal": "WAIT", "oos_trades": 0,
             "calibration_candidates": candidate_scores,
-            "reason": "No setup family produced 20 non-overlapping training-calibration trades."
+            "reason": "No setup and holding-horizon combination achieved at least 20 non-overlapping calibration trades with positive net expectancy after costs."
         }
 
     outcomes = []
     next_available_index = max(60, split)
-    for i in range(max(60, split), len(rows5) - HORIZON):
+    for i in range(max(60, split), len(rows5) - best_horizon):
         # Do not count overlapping positions as independent trades.
         if i < next_available_index:
             continue
@@ -214,13 +219,13 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         if not side:
             continue
         entry = float(rows5[i]["close"])
-        exit_price = float(rows5[i + HORIZON]["close"])
+        exit_price = float(rows5[i + best_horizon]["close"])
         if entry <= 0:
             continue
         gross = exit_price / entry - 1.0
         net = (gross if side == "LONG" else -gross) - float(cost_round_trip)
         outcomes.append(net)
-        next_available_index = i + HORIZON
+        next_available_index = i + best_horizon
 
     count = len(outcomes)
     avg_net = sum(outcomes) / count if count else None
@@ -246,9 +251,10 @@ def evaluate(candles_by_tf, cost_round_trip=COST_ROUND_TRIP, min_oos_trades=MIN_
         "average_net_return_pct": round(avg_net * 100, 5) if avg_net is not None else None,
         "net_win_rate_pct": round(win_rate * 100, 2) if win_rate is not None else None,
         "round_trip_cost_pct": round(float(cost_round_trip) * 100, 4),
-        "holding_horizon_5m_candles": HORIZON,
+        "holding_horizon_5m_candles": best_horizon,
         "validation_split": "chronological_last_30_percent_untouched",
         "selected_setup_mode": best_mode,
+        "selected_horizon_5m_candles": best_horizon,
         "training_calibration_candidates": candidate_scores,
         "training_calibration_window": "first_70_percent_only; inner calibration tail; no final-holdout tuning",
         "note": "No directional candidate is emitted unless out-of-sample trade count, net expectancy and win-rate gates all pass."
