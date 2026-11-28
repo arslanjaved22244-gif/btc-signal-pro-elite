@@ -14,7 +14,7 @@ OUT = "market_data.json"
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
 # Match a common ~62.5-day window across the strategy's timeframes.
 # Binance caps each request at 1500 candles, so the collector paginates.
-HISTORY_LIMITS = {"5m": 18000, "15m": 6000, "1h": 1500, "4h": 375, "1d": 63}
+HISTORY_LIMITS = {"5m": 51840, "15m": 17280, "1h": 4320, "4h": 1080, "1d": 180}
 
 
 def history_limit(interval):
