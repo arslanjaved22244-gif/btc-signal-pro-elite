@@ -1,14 +1,14 @@
 {
   "system": "BTC Signal Pro Elite Advanced ML",
   "model": "Four-model vote: full-history logistic, recent-regime logistic, nearest-centroid and decision-stump ensemble",
-  "model_version": "4.6-causal-market-context",
-  "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
+  "model_version": "4.7-live-inference-bundle",
+  "data_source": "OKX live perpetual Futures inference",
   "data_source_by_timeframe": {
-    "5m": "OKX BTC-USDT-SWAP Futures",
-    "15m": "OKX BTC-USDT-SWAP Futures",
-    "1h": "OKX BTC-USDT-SWAP Futures",
-    "4h": "OKX BTC-USDT-SWAP Futures",
-    "1d": "OKX BTC-USDT-SWAP Futures"
+    "5m": "OKX live perpetual Futures inference",
+    "15m": "OKX live perpetual Futures inference",
+    "1h": "OKX live perpetual Futures inference",
+    "4h": "OKX live perpetual Futures inference",
+    "1d": "OKX live perpetual Futures inference"
   },
   "symbol": "BTC/USDT",
   "quote_asset_note": "OKX BTC-USDT-SWAP and/or Binance USD-M BTCUSDT perpetual Futures data; cross-exchange prices may differ.",
@@ -22,9 +22,9 @@
   ],
   "signal": "WAIT",
   "class_scores": {
-    "SHORT": 28.26,
-    "WAIT": 47.87,
-    "LONG": 23.87
+    "SHORT": 25.19,
+    "WAIT": 51.39,
+    "LONG": 23.42
   },
   "individual_model_votes": {
     "full_history_logistic": "WAIT",
@@ -54,8 +54,8 @@
       "LONG": 14.76
     }
   },
-  "confidence_score": 47.87,
-  "confidence_margin": 19.61,
+  "confidence_score": 51.39,
+  "confidence_margin": 26.2,
   "wait_probability_threshold": 0.4,
   "ensemble_configuration": {
     "models": [
@@ -543,11 +543,6 @@
   },
   "validation_gate": {
     "passed": false,
-    "futures_source_required": true,
-    "minimum_accuracy_pct": 38.0,
-    "minimum_macro_f1_pct": 30.0,
-    "must_beat_majority_baseline": true,
-    "profitability_evidence_required": true,
     "checks": {
       "futures_source_passed": true,
       "accuracy_passed": true,
@@ -574,7 +569,7 @@
     "api_key_required": false,
     "features": {
       "open_interest": {
-        "latest_contracts": 812600530.0,
+        "latest_contracts": 812193000.0,
         "direction": "UNAVAILABLE \u2014 SINGLE DERIBIT SNAPSHOT",
         "samples": 1,
         "provider": "Deribit BTC perpetual",
@@ -589,10 +584,10 @@
         "provider": "Deribit BTC perpetual"
       },
       "taker_flow": {
-        "buy_amount_contract_units": 1811730.0,
-        "sell_amount_contract_units": 1773610.0,
-        "buy_sell_ratio": 1.0215,
-        "buy_imbalance_pct": 1.06,
+        "buy_amount_contract_units": 1821730.0,
+        "sell_amount_contract_units": 1705830.0,
+        "buy_sell_ratio": 1.0679,
+        "buy_imbalance_pct": 3.29,
         "bias": "BALANCED",
         "samples": 1000,
         "window": "latest 1000 Deribit BTC perpetual trades",
@@ -600,9 +595,9 @@
         "note": "Cross-exchange contract-amount flow proxy, not Binance BTC spot CVD."
       },
       "orderbook_snapshot": {
-        "bid_quantity_contract_units_top5": 92550.0,
-        "ask_quantity_contract_units_top5": 196220.0,
-        "bid_ask_imbalance_pct": -35.9,
+        "bid_quantity_contract_units_top5": 118500.0,
+        "ask_quantity_contract_units_top5": 306960.0,
+        "bid_ask_imbalance_pct": -44.3,
         "bias": "ASK_HEAVY",
         "provider": "Deribit BTC perpetual",
         "note": "Cross-exchange snapshot; not Binance order-book depth."
@@ -634,7 +629,7 @@
       "bybit_orderbook: HTTP Error 403: Forbidden"
     ],
     "available_context_fields": 4,
-    "retrieved_at": "2026-11-28T15:57:06.602399+00:00"
+    "retrieved_at": "2026-11-28T15:56:20.680380+00:00"
   },
   "macro_news_risk": {
     "status": "CLEAR",
@@ -652,7 +647,7 @@
         "domain": "CryptoSlate",
         "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNTkMwb1VzTFpDWUw0YTZuSUxwVU5PU3luVHJCQU5scS1BcGRMY0NNUHhMSUJuUHZrNk0wRGJEc3BGWkhKRjkyTFBtVGpzd3o1dTRjMm5aS2hGcjE3SUVGSzNRTDVvTm1hdVpXN1dqOWJQY3NWYjBveGVnVkdoUmgtcVJfYnhHMFVhM0h2VDFpY2ZiNE0?oc=5",
         "published_at": "2026-11-28T14:40:50+00:00",
-        "age_minutes": 76.4,
+        "age_minutes": 75.6,
         "matched_terms": [
           "etf"
         ],
@@ -663,7 +658,7 @@
         "domain": "Modern Ghana",
         "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9sSlJtbkFMZVNubVF3aGxEeFk3TC04aVhsb3JBNTNlQmZzbm5TeUdGZ3Q5VWdRNzB5NUVPazYwYXhhZ3lhUHBhbU9TNlA0RlZ6X0tFT3lYM1VxdFJidnNz0gFcQVVfeXFMTUZyZWcwazJKRFlzUXl0RWc5d2NKNDJfSVFlR3MtN2xrTmZoZHF1UVZ1b2o0V3hGaDV3aWN0aks5eFB0T1VPZnVOQk5mS3ZkZklnbXB1SzRHWHV0YVE?oc=5",
         "published_at": "2026-11-28T14:30:00+00:00",
-        "age_minutes": 87.2,
+        "age_minutes": 86.5,
         "matched_terms": [
           "trump"
         ],
@@ -674,7 +669,7 @@
         "domain": "Cryptonews.net",
         "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE91MFVwWW9ud3JzSERJSklISi1PS0I3MTJGem00bFpPS2NDak9udEtVeHFOVkl3NDJ5VFpZZXRmRzB2ajBYbzRYbGFxMWJZZ1dMa1lJaXNHMll6QQ?oc=5",
         "published_at": "2026-11-28T14:21:56+00:00",
-        "age_minutes": 95.3,
+        "age_minutes": 94.5,
         "matched_terms": [
           "hack"
         ],
@@ -685,7 +680,7 @@
         "domain": "Crypto Briefing",
         "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE84Rk1TLXVMd1NCcU0zX1lfSjQ0dGhZZnFOS1d2T0RsZ1ExbTU5MkZLaGZ5WHlBcWRSLXpEdGt5NkJoZVdmRkdsYU1uZnJrQUVPeW1GaUlhUHlHa25VUm9hdlFrSmFCTEJ6MnhZdHd1WFFTWGxI?oc=5",
         "published_at": "2026-11-28T14:06:18+00:00",
-        "age_minutes": 110.9,
+        "age_minutes": 110.2,
         "matched_terms": [
           "hack"
         ],
@@ -696,7 +691,7 @@
         "domain": "BigGo Finance",
         "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9aMVdjTjE2VTh5Zm1oOGFpT2hMbXdIQnNRdDlDanhzX3c5N2x5YjlwWGRNUzNFeEpuOVgzaFNmZWJ0Z1F2NlV0alExdUlGS3pVTkhUV0Fld193N3M5aTgzZXU5VG44U0RhaThERmkwY3Zzb3JZZkE?oc=5",
         "published_at": "2026-11-28T14:05:00+00:00",
-        "age_minutes": 112.2,
+        "age_minutes": 111.5,
         "matched_terms": [
           "rate hike",
           "etf"
@@ -708,7 +703,7 @@
         "domain": "Cryptonews.net",
         "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBQelk4X0tfcEY1SUt2dFh3UDMwUkFKaFdpdWZEOTZ4MDEyYXVVTXB3UzNQWXhScDFILXRrRGlsQ1VqVl9LVkhCY19jeEQxZEFJbkRXTU9kdE92UQ?oc=5",
         "published_at": "2026-11-28T12:56:46+00:00",
-        "age_minutes": 180.5,
+        "age_minutes": 179.7,
         "matched_terms": [
           "hack"
         ],
@@ -719,7 +714,7 @@
         "domain": "Traders Union",
         "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNQzZ1LU9xRHlUdjRjUm5ybTZjX0xwbklNQklqYnV4UnhRVF9hOC1rdm9nWFBKN2tETnQ4WGdzZGJCVnQ0UWZWcGZCd3hZM2NBSlJSSGd0T0JoaUFzZmtfRkY5YVpyOE12azZlelV1OGdiVm5JX1JJdTQxS0lEZkVGTUpud3ktSks3LU9kYS12Vmd5QQ?oc=5",
         "published_at": "2026-11-28T12:45:56+00:00",
-        "age_minutes": 191.3,
+        "age_minutes": 190.5,
         "matched_terms": [
           "trump"
         ],
@@ -730,7 +725,7 @@
         "domain": "The Guardian",
         "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQdDNBMzI0Ym5IX0ZGWHEzS3l0Y3ljNDJORHpfUWFXaUMxOXhEUG13VEkzaW1oS1FKUnZUSC1sVnFlTGtoRGNCWlhET1lmLS02V2t4YnNETHZRVGZlSkIyMWdVTncxSnlPMWVNcFB1VXcyNjFMenZIM0lKcHZzV095cVdKUHBvMXNEMXczclVJNlFiZw?oc=5",
         "published_at": "2026-11-28T12:02:00+00:00",
-        "age_minutes": 235.2,
+        "age_minutes": 234.5,
         "matched_terms": [
           "trump"
         ],
@@ -741,7 +736,7 @@
         "domain": "Crypto News",
         "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTFB4VlVZT2xhWEE0aUxQUG1ERWhHaU9Rdk5NbnJNSHl0MFVBQlFkREhUYWdlSUxjY0VXZUlJMUY2N29FM2wxS0RKdWtoQ1lzZGxDU29reHVnWHc3WXJ4MXpLMC01VGpvWVpPMTFCQ1JHektZN3g4aE9hdUxVWQ?oc=5",
         "published_at": "2026-11-28T12:00:00+00:00",
-        "age_minutes": 237.2,
+        "age_minutes": 236.5,
         "matched_terms": [
           "hack",
           "sec"
@@ -753,7 +748,7 @@
         "domain": "Crypto Briefing",
         "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1aTDA0Qmpmd1NzSktJRHpCSUx4MlBFNHh3OWRHNWdFUlhJeHpSSnFNT3lpQUxwRFFTSE9uYXE3OHM2ckt6Mi03NlpsbnR2WFZ3SlJKa0JNWWpzT3ZHLXNUbWl6V3UyWjdEUGZDdmdHeVA?oc=5",
         "published_at": "2026-11-28T11:54:24+00:00",
-        "age_minutes": 242.8,
+        "age_minutes": 242.1,
         "matched_terms": [
           "hack"
         ],
@@ -764,7 +759,7 @@
         "domain": "The National",
         "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxNamVrZHF2bXJxclhEOTNwQnNzZnR1QnNHUkVuUEt1ZVNPdGxuTDdldnFsN2R6WEpqYjJERVd0OExRV0pJakJrbGlvV3Q2bW1qaHp4aVZuUWdtNTd5UFdpUV9TY3R1X3NfU0k1OFBCaGxrSDFBMFRjS01HZ1ZrVmktYVlfS3Foa3F4cG5OektFV0hqYkxHc05PM0lXQ1B1ajgzXy1MWW81ZUF6OFVNNk9uYUZLRzRNRmZEZklyaEJUMXZFRGNhc1MxV0JvMEtDblB2RV95UDhvaFVQUHVKLXlBUGR1WFFqNkE?oc=5",
         "published_at": "2026-11-28T11:48:45+00:00",
-        "age_minutes": 248.5,
+        "age_minutes": 247.7,
         "matched_terms": [
           "hack",
           "sec"
@@ -776,7 +771,7 @@
         "domain": "BeInCrypto",
         "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE45ZkY3emZYUDVQdVI3dEFUZzFNWm5HMXhTUE0tNmVQTFFvd2owM3kzRDd4RDByYTF1UWpIbXdOazRBcUtldUk1UTZwR2RhQ2VEVWI5eXhtdnJSc3RTSXotOHFyWjZCUl9NY1dsX0lHU3dQamM?oc=5",
         "published_at": "2026-11-28T11:37:34+00:00",
-        "age_minutes": 259.7,
+        "age_minutes": 258.9,
         "matched_terms": [
           "trump"
         ],
@@ -787,7 +782,7 @@
         "domain": "Crypto Briefing",
         "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5OUkc1eXhfR2VhWW1yelhQdkpkOWJuN0lBa0dxeDBYVDNOMmJtQ0xEdlVsc3luNl9LVWVkN2VtZUV2YkhFTVVNRDlYVzhNNC1HeElLOHFBLWJGM3BSMnJZcnJOdXltRWhBZ1Z4MmR0TmRCd04zV0tN?oc=5",
         "published_at": "2026-11-28T11:34:00+00:00",
-        "age_minutes": 263.2,
+        "age_minutes": 262.5,
         "matched_terms": [
           "hack",
           "sec"
@@ -799,7 +794,7 @@
         "domain": "Investing.com",
         "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOVG5RbV9WdldtMjdNQUg3YlpJeHNjYmEzeVFyLXVQV1NkSW84TFRKMXQ0LVM3cG42WkZsYWtpRHMxZ0lnQ2RnRFAwc0NuU01FZmdSZ2dhNklrQzNLMkFjM2dzTU94MGlOMnVXczl6SVBsU1hwZmpEZEJlVXk3ZzBDZXVkSFg4cXhLem9lNFBrRWtNR0x3Y3pTRzZGODdxQTFuWWZpVi1peEdGdGhQZy0zNVJOSmRtaGVhS21qNERFTlhESHNMc3lIZWowYw?oc=5",
         "published_at": "2026-11-28T11:22:44+00:00",
-        "age_minutes": 274.5,
+        "age_minutes": 273.7,
         "matched_terms": [
           "etf"
         ],
@@ -810,7 +805,7 @@
         "domain": "Cointribune",
         "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPWXRwa0owQmIydnJ1Q0wxcjBxV1VFMHBaZ2wtY3RHdTNodjJySkNkVnVhLUtMb1hkUmJDQWNLaFp5YzN3SFZSX3lNNDY2VHl6dUJjQWZ4bDFpUElHVnB1azhCYlhzOWM2dDdGRjhyei1wQnJhRndiOVctVTQ5Z0c4WUNNOFV3UDM3WHVYdVVhOA?oc=5",
         "published_at": "2026-11-28T11:10:49+00:00",
-        "age_minutes": 286.4,
+        "age_minutes": 285.7,
         "matched_terms": [
           "sec",
           "ban"
@@ -822,7 +817,7 @@
         "domain": "CoinDesk",
         "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQVDJXelFqU09tbFZlLXlaNXJZSDJ0NjY1NHRCVm04WjBROVJDaFdoRjlXdkl2WWc5UW9DQ3JRVGFHeGVFbG93VTFqMUpnZHl4aWxJRmlXRGNFbTZlYVdEeGRINVRpQk5fQllkRlB4cGRsTEFYX19xaUU0NzZfTF9fd1dFOElmTmVGZzR5OUxaamV0aml0?oc=5",
         "published_at": "2026-11-28T09:32:51+00:00",
-        "age_minutes": 384.4,
+        "age_minutes": 383.6,
         "matched_terms": [
           "trump"
         ],
@@ -833,7 +828,7 @@
         "domain": "TradingView",
         "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNVkk5cXI2b042dmVoanQ4a25WMDd4bjE0VHNKLWZUa2wyNHJyblotQlFwejJXUVN5QWozM3BpdUZ2NjZvV2xJbzRtU1NxNF9EMWdrNnd4XzlPZjV2N01TWkxuUk5HVGt2OWhNYmRGWUpQUWdoWVNNT2FXaXQ5MzdXM0ozcHBqLWw1Mm8tRlROdHhVZkEwTGFYOTNHa1BDM09hZXpvRG12UXhVRmY1NGhBellsU2dISzI3LXBFT3A3MUpkWU1BLXFuc0d1Skc0dTg2?oc=5",
         "published_at": "2026-11-28T08:59:59+00:00",
-        "age_minutes": 417.3,
+        "age_minutes": 416.5,
         "matched_terms": [
           "sec",
           "etf"
@@ -845,7 +840,7 @@
         "domain": "ForkLog",
         "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNZVIyaFZ4OE5EUHhzbFdiRDhTVHFmNUcybV9vWGg2c1Axc2JfMDdmOE5lZGcwVXV3MFFlQlNWQkJTUnlNbTlrVThna0E1RGhxZUJSQTBXQjdrZGZxZEMxcEw4NDIzR2VrbzRuWW94b2NVNW9KbllYbHI2TGxaQWhiaWdLZnU1M08yakFRTm82NzFLOWo0?oc=5",
         "published_at": "2026-11-28T08:55:00+00:00",
-        "age_minutes": 422.2,
+        "age_minutes": 421.5,
         "matched_terms": [
           "etf"
         ],
@@ -856,7 +851,7 @@
         "domain": "Crypto Briefing",
         "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9KYm85U3dGMUozQ2lKZHk0c25qVkw0eTRRUW5sT2Q0TXV1OEpleEYyZlAxYTM0d2ZwRHJKcDZPcHd1ckRtYlgtaDVtT1NPN3p6Qkc4NVVONWtnNVZJU1dCSGs4dlowY0FKcF90TDAyMThObWNp?oc=5",
         "published_at": "2026-11-28T08:04:51+00:00",
-        "age_minutes": 472.4,
+        "age_minutes": 471.6,
         "matched_terms": [
           "etf"
         ],
@@ -867,7 +862,7 @@
         "domain": "Crypto Briefing",
         "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBOOWhXNHRVVFZWMUhJeTNXRGEtWmdvTUtScXd6cW5fX3VjQlNCOVJPeDh6STNlSlktb3ZzMXMzNFRzQmdkTjdlUGNvWmtTa0V1OHIzVV9fcUZvN3FHZW5QWldTczF1dXVsOGFMa0xvN18?oc=5",
         "published_at": "2026-11-28T07:28:18+00:00",
-        "age_minutes": 508.9,
+        "age_minutes": 508.2,
         "matched_terms": [
           "trump"
         ],
@@ -882,7 +877,7 @@
     "gdelt_error": "<urlopen error _ssl.c:1001: The handshake operation timed out>",
     "provider_used": "Google News RSS",
     "fresh_high_risk_count": 0,
-    "retrieved_at": "2026-11-28T15:57:14.093172+00:00"
+    "retrieved_at": "2026-11-28T15:56:28.497012+00:00"
   },
   "news_event_veto": null,
   "historical_derivatives_training": {
@@ -2243,22 +2238,22 @@
     "horizon_candles": 3,
     "lookahead_free": true
   },
-  "last_price": 59432.0,
-  "last_candle_time": 1795881000000,
+  "last_price": 59478.1,
+  "last_candle_time": 1795881600000,
   "data_freshness": {
     "status": "FRESH",
-    "latest_5m_candle_age_minutes": 7.64,
-    "latest_5m_candle_time": "2026-11-28T15:50:00+00:00",
+    "latest_5m_candle_age_minutes": 2.81,
+    "latest_5m_candle_time": "2026-11-28T16:00:00+00:00",
     "source_by_timeframe": {
-      "5m": "OKX BTC-USDT-SWAP Futures",
-      "15m": "OKX BTC-USDT-SWAP Futures",
-      "1h": "OKX BTC-USDT-SWAP Futures",
-      "4h": "OKX BTC-USDT-SWAP Futures",
-      "1d": "OKX BTC-USDT-SWAP Futures"
+      "5m": "OKX live perpetual Futures inference",
+      "15m": "OKX live perpetual Futures inference",
+      "1h": "OKX live perpetual Futures inference",
+      "4h": "OKX live perpetual Futures inference",
+      "1d": "OKX live perpetual Futures inference"
     },
-    "max_allowed_age_minutes": 15
+    "max_allowed_age_minutes": 10
   },
-  "generated_at": "2026-11-28T16:06:48.493044+00:00",
+  "generated_at": "2026-11-28T16:07:48.722269+00:00",
   "history_depth_pages": {
     "5m": 20,
     "15m": 16,
@@ -2629,5 +2624,25 @@
     "net_win_rate_pct": null,
     "weights_retrained": false,
     "note": "Feedback changes risk permission only; it does not retrain neural-network weights."
-  }
+  },
+  "raw_live_candidate": "WAIT",
+  "training_data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
+  "training_data_source_by_timeframe": {
+    "5m": "OKX BTC-USDT-SWAP Futures",
+    "15m": "OKX BTC-USDT-SWAP Futures",
+    "1h": "OKX BTC-USDT-SWAP Futures",
+    "4h": "OKX BTC-USDT-SWAP Futures",
+    "1d": "OKX BTC-USDT-SWAP Futures"
+  },
+  "live_inference": {
+    "status": "UPDATED",
+    "trained_at": "2026-11-28T16:03:54.841664+00:00",
+    "live_market_generated_at": "2026-11-28T16:07:44.137285+00:00",
+    "live_exchange": "OKX",
+    "market_type": "OKX_BTC_USDT_SWAP",
+    "fresh_inference": true,
+    "historical_validation_passed": false,
+    "authorization_note": "Fresh inference is not a validation pass. Directional output remains WAIT until historical out-of-sample and profitability gates pass."
+  },
+  "execution": "MANUAL_ONLY_NO_ORDERS"
 }
