@@ -32,8 +32,8 @@ class LiveInferenceSafetyTests(unittest.TestCase):
         )
 
     def test_directional_block_reason_reports_confidence_and_margin_separately(self):
-        self.assertEqual(AI.actionable_block_reason([0.45, 0.40, 0.15], 0.30), "direction_confidence")
-        self.assertEqual(AI.actionable_block_reason([0.50, 0.45, 0.05], 0.30), "confidence_margin")
+        self.assertEqual(AI.actionable_block_reason([0.45, 0.40, 0.15], 0.50), "direction_confidence")
+        self.assertEqual(AI.actionable_block_reason([0.50, 0.45, 0.05], 0.60), "confidence_margin")
 
     def test_net_cost_is_subtracted_from_threshold_evaluation(self):
         probs = [[0.05, 0.05, 0.90] for _ in range(30)]
