@@ -1,14 +1,14 @@
 {
   "system": "BTC Signal Pro Elite Advanced ML",
   "model": "Four-model vote: full-history logistic, recent-regime logistic, nearest-centroid and decision-stump ensemble",
-  "model_version": "4.7-live-inference-bundle",
-  "data_source": "OKX live perpetual Futures inference",
+  "model_version": "4.6-causal-market-context",
+  "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
   "data_source_by_timeframe": {
-    "5m": "OKX live perpetual Futures inference",
-    "15m": "OKX live perpetual Futures inference",
-    "1h": "OKX live perpetual Futures inference",
-    "4h": "OKX live perpetual Futures inference",
-    "1d": "OKX live perpetual Futures inference"
+    "5m": "OKX BTC-USDT-SWAP Futures",
+    "15m": "OKX BTC-USDT-SWAP Futures",
+    "1h": "OKX BTC-USDT-SWAP Futures",
+    "4h": "OKX BTC-USDT-SWAP Futures",
+    "1d": "OKX BTC-USDT-SWAP Futures"
   },
   "symbol": "BTC/USDT",
   "quote_asset_note": "OKX BTC-USDT-SWAP and/or Binance USD-M BTCUSDT perpetual Futures data; cross-exchange prices may differ.",
@@ -22,9 +22,9 @@
   ],
   "signal": "WAIT",
   "class_scores": {
-    "SHORT": 20.09,
-    "WAIT": 55.59,
-    "LONG": 24.32
+    "SHORT": 20.98,
+    "WAIT": 53.09,
+    "LONG": 25.92
   },
   "individual_model_votes": {
     "full_history_logistic": "WAIT",
@@ -54,8 +54,8 @@
       "LONG": 14.79
     }
   },
-  "confidence_score": 55.59,
-  "confidence_margin": 31.27,
+  "confidence_score": 53.09,
+  "confidence_margin": 27.17,
   "wait_probability_threshold": 1.0,
   "wait_threshold_calibration": {
     "selected_threshold": 1.0,
@@ -490,6 +490,11 @@
   },
   "validation_gate": {
     "passed": false,
+    "futures_source_required": true,
+    "minimum_accuracy_pct": 38.0,
+    "minimum_macro_f1_pct": 30.0,
+    "must_beat_majority_baseline": true,
+    "profitability_evidence_required": true,
     "checks": {
       "futures_source_passed": true,
       "accuracy_passed": true,
@@ -516,7 +521,7 @@
     "api_key_required": false,
     "features": {
       "open_interest": {
-        "latest_contracts": 809924100.0,
+        "latest_contracts": 809948780.0,
         "direction": "UNAVAILABLE \u2014 SINGLE DERIBIT SNAPSHOT",
         "samples": 1,
         "provider": "Deribit BTC perpetual",
@@ -531,10 +536,10 @@
         "provider": "Deribit BTC perpetual"
       },
       "taker_flow": {
-        "buy_amount_contract_units": 2385090.0,
-        "sell_amount_contract_units": 4144700.0,
-        "buy_sell_ratio": 0.5755,
-        "buy_imbalance_pct": -26.95,
+        "buy_amount_contract_units": 2384090.0,
+        "sell_amount_contract_units": 3405560.0,
+        "buy_sell_ratio": 0.7001,
+        "buy_imbalance_pct": -17.64,
         "bias": "SELL_DOMINANT",
         "samples": 1000,
         "window": "latest 1000 Deribit BTC perpetual trades",
@@ -542,10 +547,10 @@
         "note": "Cross-exchange contract-amount flow proxy, not Binance BTC spot CVD."
       },
       "orderbook_snapshot": {
-        "bid_quantity_contract_units_top5": 208140.0,
-        "ask_quantity_contract_units_top5": 86110.0,
-        "bid_ask_imbalance_pct": 41.47,
-        "bias": "BID_HEAVY",
+        "bid_quantity_contract_units_top5": 87750.0,
+        "ask_quantity_contract_units_top5": 268710.0,
+        "bid_ask_imbalance_pct": -50.77,
+        "bias": "ASK_HEAVY",
         "provider": "Deribit BTC perpetual",
         "note": "Cross-exchange snapshot; not Binance order-book depth."
       },
@@ -576,244 +581,28 @@
       "bybit_orderbook: HTTP Error 403: Forbidden"
     ],
     "available_context_fields": 4,
-    "retrieved_at": "2026-11-28T17:26:29.988756+00:00"
+    "retrieved_at": "2026-11-28T17:27:30.280428+00:00"
   },
   "macro_news_risk": {
     "status": "CLEAR",
     "providers_attempted": [
-      "GDELT DOC",
-      "Google News RSS"
+      "GDELT DOC"
     ],
     "lookback_minutes": 60,
     "high_risk": false,
     "block_minutes": 30,
-    "articles_checked": 100,
+    "articles_checked": 4,
     "matched_events": [
       {
-        "title": "Trump-backed World Liberty crypto token falls around 50% overnight - The Star",
-        "domain": "The Star",
-        "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNTzNKenhUNTh1clg4TGZaejF4Rm1WNlZFZWdsT0tCdTZtelpJSjJDRWw2U0VGdDBQeEM5RDRsSjhHZlFsczliWjFxZnl4YUc4NHZhdHoxcXItbnY3UXl2Um1qOHltdWVlT2xNaWFqNHFJYVB2aEFVMTVqNnR4N1RrcHNSa0hZbHV0clJOcUMzQkRFRFBxcU5GTi0xRy1pOWZYQmpySXJrSnFuVTExV0I1X3F1bi1jcFh3X1E?oc=5",
-        "published_at": "2026-11-28T16:49:00+00:00",
-        "age_minutes": 37.7,
+        "title": "Guyanese gold smuggled to Venezuela as tether payments bypass banking system \u2013 intl report",
+        "domain": "kaieteurnewsonline.com",
+        "url": "https://kaieteurnewsonline.com/2026/11/28/guyanese-gold-smuggled-to-venezuela-as-tether-payments-bypass-banking-system-intl-report/",
+        "published_at": "2026-11-28T16:45:00+00:00",
+        "age_minutes": 42.7,
         "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Trump-backed World Liberty crypto token falls around 50% overnight - Reuters",
-        "domain": "Reuters",
-        "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOZzJSS0dlMkZ1ODhVSENNVFU5bUg2a3hqNno0Zmk0RjVpZnIwcGkzU0tVV3h2dHlfR2xaZTZtMzB6R0Y1VGVVSjctYTg3LWhQMm5XNG8wblhOUlNsUWlmc1dxZFRBMzFXbUU1TFpNNlBkQWVvX1ZQRFVhNndpYWl3dzRERWNfLTFKOTNoUkg2NVFaRkY3MExLNl9Nb0J3YUVSRWtZTzNlTmdaTEFFQ2xLemw3ZHd0VEVfc1E?oc=5",
-        "published_at": "2026-11-28T16:46:13+00:00",
-        "age_minutes": 40.5,
-        "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Trump-backed World Liberty crypto token falls around 50% overnight - TradingView",
-        "domain": "TradingView",
-        "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxOdXNYYXg1Vmp2a2E3YXVtRXV5dmlBd0ZGMlZpQVFCVUl0Q195VjQxeTVVT1JRbkJuaV9Id1VRcUZJZVZYb2tVX0dOVnJfakRzVHQxTDRMLUhKZ2hSM2Uxb0t4NlZ1N1BnMS1ZTTdjVGhzNzRaN0Rkb09sREREdnFOVjlzSVhWOElCUDl2aGltUFNOYjJZLXl6VTVPVmRYQ2RiZkt4TF9ud0JQNG1XTE1jNFdRNGZtdU9uNDlONDdoWHo0X2l4U2U1Z0JPNnRvaXlw?oc=5",
-        "published_at": "2026-11-28T16:40:30+00:00",
-        "age_minutes": 46.2,
-        "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Can Bitcoin stabilize with U.S. inflation and tariff risks shaping risk appetite? - Traders Union",
-        "domain": "Traders Union",
-        "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNMVUtM3dBY2pZY21MSFhfTXpmZ2RCUUs1dl91ZTNyUzZIZU5kRXpTVVNiOW9oTmJSeDlhTDRFZTFtbVdpOHlzcWs1dm5XZUVMV2NqRzI1azNYdGVCX3NlRTlDVVNTem5FZXF3ck9waFRIZlV5cERIWlpiNWtZQy1hOHV5Y1VZdzM3Y0RJT0xFbHRKem9FSlBFVlFMNHd4Zw?oc=5",
-        "published_at": "2026-11-28T16:32:23+00:00",
-        "age_minutes": 54.3,
-        "matched_terms": [
-          "tariff",
-          "inflation"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Huang returns as Nvidia CEO after Trump intervention in board reversal - Crypto Briefing",
-        "domain": "Crypto Briefing",
-        "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNbE1aMDU0ak1mbDJ2cGVGSTRiTEQyaFU0N3lCcExLNzFqOUNyWk9FckJiM1F6QWh1d1YxQzFJdGkyYlZsRi1oaHVuWXp6V2hjeHF4OTRFUzlkTXhocS0xYmhjeG1ILXdaa3NkMVB1Z0hkRlJTUXdqWGZJQlhfUm5KYUNpQ0doZHhrUEhzaW1mVDUxYjZtQVhMSzM3cEFMeTA?oc=5",
-        "published_at": "2026-11-28T16:09:42+00:00",
-        "age_minutes": 77.0,
-        "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Bitcoin pares losses near $59,000 as ETF outflows extend eight-day streak - Investing.com",
-        "domain": "Investing.com",
-        "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOVG5RbV9WdldtMjdNQUg3YlpJeHNjYmEzeVFyLXVQV1NkSW84TFRKMXQ0LVM3cG42WkZsYWtpRHMxZ0lnQ2RnRFAwc0NuU01FZmdSZ2dhNklrQzNLMkFjM2dzTU94MGlOMnVXczl6SVBsU1hwZmpEZEJlVXk3ZzBDZXVkSFg4cXhLem9lNFBrRWtNR0x3Y3pTRzZGODdxQTFuWWZpVi1peEdGdGhQZy0zNVJOSmRtaGVhS21qNERFTlhESHNMc3lIZWowYw?oc=5",
-        "published_at": "2026-11-28T14:43:41+00:00",
-        "age_minutes": 163.0,
-        "matched_terms": [
-          "etf"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "What a 12-cent Bitcoin ETF option reveals about crash protection - CryptoSlate",
-        "domain": "CryptoSlate",
-        "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNTkMwb1VzTFpDWUw0YTZuSUxwVU5PU3luVHJCQU5scS1BcGRMY0NNUHhMSUJuUHZrNk0wRGJEc3BGWkhKRjkyTFBtVGpzd3o1dTRjMm5aS2hGcjE3SUVGSzNRTDVvTm1hdVpXN1dqOWJQY3NWYjBveGVnVkdoUmgtcVJfYnhHMFVhM0h2VDFpY2ZiNE0?oc=5",
-        "published_at": "2026-11-28T14:40:50+00:00",
-        "age_minutes": 165.8,
-        "matched_terms": [
-          "etf"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Trump\u2019s crypto falls, Dartmouth AI scandal & more | Anderson Cooper 360 this week - Modern Ghana",
-        "domain": "Modern Ghana",
-        "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9sSlJtbkFMZVNubVF3aGxEeFk3TC04aVhsb3JBNTNlQmZzbm5TeUdGZ3Q5VWdRNzB5NUVPazYwYXhhZ3lhUHBhbU9TNlA0RlZ6X0tFT3lYM1VxdFJidnNz0gFcQVVfeXFMTUZyZWcwazJKRFlzUXl0RWc5d2NKNDJfSVFlR3MtN2xrTmZoZHF1UVZ1b2o0V3hGaDV3aWN0aks5eFB0T1VPZnVOQk5mS3ZkZklnbXB1SzRHWHV0YVE?oc=5",
-        "published_at": "2026-11-28T14:30:00+00:00",
-        "age_minutes": 176.7,
-        "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Bybit\u2019s $1.4 billion hack postmortem is ready. You won\u2019t get to see it. - Cryptonews.net",
-        "domain": "Cryptonews.net",
-        "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE91MFVwWW9ud3JzSERJSklISi1PS0I3MTJGem00bFpPS2NDak9udEtVeHFOVkl3NDJ5VFpZZXRmRzB2ajBYbzRYbGFxMWJZZ1dMa1lJaXNHMll6QQ?oc=5",
-        "published_at": "2026-11-28T14:21:56+00:00",
-        "age_minutes": 184.7,
-        "matched_terms": [
-          "hack"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Bybit declines to publish full postmortem of $1.4B hack - Crypto Briefing",
-        "domain": "Crypto Briefing",
-        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE84Rk1TLXVMd1NCcU0zX1lfSjQ0dGhZZnFOS1d2T0RsZ1ExbTU5MkZLaGZ5WHlBcWRSLXpEdGt5NkJoZVdmRkdsYU1uZnJrQUVPeW1GaUlhUHlHa25VUm9hdlFrSmFCTEJ6MnhZdHd1WFFTWGxI?oc=5",
-        "published_at": "2026-11-28T14:06:18+00:00",
-        "age_minutes": 200.4,
-        "matched_terms": [
-          "hack"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Bitcoin Breaks Below $60,000 as $5.8 Billion Flees ETFs; December Rate Hike Looms as Key Variable - BigGo Finance",
-        "domain": "BigGo Finance",
-        "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9aMVdjTjE2VTh5Zm1oOGFpT2hMbXdIQnNRdDlDanhzX3c5N2x5YjlwWGRNUzNFeEpuOVgzaFNmZWJ0Z1F2NlV0alExdUlGS3pVTkhUV0Fld193N3M5aTgzZXU5VG44U0RhaThERmkwY3Zzb3JZZkE?oc=5",
-        "published_at": "2026-11-28T14:05:00+00:00",
-        "age_minutes": 201.7,
-        "matched_terms": [
-          "rate hike",
-          "etf"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "OKX CEO Dismisses $2 Billion Hack Rumors After Friday Night Crypto Panic - Cryptonews.net",
-        "domain": "Cryptonews.net",
-        "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBQelk4X0tfcEY1SUt2dFh3UDMwUkFKaFdpdWZEOTZ4MDEyYXVVTXB3UzNQWXhScDFILXRrRGlsQ1VqVl9LVkhCY19jeEQxZEFJbkRXTU9kdE92UQ?oc=5",
-        "published_at": "2026-11-28T12:56:46+00:00",
-        "age_minutes": 269.9,
-        "matched_terms": [
-          "hack"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Trump family reportedly pocketed over $2 billion from crypto, Ed Krassenstein states - Traders Union",
-        "domain": "Traders Union",
-        "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNQzZ1LU9xRHlUdjRjUm5ybTZjX0xwbklNQklqYnV4UnhRVF9hOC1rdm9nWFBKN2tETnQ4WGdzZGJCVnQ0UWZWcGZCd3hZM2NBSlJSSGd0T0JoaUFzZmtfRkY5YVpyOE12azZlelV1OGdiVm5JX1JJdTQxS0lEZkVGTUpud3ktSks3LU9kYS12Vmd5QQ?oc=5",
-        "published_at": "2026-11-28T12:45:56+00:00",
-        "age_minutes": 280.7,
-        "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Binance taps SAFU and futures insurance fund after $6.3B hack - Crypto Briefing",
-        "domain": "Crypto Briefing",
-        "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1aTDA0Qmpmd1NzSktJRHpCSUx4MlBFNHh3OWRHNWdFUlhJeHpSSnFNT3lpQUxwRFFTSE9uYXE3OHM2ckt6Mi03NlpsbnR2WFZ3SlJKa0JNWWpzT3ZHLXNUbWl6V3UyWjdEUGZDdmdHeVA?oc=5",
-        "published_at": "2026-11-28T11:54:24+00:00",
-        "age_minutes": 332.3,
-        "matched_terms": [
-          "hack"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Binance founder notes security complacency after $6.3bn hack and calls for crypto industry alliance - The National",
-        "domain": "The National",
-        "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxNamVrZHF2bXJxclhEOTNwQnNzZnR1QnNHUkVuUEt1ZVNPdGxuTDdldnFsN2R6WEpqYjJERVd0OExRV0pJakJrbGlvV3Q2bW1qaHp4aVZuUWdtNTd5UFdpUV9TY3R1X3NfU0k1OFBCaGxrSDFBMFRjS01HZ1ZrVmktYVlfS3Foa3F4cG5OektFV0hqYkxHc05PM0lXQ1B1ajgzXy1MWW81ZUF6OFVNNk9uYUZLRzRNRmZEZklyaEJUMXZFRGNhc1MxV0JvMEtDblB2RV95UDhvaFVQUHVKLXlBUGR1WFFqNkE?oc=5",
-        "published_at": "2026-11-28T11:48:45+00:00",
-        "age_minutes": 337.9,
-        "matched_terms": [
-          "hack",
-          "sec"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Trump-Backed WLFI Falls 50% as World Liberty Dumps Ethereum at a $19M Loss - BeInCrypto",
-        "domain": "BeInCrypto",
-        "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE45ZkY3emZYUDVQdVI3dEFUZzFNWm5HMXhTUE0tNmVQTFFvd2owM3kzRDd4RDByYTF1UWpIbXdOazRBcUtldUk1UTZwR2RhQ2VEVWI5eXhtdnJSc3RTSXotOHFyWjZCUl9NY1dsX0lHU3dQamM?oc=5",
-        "published_at": "2026-11-28T11:37:34+00:00",
-        "age_minutes": 349.1,
-        "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "CZ says crypto leaders are discussing a security alliance after Binance\u2019s $6.3 billion hack - Crypto Briefing",
-        "domain": "Crypto Briefing",
-        "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5OUkc1eXhfR2VhWW1yelhQdkpkOWJuN0lBa0dxeDBYVDNOMmJtQ0xEdlVsc3luNl9LVWVkN2VtZUV2YkhFTVVNRDlYVzhNNC1HeElLOHFBLWJGM3BSMnJZcnJOdXltRWhBZ1Z4MmR0TmRCd04zV0tN?oc=5",
-        "published_at": "2026-11-28T11:34:00+00:00",
-        "age_minutes": 352.7,
-        "matched_terms": [
-          "hack",
-          "sec"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Bitcoin: The second Russian bank opens its doors to BTC - Cointribune",
-        "domain": "Cointribune",
-        "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPWXRwa0owQmIydnJ1Q0wxcjBxV1VFMHBaZ2wtY3RHdTNodjJySkNkVnVhLUtMb1hkUmJDQWNLaFp5YzN3SFZSX3lNNDY2VHl6dUJjQWZ4bDFpUElHVnB1azhCYlhzOWM2dDdGRjhyei1wQnJhRndiOVctVTQ5Z0c4WUNNOFV3UDM3WHVYdVVhOA?oc=5",
-        "published_at": "2026-11-28T11:10:49+00:00",
-        "age_minutes": 375.9,
-        "matched_terms": [
-          "sec",
           "ban"
         ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "Trump-linked crypto token WLFI plunges 50% to record lows - CoinDesk",
-        "domain": "CoinDesk",
-        "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQVDJXelFqU09tbFZlLXlaNXJZSDJ0NjY1NHRCVm04WjBROVJDaFdoRjlXdkl2WWc5UW9DQ3JRVGFHeGVFbG93VTFqMUpnZHl4aWxJRmlXRGNFbTZlYVdEeGRINVRpQk5fQllkRlB4cGRsTEFYX19xaUU0NzZfTF9fd1dFOElmTmVGZzR5OUxaamV0aml0?oc=5",
-        "published_at": "2026-11-28T09:32:51+00:00",
-        "age_minutes": 473.8,
-        "matched_terms": [
-          "trump"
-        ],
-        "provider": "Google News RSS"
-      },
-      {
-        "title": "BlackRock Bitcoin ETF Loses $2.8 Billion in Eight Consecutive Trading Sessions - TradingView",
-        "domain": "TradingView",
-        "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNVkk5cXI2b042dmVoanQ4a25WMDd4bjE0VHNKLWZUa2wyNHJyblotQlFwejJXUVN5QWozM3BpdUZ2NjZvV2xJbzRtU1NxNF9EMWdrNnd4XzlPZjV2N01TWkxuUk5HVGt2OWhNYmRGWUpQUWdoWVNNT2FXaXQ5MzdXM0ozcHBqLWw1Mm8tRlROdHhVZkEwTGFYOTNHa1BDM09hZXpvRG12UXhVRmY1NGhBellsU2dISzI3LXBFT3A3MUpkWU1BLXFuc0d1Skc0dTg2?oc=5",
-        "published_at": "2026-11-28T08:59:59+00:00",
-        "age_minutes": 506.7,
-        "matched_terms": [
-          "sec",
-          "etf"
-        ],
-        "provider": "Google News RSS"
+        "provider": "GDELT"
       }
     ],
     "limitations": [
@@ -821,10 +610,9 @@
       "Public news indexing can be delayed, incomplete or duplicated.",
       "A clear scan does not prove that no market-moving event exists."
     ],
-    "gdelt_error": "HTTP Error 429: Too Many Requests",
-    "provider_used": "Google News RSS",
+    "provider_used": "GDELT DOC",
     "fresh_high_risk_count": 0,
-    "retrieved_at": "2026-11-28T17:26:40.367999+00:00"
+    "retrieved_at": "2026-11-28T17:27:39.491464+00:00"
   },
   "news_event_veto": null,
   "historical_derivatives_training": {
@@ -2192,22 +1980,22 @@
     "horizon_candles": 3,
     "lookahead_free": true
   },
-  "last_price": 59485.3,
-  "last_candle_time": 1795887000000,
+  "last_price": 59497.6,
+  "last_candle_time": 1795886400000,
   "data_freshness": {
     "status": "FRESH",
-    "latest_5m_candle_age_minutes": 0.2,
-    "latest_5m_candle_time": "2026-11-28T17:30:00+00:00",
+    "latest_5m_candle_age_minutes": 8.15,
+    "latest_5m_candle_time": "2026-11-28T17:20:00+00:00",
     "source_by_timeframe": {
-      "5m": "OKX live perpetual Futures inference",
-      "15m": "OKX live perpetual Futures inference",
-      "1h": "OKX live perpetual Futures inference",
-      "4h": "OKX live perpetual Futures inference",
-      "1d": "OKX live perpetual Futures inference"
+      "5m": "OKX BTC-USDT-SWAP Futures",
+      "15m": "OKX BTC-USDT-SWAP Futures",
+      "1h": "OKX BTC-USDT-SWAP Futures",
+      "4h": "OKX BTC-USDT-SWAP Futures",
+      "1d": "OKX BTC-USDT-SWAP Futures"
     },
-    "max_allowed_age_minutes": 10
+    "max_allowed_age_minutes": 15
   },
-  "generated_at": "2026-11-28T17:35:12.563163+00:00",
+  "generated_at": "2026-11-28T17:35:15.944208+00:00",
   "history_depth_pages": {
     "5m": 20,
     "15m": 16,
@@ -2560,25 +2348,5 @@
     "net_win_rate_pct": null,
     "weights_retrained": false,
     "note": "Feedback changes risk permission only; it does not retrain neural-network weights."
-  },
-  "raw_live_candidate": "WAIT",
-  "training_data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
-  "training_data_source_by_timeframe": {
-    "5m": "OKX BTC-USDT-SWAP Futures",
-    "15m": "OKX BTC-USDT-SWAP Futures",
-    "1h": "OKX BTC-USDT-SWAP Futures",
-    "4h": "OKX BTC-USDT-SWAP Futures",
-    "1d": "OKX BTC-USDT-SWAP Futures"
-  },
-  "live_inference": {
-    "status": "UPDATED",
-    "trained_at": "2026-11-28T17:34:10.547080+00:00",
-    "live_market_generated_at": "2026-11-28T17:35:07.090690+00:00",
-    "live_exchange": "OKX",
-    "market_type": "OKX_BTC_USDT_SWAP",
-    "fresh_inference": true,
-    "historical_validation_passed": false,
-    "authorization_note": "Fresh inference is not a validation pass. Directional output remains WAIT until historical out-of-sample and profitability gates pass."
-  },
-  "execution": "MANUAL_ONLY_NO_ORDERS"
+  }
 }
