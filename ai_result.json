@@ -1,14 +1,14 @@
 {
   "system": "BTC Signal Pro Elite Advanced ML",
   "model": "Four-model vote: full-history logistic, recent-regime logistic, nearest-centroid and decision-stump ensemble",
-  "model_version": "4.6-causal-market-context",
-  "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
+  "model_version": "4.7-live-inference-bundle",
+  "data_source": "OKX live perpetual Futures inference",
   "data_source_by_timeframe": {
-    "5m": "OKX BTC-USDT-SWAP Futures",
-    "15m": "OKX BTC-USDT-SWAP Futures",
-    "1h": "OKX BTC-USDT-SWAP Futures",
-    "4h": "OKX BTC-USDT-SWAP Futures",
-    "1d": "OKX BTC-USDT-SWAP Futures"
+    "5m": "OKX live perpetual Futures inference",
+    "15m": "OKX live perpetual Futures inference",
+    "1h": "OKX live perpetual Futures inference",
+    "4h": "OKX live perpetual Futures inference",
+    "1d": "OKX live perpetual Futures inference"
   },
   "symbol": "BTC/USDT",
   "quote_asset_note": "OKX BTC-USDT-SWAP and/or Binance USD-M BTCUSDT perpetual Futures data; cross-exchange prices may differ.",
@@ -22,9 +22,9 @@
   ],
   "signal": "WAIT",
   "class_scores": {
-    "SHORT": 28.26,
-    "WAIT": 47.87,
-    "LONG": 23.87
+    "SHORT": 28.97,
+    "WAIT": 49.29,
+    "LONG": 21.74
   },
   "individual_model_votes": {
     "full_history_logistic": "WAIT",
@@ -54,8 +54,8 @@
       "LONG": 14.76
     }
   },
-  "confidence_score": 47.87,
-  "confidence_margin": 19.61,
+  "confidence_score": 49.29,
+  "confidence_margin": 20.32,
   "wait_probability_threshold": 0.4,
   "ensemble_configuration": {
     "models": [
@@ -543,11 +543,6 @@
   },
   "validation_gate": {
     "passed": false,
-    "futures_source_required": true,
-    "minimum_accuracy_pct": 38.0,
-    "minimum_macro_f1_pct": 30.0,
-    "must_beat_majority_baseline": true,
-    "profitability_evidence_required": true,
     "checks": {
       "futures_source_passed": true,
       "accuracy_passed": true,
@@ -2243,22 +2238,22 @@
     "horizon_candles": 3,
     "lookahead_free": true
   },
-  "last_price": 59432.0,
-  "last_candle_time": 1795881000000,
+  "last_price": 59464.4,
+  "last_candle_time": 1795881300000,
   "data_freshness": {
     "status": "FRESH",
-    "latest_5m_candle_age_minutes": 6.97,
-    "latest_5m_candle_time": "2026-11-28T15:50:00+00:00",
+    "latest_5m_candle_age_minutes": 4.96,
+    "latest_5m_candle_time": "2026-11-28T15:55:00+00:00",
     "source_by_timeframe": {
-      "5m": "OKX BTC-USDT-SWAP Futures",
-      "15m": "OKX BTC-USDT-SWAP Futures",
-      "1h": "OKX BTC-USDT-SWAP Futures",
-      "4h": "OKX BTC-USDT-SWAP Futures",
-      "1d": "OKX BTC-USDT-SWAP Futures"
+      "5m": "OKX live perpetual Futures inference",
+      "15m": "OKX live perpetual Futures inference",
+      "1h": "OKX live perpetual Futures inference",
+      "4h": "OKX live perpetual Futures inference",
+      "1d": "OKX live perpetual Futures inference"
     },
-    "max_allowed_age_minutes": 15
+    "max_allowed_age_minutes": 10
   },
-  "generated_at": "2026-11-28T16:03:54.852921+00:00",
+  "generated_at": "2026-11-28T16:04:57.662066+00:00",
   "history_depth_pages": {
     "5m": 20,
     "15m": 16,
@@ -2629,5 +2624,24 @@
     "net_win_rate_pct": null,
     "weights_retrained": false,
     "note": "Feedback changes risk permission only; it does not retrain neural-network weights."
-  }
+  },
+  "raw_live_candidate": "WAIT",
+  "training_data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
+  "training_data_source_by_timeframe": {
+    "5m": "OKX BTC-USDT-SWAP Futures",
+    "15m": "OKX BTC-USDT-SWAP Futures",
+    "1h": "OKX BTC-USDT-SWAP Futures",
+    "4h": "OKX BTC-USDT-SWAP Futures",
+    "1d": "OKX BTC-USDT-SWAP Futures"
+  },
+  "live_inference": {
+    "status": "UPDATED",
+    "trained_at": "2026-11-28T16:03:54.841664+00:00",
+    "live_market_generated_at": "2026-11-28T16:04:52.992678+00:00",
+    "live_exchange": "OKX",
+    "fresh_inference": true,
+    "historical_validation_passed": false,
+    "authorization_note": "Fresh inference is not a validation pass. Directional output remains WAIT until historical out-of-sample and profitability gates pass."
+  },
+  "execution": "MANUAL_ONLY_NO_ORDERS"
 }
