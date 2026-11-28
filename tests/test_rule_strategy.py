@@ -21,14 +21,23 @@ class RuleStrategyTests(unittest.TestCase):
         self.assertEqual(result["signal"], "WAIT")
 
     def test_oos_gate_requires_minimum_real_trades(self):
-        # The strategy must not authorize a signal just because a direction exists.
         data = {tf: [] for tf in ("5m", "15m", "1h", "4h")}
         result = RULE.evaluate(data, min_oos_trades=1)
         self.assertFalse(result["passed"])
         self.assertEqual(result["signal"], "WAIT")
 
-    def test_costs_are_not_ignored(self):
+    def test_costs_are_included_in_net_return(self):
+        gross = 0.0010
+        net = gross - RULE.COST_ROUND_TRIP
+        self.assertLess(net, 0)
         self.assertAlmostEqual(RULE.COST_ROUND_TRIP, 0.0014)
+
+    def test_higher_timeframe_alignment_never_uses_open_candle(self):
+        rows = [{"time": 0}, {"time": 3_600_000}, {"time": 7_200_000}]
+        # At 01:30 UTC only the 00:00 candle is closed.
+        self.assertEqual(RULE._aligned_index(5_400_000, rows), 0)
+        # At 02:00 UTC the 01:00 candle has just closed.
+        self.assertEqual(RULE._aligned_index(7_200_000, rows), 1)
 
 
 if __name__ == "__main__":
