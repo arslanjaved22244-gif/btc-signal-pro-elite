@@ -63,6 +63,7 @@ jobs:
           retention-days: 1
 
   publish-ai:
+    if: github.ref == 'refs/heads/main'
     needs: train-ai
     runs-on: ubuntu-latest
     timeout-minutes: 5
