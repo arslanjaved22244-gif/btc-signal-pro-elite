@@ -10,6 +10,22 @@ SPEC.loader.exec_module(RULE)
 
 
 class RuleStrategyTests(unittest.TestCase):
+    def test_direction_evaluation_defines_latest_15m_price(self):
+        rows5 = [
+            {"time": i * 300_000, "open": 100 + i * 0.1, "high": 101 + i * 0.1,
+             "low": 99 + i * 0.1, "close": 100 + i * 0.1, "volume": 100}
+            for i in range(80)
+        ]
+        rows15 = [
+            {"time": i * 900_000, "close": 100 + i * 0.2}
+            for i in range(80)
+        ]
+        rows1h = [{"time": i * 3_600_000, "close": 100 + i} for i in range(210)]
+        rows4h = [{"time": i * 14_400_000, "close": 100 + i} for i in range(210)]
+        with patch.object(RULE, "rsi", return_value=60):
+            side = RULE._direction_at(rows5, rows15, rows1h, rows4h, 79)
+        self.assertEqual(side, "LONG")
+
     def test_missing_data_fails_closed(self):
         result = RULE.evaluate({})
         self.assertFalse(result["passed"])
