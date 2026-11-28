@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 PATH = Path(__file__).resolve().parents[1] / "rule_strategy.py"
@@ -31,6 +32,29 @@ class RuleStrategyTests(unittest.TestCase):
         result = RULE.evaluate(data, min_oos_trades=1)
         self.assertFalse(result["passed"])
         self.assertEqual(result["signal"], "WAIT")
+
+    def test_backtest_uses_non_overlapping_oos_trades_and_costs(self):
+        end = 1_700_000_000_000
+        rows5 = []
+        for i in range(500):
+            stamp = end - (500 - i) * 300_000
+            close = 10_000 * (1.002 ** i)
+            rows5.append({"time": stamp, "open": close, "high": close * 1.001,
+                          "low": close * 0.999, "close": close, "volume": 100})
+        def higher(duration):
+            return [{"time": end - (300 - i) * duration} for i in range(300)]
+        data = {
+            "5m": {"ok": True, "candles": rows5},
+            "15m": {"ok": True, "candles": higher(900_000)},
+            "1h": {"ok": True, "candles": higher(3_600_000)},
+            "4h": {"ok": True, "candles": higher(14_400_000)}
+        }
+        with patch.object(RULE, "_direction_at", return_value="LONG"):
+            result = RULE.evaluate(data, min_oos_trades=30)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["oos_trades"], 49)
+        self.assertGreater(result["average_net_return_pct"], 0)
+        self.assertEqual(result["signal"], "LONG")
 
     def test_costs_are_included_in_net_return(self):
         gross = 0.0010
