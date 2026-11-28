@@ -35,7 +35,7 @@ class FeedHealthTests(unittest.TestCase):
             "sources": ["Google News RSS", "Trump's Truth independent archive (unofficial)"]
         }
         self.liquidation = {
-            "continuous": True, "connected": True, "last_message_at": stamp
+            "continuous": True, "connected": True, "last_message_at": stamp, "heartbeat_at": stamp
         }
         self.comparison = {
             "generated_at": stamp,
@@ -55,7 +55,7 @@ class FeedHealthTests(unittest.TestCase):
 
     def test_stale_news_and_liquidations_are_not_reported_as_live(self):
         self.news["generated_at"] = "2020-01-01T00:00:00+00:00"
-        self.liquidation["last_message_at"] = "2020-01-01T00:00:00+00:00"
+        self.liquidation["heartbeat_at"] = "2020-01-01T00:00:00+00:00"
         result = INTEL.feed_health(
             self.market, self.news, self.liquidation, self.comparison, now=self.now
         )
@@ -64,6 +64,16 @@ class FeedHealthTests(unittest.TestCase):
         self.assertFalse(states["continuous_liquidation_stream"])
         self.assertEqual(result["status"], "PARTIAL")
 
+
+    def test_liquidation_stream_uses_heartbeat_not_event_activity(self):
+        # A healthy public forceOrder socket may receive no liquidation events.
+        self.liquidation["last_message_at"] = None
+        result = INTEL.feed_health(
+            self.market, self.news, self.liquidation, self.comparison, now=self.now
+        )
+        item = next(x for x in result["items"] if x["name"] == "continuous_liquidation_stream")
+        self.assertTrue(item["passed"])
+        self.assertIn("heartbeat", item["detail"])
 
     def test_oi_freshness_uses_newest_timestamp_regardless_of_order(self):
         now_ms = int(self.now.timestamp() * 1000)
