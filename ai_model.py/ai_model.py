@@ -762,7 +762,9 @@ def predict_with_wait_threshold(probs, wait_threshold):
 
 
 def predict_actionable_class(probs, wait_threshold, min_direction_score=0.48, min_margin=0.10):
-    """Apply the exact directional confidence rules used by the live signal to backtests."""
+    """Apply the same confidence and cost-calibrated WAIT rules in tests and live inference."""
+    if float(wait_threshold) >= 1.0:
+        return 1
     candidate = predict_with_wait_threshold(probs, wait_threshold)
     if candidate == 1:
         return 1
@@ -773,31 +775,64 @@ def predict_actionable_class(probs, wait_threshold, min_direction_score=0.48, mi
     return candidate
 
 
-def tune_wait_threshold(rows, labels):
+def cost_aware_threshold_score(probability_rows, forward_returns, start_index,
+                               threshold, round_trip_cost_pct=0.14,
+                               minimum_trades=20):
+    """Evaluate a threshold on a chronological calibration tail, never on its outer test fold."""
+    equity = 1.0
+    net_returns = []
+    next_entry = 0
+    for offset, probs in enumerate(probability_rows):
+        predicted = predict_actionable_class(probs, threshold)
+        if predicted not in (0, 2) or offset < next_entry:
+            continue
+        move = float(forward_returns[start_index + offset])
+        side = 1.0 if predicted == 2 else -1.0
+        net_pct = move * side * 100.0 - round_trip_cost_pct
+        net_returns.append(net_pct)
+        equity *= max(0.0, 1.0 + net_pct / 100.0)
+        next_entry = offset + FUTURE_CANDLES
+    if len(net_returns) < minimum_trades:
+        return None
+    return {
+        "trades": len(net_returns),
+        "average_net_return_pct": sum(net_returns) / len(net_returns),
+        "compounded_net_return_pct": (equity - 1.0) * 100.0
+    }
+
+
+def tune_wait_threshold(rows, labels, forward_returns=None,
+                        round_trip_cost_pct=0.14, minimum_calibration_trades=20):
     # Tune only on a chronological calibration tail inside the training data.
-    # The outer walk-forward test window is never used to choose this value.
+    # If costs erase the edge, return WAIT-only rather than a threshold chosen
+    # to maximize classification F1 while losing money. The outer test fold is
+    # never used to select this value.
     n = len(rows)
     split = int(n * 0.80)
     calibration_start = split + FUTURE_CANDLES
     if split < 150 or calibration_start >= n - 30:
-        return 0.30
+        return 1.0
+    if forward_returns is None or len(forward_returns) != n:
+        return 1.0
     calibration_model = train_ensemble(rows[:split], labels[:split])
-    actual = labels[calibration_start:]
     probability_rows = [
         predict_ensemble(calibration_model, row) for row in rows[calibration_start:]
     ]
-    best_threshold, best_f1 = 0.30, -1.0
-    for step in range(9):
+    best_threshold = None
+    best_score = None
+    for step in range(11):
         threshold = 0.20 + step * 0.05
-        predicted = [
-            predict_actionable_class(probs, threshold)
-            for probs in probability_rows
-        ]
-        score = classification_metrics(actual, predicted)["macro_f1"]
-        if score > best_f1:
-            best_f1 = score
+        score = cost_aware_threshold_score(
+            probability_rows, forward_returns, calibration_start, threshold,
+            round_trip_cost_pct, minimum_calibration_trades
+        )
+        if score is None or score["average_net_return_pct"] <= 0:
+            continue
+        key = (score["compounded_net_return_pct"], score["average_net_return_pct"], score["trades"])
+        if best_score is None or key > best_score:
+            best_score = key
             best_threshold = threshold
-    return best_threshold
+    return best_threshold if best_threshold is not None else 1.0
 
 
 def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pct=0.14):
@@ -827,7 +862,7 @@ def walk_forward_validate(rows, labels, forward_returns=None, round_trip_cost_pc
         if train_end < 150 or test_end <= test_start:
             continue
         train_labels = labels[:train_end]
-        wait_threshold = tune_wait_threshold(rows[:train_end], train_labels)
+        wait_threshold = tune_wait_threshold(rows[:train_end], train_labels, forward_returns[:train_end], round_trip_cost_pct)
         model = train_ensemble(rows[:train_end], train_labels)
         fold_actual, fold_predicted, fold_regimes = [], [], []
         majority_label = max(range(len(CLASSES)), key=lambda k: train_labels.count(k))
@@ -3042,7 +3077,7 @@ def main():
     if len(rows) < 250:
         raise ValueError(f"Not enough aligned multi-timeframe samples: {len(rows)}")
     validation, folds = walk_forward_validate(rows, labels, primary_forward_returns)
-    final_wait_threshold = tune_wait_threshold(rows, labels)
+    final_wait_threshold = tune_wait_threshold(rows, labels, primary_forward_returns)
     final_model = train_ensemble(rows, labels)
     class_counts = [max(1, labels.count(k)) for k in range(len(CLASSES))]
     class_weights = [min(2.5, len(labels) / (len(CLASSES) * count)) for count in class_counts]
