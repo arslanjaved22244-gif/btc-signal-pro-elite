@@ -2,6 +2,7 @@
 """Technical intelligence, chronological cost-aware backtest and 10x risk calculator."""
 import json, math, os
 from datetime import datetime, timezone
+import rule_strategy
 
 def load(p):
     try:
@@ -127,9 +128,12 @@ def main():
     for k,v in market.get("timeframes",{}).items():
         if v.get("ok"): tf[k]=indicators(v.get("candles",[]))
     rows=market.get("timeframes",{}).get("5m",{}).get("candles",[])
+    rule_result = rule_strategy.evaluate(market.get("timeframes", {}))
     result={"generated_at":datetime.now(timezone.utc).isoformat(),"timeframe_indicators":tf,
-            "backtest_5m":backtest(rows),"risk_10x":risk_calc(signal,eq),
+            "backtest_5m":backtest(rows),"independent_rule_strategy":rule_result,
+            "backtest_5m_role":"LEGACY_DIAGNOSTIC_ONLY_NOT_USED_FOR_RULE_AUTHORIZATION",
+            "risk_10x":risk_calc(signal,eq),
             "execution":"MANUAL_ONLY_NO_ORDERS"}
     with open("advanced_metrics.json","w",encoding="utf-8") as f: json.dump(result,f,indent=2)
-    print(json.dumps({"indicators":list(tf),"backtest":result["backtest_5m"],"risk":result["risk_10x"]},indent=2))
+    print(json.dumps({"indicators":list(tf),"legacy_backtest_diagnostic":result["backtest_5m"],"independent_rule_strategy":result["independent_rule_strategy"],"risk":result["risk_10x"]},indent=2))
 if __name__=="__main__": main()
