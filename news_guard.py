@@ -30,6 +30,11 @@ RISK_TERMS = (
 )
 
 
+def broad_news_coverage_available(source_used):
+    """Only a broad independent news feed can establish monitor health."""
+    return bool(source_used)
+
+
 def collect():
     now = datetime.now(timezone.utc)
     params = {"query": QUERY, "mode": "ArtList", "format": "json",
@@ -108,7 +113,7 @@ def collect():
     # A Trump-post archive is only a supplement. It cannot replace broad,
     # independent market/news coverage; otherwise a Trump-only feed could
     # incorrectly mark the entire event monitor healthy.
-    result["available"] = bool(source_used)
+    result["available"] = broad_news_coverage_available(source_used)
     if source_used or trump_feed_available:
         sources = ([source_used] if source_used else []) + (["Trump's Truth independent archive (unofficial)"] if trump_feed_available else [])
         result["source"] = " + ".join(sources)
