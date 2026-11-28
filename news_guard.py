@@ -13,12 +13,20 @@ BASE = "https://api.gdeltproject.org/api/v2/doc/doc"
 RSS = "https://news.google.com/rss/search"
 QUERY = '(bitcoin OR BTC OR cryptocurrency OR crypto OR markets OR Federal Reserve OR Trump) AND (Trump OR tariff OR Federal Reserve OR Fed OR inflation OR CPI OR NFP OR payroll OR FOMC OR Powell OR interest rate OR war OR attack OR missile OR Iran OR Israel OR Ukraine OR Russia OR China OR sanctions OR election OR central bank OR recession OR hack OR outage)'
 RISK_TERMS = (
-    "war", "attack", "missile", "strike", "invasion", "sanction", "emergency",
-    "tariff", "trade war", "federal reserve", "interest rate", "rate decision",
-    "inflation", "cpi", "fomc", "powell", "trump", "iran", "israel", "ukraine",
-    "russia", "china", "explosion", "terror", "hack", "outage", "liquidation",
-    "recession", "shutdown", "election", "military", "ceasefire",
-    "exchange collapse", "bank failure", "default", "emergency meeting"
+    # Require an actual market-moving event, not a person's name or a country mention.
+    # These phrases also apply to the unofficial Trump-post archive.
+    "military strike", "airstrike", "missile attack", "invasion", "declares war",
+    "war declared", "new sanctions", "sanctions imposed", "emergency sanctions",
+    "tariff announced", "tariffs announced", "trade war", "emergency rate",
+    "emergency rate cut", "emergency rate hike", "rate decision", "rate hike",
+    "rate cut", "inflation report", "cpi report", "hotter-than-expected inflation",
+    "fomc decision", "fed emergency meeting", "exchange hack", "security breach",
+    "exchange outage", "withdrawals suspended", "exchange collapse",
+    "liquidation cascade", "recession declared", "government shutdown",
+    "bank failure", "banking crisis", "sovereign default", "ceasefire collapsed",
+    "nuclear threat", "market halt", "trading halt", "stablecoin depeg",
+    "bitcoin etf approved", "bitcoin etf rejected", "spot bitcoin etf approval",
+    "spot bitcoin etf rejection", "terror attack", "explosion at"
 )
 
 
