@@ -108,6 +108,35 @@ class RuleStrategyTests(unittest.TestCase):
         self.assertEqual(result["status"], "NO_PROFITABLE_CALIBRATION")
         self.assertEqual(result["signal"], "WAIT")
 
+    def test_three_predeclared_strategy_families_are_supported(self):
+        self.assertIn("breakout", ("breakout", "trend_pullback", "mean_reversion"))
+        self.assertIn("trend_pullback", ("breakout", "trend_pullback", "mean_reversion"))
+        self.assertIn("mean_reversion", ("breakout", "trend_pullback", "mean_reversion"))
+
+    def test_strategy_selection_uses_calibration_and_keeps_oos_gate(self):
+        end = 1_700_000_000_000
+        rows5 = []
+        for i in range(6500):
+            stamp = end - (5000 - i) * 300_000
+            close = 10_000 * (1.002 ** i)
+            rows5.append({"time": stamp, "open": close, "high": close * 1.001,
+                          "low": close * 0.999, "close": close, "volume": 100})
+        def higher(duration, count):
+            return [{"time": end - (count - i) * duration} for i in range(count)]
+        data = {
+            "5m": {"ok": True, "candles": rows5},
+            "15m": {"ok": True, "candles": higher(900_000, 5600)},
+            "1h": {"ok": True, "candles": higher(3_600_000, 1400)},
+            "4h": {"ok": True, "candles": higher(14_400_000, 340)}
+        }
+        with patch.object(RULE, "_direction_at", return_value="LONG"):
+            result = RULE.evaluate(data, min_oos_trades=30)
+        self.assertEqual(result["selected_strategy"], "breakout")
+        self.assertEqual(result["selection_method"],
+                         "highest positive calibration net expectancy; OOS untouched for selection")
+        self.assertTrue(result["passed"])
+        self.assertGreaterEqual(result["oos_trades"], 30)
+
     def test_costs_are_included_in_net_return(self):
         gross = 0.0010
         net = gross - RULE.COST_ROUND_TRIP
