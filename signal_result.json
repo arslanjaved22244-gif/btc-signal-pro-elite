@@ -1,7 +1,7 @@
 {
   "system": "BTC Signal Pro Elite Hybrid Confluence Engine",
   "version": "4.3-hybrid-sweep-validated-futures",
-  "generated_at": "2026-11-28T19:38:12.068569+00:00",
+  "generated_at": "2026-11-28T19:39:19.670902+00:00",
   "symbol": "BTCUSDT",
   "market_type": "OKX_BTC_USDT_SWAP",
   "market_exchange": "OKX",
@@ -19,10 +19,10 @@
     "momentum_margin": 4.5,
     "note": "Early setup is a watchlist hint only, not an entry signal. Confirm the main signal and manual risk levels before any trade."
   },
-  "confidence_score": 65.22,
+  "confidence_score": 71.74,
   "scores": {
-    "LONG": 2.25,
-    "SHORT": 7.5
+    "LONG": 1.5,
+    "SHORT": 8.25
   },
   "timeframe_analysis": {
     "5m": {
@@ -39,7 +39,7 @@
         "signal": -19.83067,
         "histogram": -13.78633
       },
-      "age_seconds": 162
+      "age_seconds": 229
     },
     "15m": {
       "available": true,
@@ -55,7 +55,7 @@
         "signal": 9.74935,
         "histogram": -9.71807
       },
-      "age_seconds": 462
+      "age_seconds": 530
     },
     "1h": {
       "available": true,
@@ -71,7 +71,7 @@
         "signal": -283.61085,
         "histogram": 35.13522
       },
-      "age_seconds": 2262
+      "age_seconds": 2330
     },
     "4h": {
       "available": true,
@@ -87,7 +87,7 @@
         "signal": -103.14473,
         "histogram": -116.53509
       },
-      "age_seconds": 13063
+      "age_seconds": 13130
     },
     "1d": {
       "available": true,
@@ -103,7 +103,7 @@
         "signal": -4482.70824,
         "histogram": 77.84852
       },
-      "age_seconds": 13063
+      "age_seconds": 13130
     }
   },
   "liquidity_sweep": {
@@ -111,12 +111,12 @@
     "status": "NO_CONFIRMED_SWEEP"
   },
   "order_flow": {
-    "cvd_base": 657.93,
-    "order_book_imbalance": 0.166574,
+    "cvd_base": 546.13,
+    "order_book_imbalance": -0.823332,
     "order_book_imbalance_method": "Top-20 visible levels; quote-notional (price \u00d7 quantity); (bid-ask)/(bid+ask)",
-    "funding_rate_pct": 0.005424,
+    "funding_rate_pct": 0.005445,
     "funding_crowding": "NEUTRAL",
-    "open_interest_change_30m_pct": -100.0,
+    "open_interest_change_30m_pct": 0.1839,
     "taker_buy_sell_ratio": 3.333446592160573
   },
   "ml_context": {
@@ -159,33 +159,33 @@
     "timeframe_freshness": {
       "5m": {
         "fresh": true,
-        "age_seconds": 162,
+        "age_seconds": 229,
         "max_age_seconds": 600
       },
       "15m": {
         "fresh": true,
-        "age_seconds": 462,
+        "age_seconds": 530,
         "max_age_seconds": 1800
       },
       "1h": {
         "fresh": true,
-        "age_seconds": 2262,
+        "age_seconds": 2330,
         "max_age_seconds": 7200
       },
       "4h": {
         "fresh": true,
-        "age_seconds": 13063,
+        "age_seconds": 13130,
         "max_age_seconds": 28800
       },
       "1d": {
         "fresh": true,
-        "age_seconds": 13063,
+        "age_seconds": 13130,
         "max_age_seconds": 172800
       }
     }
   },
   "news_guard": {
-    "generated_at": "2026-11-28T19:37:44.778759+00:00",
+    "generated_at": "2026-11-28T19:38:51.924432+00:00",
     "source": "Google News RSS public fallback + Trump's Truth independent archive (unofficial)",
     "available": true,
     "block": false,
@@ -230,7 +230,8 @@
   "warnings": [
     "OKX BTC-USDT-SWAP is a separate exchange perpetual reference; confirm execution venue price and liquidity.",
     "Selected a separate exchange Futures perpetual because it supplied better verified derivatives coverage; confirm execution venue price and liquidity.",
-    "Directional entries blocked: AI must use verified perpetual Futures data AND pass the global walk-forward validation gate. Spot, unknown-source or failed-validation ML cannot authorize a Futures trade."
+    "Directional entries blocked: AI must use verified perpetual Futures data AND pass the global walk-forward validation gate. Spot, unknown-source or failed-validation ML cannot authorize a Futures trade.",
+    "Institutional quality gate blocked the ML-only route; independent rule strategy must pass its own out-of-sample profitability gate before any directional authorization."
   ],
   "execution": "MANUAL_ONLY_NO_ORDERS"
 }
