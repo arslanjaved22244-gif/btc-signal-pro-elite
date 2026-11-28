@@ -20,6 +20,12 @@ class RuleStrategyTests(unittest.TestCase):
         self.assertEqual(result["status"], "INSUFFICIENT_HISTORY")
         self.assertEqual(result["signal"], "WAIT")
 
+    def test_accepts_market_data_collector_timeframe_objects(self):
+        data = {tf: {"ok": True, "candles": []} for tf in ("5m", "15m", "1h", "4h")}
+        result = RULE.evaluate(data)
+        self.assertEqual(result["status"], "INSUFFICIENT_HISTORY")
+        self.assertEqual(result["signal"], "WAIT")
+
     def test_oos_gate_requires_minimum_real_trades(self):
         data = {tf: [] for tf in ("5m", "15m", "1h", "4h")}
         result = RULE.evaluate(data, min_oos_trades=1)
