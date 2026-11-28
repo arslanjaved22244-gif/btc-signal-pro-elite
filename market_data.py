@@ -12,6 +12,15 @@ BASE = BASES[0]
 SYMBOL = "BTCUSDT"
 OUT = "market_data.json"
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
+# Match a common ~62.5-day window across the strategy's timeframes.
+# Binance caps each request at 1500 candles, so the collector paginates.
+HISTORY_LIMITS = {"5m": 18000, "15m": 6000, "1h": 1500, "4h": 375, "1d": 63}
+
+
+def history_limit(interval):
+    if interval not in HISTORY_LIMITS:
+        raise ValueError(f"Unsupported Futures candle interval: {interval}")
+    return HISTORY_LIMITS[interval]
 
 
 def request_json(path, params=None, timeout=15):
@@ -56,7 +65,7 @@ def safe_fetch(name, path, params=None):
 def candles(interval, limit=None):
     # The independent rule strategy needs a meaningful chronological OOS sample.
     # Binance caps each kline response at 1500 rows, so page backwards safely.
-    target = int(limit or (24000 if interval == "5m" else 1500))
+    target = int(limit if limit is not None else history_limit(interval))
     if target < 1:
         raise ValueError("Candle history limit must be positive")
     now_ms = int(time.time() * 1000)
