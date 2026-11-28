@@ -228,7 +228,9 @@ def get_okx_data(interval):
     # Expand public history so walk-forward validation has enough genuinely
     # out-of-sample opportunities; keep slower timeframes sufficiently deep
     # for EMA-200 and regime context without requesting excessive daily bars.
-    pages = {"5m": 40, "15m": 24, "1h": 16, "4h": 12, "1d": 8}[interval]
+    # Extend 5m Futures history to 18,000 candles (~62 days) so chronological
+    # validation sees more regimes. Slower timeframes retain deep EMA-200 context.
+    pages = {"5m": 60, "15m": 24, "1h": 16, "4h": 12, "1d": 8}[interval]
     for _ in range(pages):
         params = {"instId": "BTC-USDT-SWAP", "bar": bar, "limit": "300"}
         if cursor is not None:
