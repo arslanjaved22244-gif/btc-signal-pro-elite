@@ -1,14 +1,14 @@
 {
   "system": "BTC Signal Pro Elite Advanced ML",
   "model": "Four-model vote: full-history logistic, recent-regime logistic, nearest-centroid and decision-stump ensemble",
-  "model_version": "4.7-live-inference-bundle",
-  "data_source": "OKX live perpetual Futures inference",
+  "model_version": "4.6-causal-market-context",
+  "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
   "data_source_by_timeframe": {
-    "5m": "OKX live perpetual Futures inference",
-    "15m": "OKX live perpetual Futures inference",
-    "1h": "OKX live perpetual Futures inference",
-    "4h": "OKX live perpetual Futures inference",
-    "1d": "OKX live perpetual Futures inference"
+    "5m": "OKX BTC-USDT-SWAP Futures",
+    "15m": "OKX BTC-USDT-SWAP Futures",
+    "1h": "OKX BTC-USDT-SWAP Futures",
+    "4h": "OKX BTC-USDT-SWAP Futures",
+    "1d": "OKX BTC-USDT-SWAP Futures"
   },
   "symbol": "BTC/USDT",
   "quote_asset_note": "OKX BTC-USDT-SWAP and/or Binance USD-M BTCUSDT perpetual Futures data; cross-exchange prices may differ.",
@@ -22,9 +22,9 @@
   ],
   "signal": "WAIT",
   "class_scores": {
-    "SHORT": 20.09,
-    "WAIT": 55.59,
-    "LONG": 24.32
+    "SHORT": 21.28,
+    "WAIT": 51.27,
+    "LONG": 27.45
   },
   "individual_model_votes": {
     "full_history_logistic": "WAIT",
@@ -34,28 +34,28 @@
   },
   "individual_model_scores": {
     "full_history_logistic": {
-      "SHORT": 23.63,
-      "WAIT": 42.8,
-      "LONG": 33.56
+      "SHORT": 23.3,
+      "WAIT": 40.52,
+      "LONG": 36.18
     },
     "recent_regime_logistic": {
-      "SHORT": 17.82,
-      "WAIT": 52.96,
-      "LONG": 29.22
+      "SHORT": 16.53,
+      "WAIT": 52.53,
+      "LONG": 30.94
     },
     "nearest_centroid": {
-      "SHORT": 25.51,
-      "WAIT": 51.33,
-      "LONG": 23.16
+      "SHORT": 28.86,
+      "WAIT": 46.66,
+      "LONG": 24.48
     },
     "decision_stumps": {
-      "SHORT": 16.19,
-      "WAIT": 69.02,
+      "SHORT": 16.2,
+      "WAIT": 69.01,
       "LONG": 14.79
     }
   },
-  "confidence_score": 55.59,
-  "confidence_margin": 31.27,
+  "confidence_score": 51.27,
+  "confidence_margin": 23.83,
   "wait_probability_threshold": 1.0,
   "wait_threshold_calibration": {
     "selected_threshold": 1.0,
@@ -211,8 +211,8 @@
     "application_status": "CANDIDATE ONLY \u2014 adaptive weights are not applied until their chronological walk-forward performance is validated."
   },
   "walk_forward_metrics": {
-    "accuracy": 59.78,
-    "macro_precision": 19.93,
+    "accuracy": 59.77,
+    "macro_precision": 19.92,
     "macro_recall": 33.33,
     "macro_f1": 24.94,
     "per_class": {
@@ -220,13 +220,13 @@
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
-        "support": 1270
+        "support": 1271
       },
       "WAIT": {
-        "precision": 59.78,
+        "precision": 59.77,
         "recall": 100.0,
-        "f1": 74.83,
-        "support": 3526
+        "f1": 74.82,
+        "support": 3525
       },
       "LONG": {
         "precision": 0.0,
@@ -238,12 +238,12 @@
     "confusion_matrix": [
       [
         0,
-        1270,
+        1271,
         0
       ],
       [
         0,
-        3526,
+        3525,
         0
       ],
       [
@@ -253,38 +253,38 @@
       ]
     ],
     "out_of_sample_samples": 5898,
-    "majority_class_baseline_pct": 59.78,
+    "majority_class_baseline_pct": 59.77,
     "balanced_random_baseline_pct": 33.33,
     "decision_diagnostics": {
       "raw_argmax_counts": {
-        "SHORT": 2394,
-        "WAIT": 2588,
-        "LONG": 916
+        "SHORT": 2390,
+        "WAIT": 2594,
+        "LONG": 914
       },
       "actionable_counts": {
         "SHORT": 0,
         "WAIT": 5898,
         "LONG": 0
       },
-      "blocked_by_no_qualifying_calibration": 3310,
+      "blocked_by_no_qualifying_calibration": 3304,
       "blocked_by_wait_probability": 0,
       "blocked_by_direction_confidence": 0,
       "blocked_by_confidence_margin": 0,
       "directional_candidate_score_summary": {
         "SHORT": {
-          "count": 2394,
-          "mean_pct": 53.88,
-          "p90_pct": 65.08
+          "count": 2390,
+          "mean_pct": 54.02,
+          "p90_pct": 65.23
         },
         "LONG": {
-          "count": 916,
-          "mean_pct": 47.66,
-          "p90_pct": 59.99
+          "count": 914,
+          "mean_pct": 47.7,
+          "p90_pct": 60.03
         }
       },
       "directional_candidate_margin_mean_pct": {
-        "SHORT": 23.63,
-        "LONG": 16.41
+        "SHORT": 23.82,
+        "LONG": 16.44
       },
       "note": "Diagnostics only. Does not change WAIT/LONG/SHORT decisions or validation thresholds."
     },
@@ -376,10 +376,10 @@
         ]
       },
       "RANGE_CHOP": {
-        "accuracy": 74.26,
-        "macro_precision": 24.75,
+        "accuracy": 74.22,
+        "macro_precision": 24.74,
         "macro_recall": 33.33,
-        "macro_f1": 28.41,
+        "macro_f1": 28.4,
         "per_class": {
           "SHORT": {
             "precision": 0.0,
@@ -388,10 +388,10 @@
             "support": 96
           },
           "WAIT": {
-            "precision": 74.26,
+            "precision": 74.22,
             "recall": 100.0,
-            "f1": 85.23,
-            "support": 551
+            "f1": 85.21,
+            "support": 550
           },
           "LONG": {
             "precision": 0.0,
@@ -408,7 +408,7 @@
           ],
           [
             0,
-            551,
+            550,
             0
           ],
           [
@@ -419,21 +419,21 @@
         ]
       },
       "TRANSITION": {
-        "accuracy": 59.91,
-        "macro_precision": 19.97,
+        "accuracy": 59.87,
+        "macro_precision": 19.96,
         "macro_recall": 33.33,
-        "macro_f1": 24.98,
+        "macro_f1": 24.97,
         "per_class": {
           "SHORT": {
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0,
-            "support": 312
+            "support": 313
           },
           "WAIT": {
-            "precision": 59.91,
+            "precision": 59.87,
             "recall": 100.0,
-            "f1": 74.93,
+            "f1": 74.9,
             "support": 819
           },
           "LONG": {
@@ -446,7 +446,7 @@
         "confusion_matrix": [
           [
             0,
-            312,
+            313,
             0
           ],
           [
@@ -490,6 +490,11 @@
   },
   "validation_gate": {
     "passed": false,
+    "futures_source_required": true,
+    "minimum_accuracy_pct": 38.0,
+    "minimum_macro_f1_pct": 30.0,
+    "must_beat_majority_baseline": true,
+    "profitability_evidence_required": true,
     "checks": {
       "futures_source_passed": true,
       "accuracy_passed": true,
@@ -516,7 +521,7 @@
     "api_key_required": false,
     "features": {
       "open_interest": {
-        "latest_contracts": 809948780.0,
+        "latest_contracts": 810173760.0,
         "direction": "UNAVAILABLE \u2014 SINGLE DERIBIT SNAPSHOT",
         "samples": 1,
         "provider": "Deribit BTC perpetual",
@@ -531,10 +536,10 @@
         "provider": "Deribit BTC perpetual"
       },
       "taker_flow": {
-        "buy_amount_contract_units": 2384090.0,
-        "sell_amount_contract_units": 3405560.0,
-        "buy_sell_ratio": 0.7001,
-        "buy_imbalance_pct": -17.64,
+        "buy_amount_contract_units": 1998070.0,
+        "sell_amount_contract_units": 2482590.0,
+        "buy_sell_ratio": 0.8048,
+        "buy_imbalance_pct": -10.81,
         "bias": "SELL_DOMINANT",
         "samples": 1000,
         "window": "latest 1000 Deribit BTC perpetual trades",
@@ -542,9 +547,9 @@
         "note": "Cross-exchange contract-amount flow proxy, not Binance BTC spot CVD."
       },
       "orderbook_snapshot": {
-        "bid_quantity_contract_units_top5": 87750.0,
-        "ask_quantity_contract_units_top5": 268710.0,
-        "bid_ask_imbalance_pct": -50.77,
+        "bid_quantity_contract_units_top5": 69400.0,
+        "ask_quantity_contract_units_top5": 103130.0,
+        "bid_ask_imbalance_pct": -19.55,
         "bias": "ASK_HEAVY",
         "provider": "Deribit BTC perpetual",
         "note": "Cross-exchange snapshot; not Binance order-book depth."
@@ -576,28 +581,244 @@
       "bybit_orderbook: HTTP Error 403: Forbidden"
     ],
     "available_context_fields": 4,
-    "retrieved_at": "2026-11-28T17:27:30.280428+00:00"
+    "retrieved_at": "2026-11-28T17:33:33.453636+00:00"
   },
   "macro_news_risk": {
     "status": "CLEAR",
     "providers_attempted": [
-      "GDELT DOC"
+      "GDELT DOC",
+      "Google News RSS"
     ],
     "lookback_minutes": 60,
     "high_risk": false,
     "block_minutes": 30,
-    "articles_checked": 4,
+    "articles_checked": 100,
     "matched_events": [
       {
-        "title": "Guyanese gold smuggled to Venezuela as tether payments bypass banking system \u2013 intl report",
-        "domain": "kaieteurnewsonline.com",
-        "url": "https://kaieteurnewsonline.com/2026/11/28/guyanese-gold-smuggled-to-venezuela-as-tether-payments-bypass-banking-system-intl-report/",
-        "published_at": "2026-11-28T16:45:00+00:00",
-        "age_minutes": 42.7,
+        "title": "Trump-backed World Liberty crypto token falls around 50% overnight - The Star",
+        "domain": "The Star",
+        "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNTzNKenhUNTh1clg4TGZaejF4Rm1WNlZFZWdsT0tCdTZtelpJSjJDRWw2U0VGdDBQeEM5RDRsSjhHZlFsczliWjFxZnl4YUc4NHZhdHoxcXItbnY3UXl2Um1qOHltdWVlT2xNaWFqNHFJYVB2aEFVMTVqNnR4N1RrcHNSa0hZbHV0clJOcUMzQkRFRFBxcU5GTi0xRy1pOWZYQmpySXJrSnFuVTExV0I1X3F1bi1jcFh3X1E?oc=5",
+        "published_at": "2026-11-28T16:49:00+00:00",
+        "age_minutes": 44.7,
         "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Trump-backed World Liberty crypto token falls around 50% overnight - Reuters",
+        "domain": "Reuters",
+        "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOZzJSS0dlMkZ1ODhVSENNVFU5bUg2a3hqNno0Zmk0RjVpZnIwcGkzU0tVV3h2dHlfR2xaZTZtMzB6R0Y1VGVVSjctYTg3LWhQMm5XNG8wblhOUlNsUWlmc1dxZFRBMzFXbUU1TFpNNlBkQWVvX1ZQRFVhNndpYWl3dzRERWNfLTFKOTNoUkg2NVFaRkY3MExLNl9Nb0J3YUVSRWtZTzNlTmdaTEFFQ2xLemw3ZHd0VEVfc1E?oc=5",
+        "published_at": "2026-11-28T16:46:13+00:00",
+        "age_minutes": 47.5,
+        "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Trump-backed World Liberty crypto token falls around 50% overnight - TradingView",
+        "domain": "TradingView",
+        "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxOdXNYYXg1Vmp2a2E3YXVtRXV5dmlBd0ZGMlZpQVFCVUl0Q195VjQxeTVVT1JRbkJuaV9Id1VRcUZJZVZYb2tVX0dOVnJfakRzVHQxTDRMLUhKZ2hSM2Uxb0t4NlZ1N1BnMS1ZTTdjVGhzNzRaN0Rkb09sREREdnFOVjlzSVhWOElCUDl2aGltUFNOYjJZLXl6VTVPVmRYQ2RiZkt4TF9ud0JQNG1XTE1jNFdRNGZtdU9uNDlONDdoWHo0X2l4U2U1Z0JPNnRvaXlw?oc=5",
+        "published_at": "2026-11-28T16:40:30+00:00",
+        "age_minutes": 53.2,
+        "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Can Bitcoin stabilize with U.S. inflation and tariff risks shaping risk appetite? - Traders Union",
+        "domain": "Traders Union",
+        "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNMVUtM3dBY2pZY21MSFhfTXpmZ2RCUUs1dl91ZTNyUzZIZU5kRXpTVVNiOW9oTmJSeDlhTDRFZTFtbVdpOHlzcWs1dm5XZUVMV2NqRzI1azNYdGVCX3NlRTlDVVNTem5FZXF3ck9waFRIZlV5cERIWlpiNWtZQy1hOHV5Y1VZdzM3Y0RJT0xFbHRKem9FSlBFVlFMNHd4Zw?oc=5",
+        "published_at": "2026-11-28T16:32:23+00:00",
+        "age_minutes": 61.3,
+        "matched_terms": [
+          "tariff",
+          "inflation"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Huang returns as Nvidia CEO after Trump intervention in board reversal - Crypto Briefing",
+        "domain": "Crypto Briefing",
+        "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNbE1aMDU0ak1mbDJ2cGVGSTRiTEQyaFU0N3lCcExLNzFqOUNyWk9FckJiM1F6QWh1d1YxQzFJdGkyYlZsRi1oaHVuWXp6V2hjeHF4OTRFUzlkTXhocS0xYmhjeG1ILXdaa3NkMVB1Z0hkRlJTUXdqWGZJQlhfUm5KYUNpQ0doZHhrUEhzaW1mVDUxYjZtQVhMSzM3cEFMeTA?oc=5",
+        "published_at": "2026-11-28T16:09:42+00:00",
+        "age_minutes": 84.0,
+        "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Bitcoin pares losses near $59,000 as ETF outflows extend eight-day streak - Investing.com",
+        "domain": "Investing.com",
+        "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxOVG5RbV9WdldtMjdNQUg3YlpJeHNjYmEzeVFyLXVQV1NkSW84TFRKMXQ0LVM3cG42WkZsYWtpRHMxZ0lnQ2RnRFAwc0NuU01FZmdSZ2dhNklrQzNLMkFjM2dzTU94MGlOMnVXczl6SVBsU1hwZmpEZEJlVXk3ZzBDZXVkSFg4cXhLem9lNFBrRWtNR0x3Y3pTRzZGODdxQTFuWWZpVi1peEdGdGhQZy0zNVJOSmRtaGVhS21qNERFTlhESHNMc3lIZWowYw?oc=5",
+        "published_at": "2026-11-28T14:43:41+00:00",
+        "age_minutes": 170.0,
+        "matched_terms": [
+          "etf"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "What a 12-cent Bitcoin ETF option reveals about crash protection - CryptoSlate",
+        "domain": "CryptoSlate",
+        "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNTkMwb1VzTFpDWUw0YTZuSUxwVU5PU3luVHJCQU5scS1BcGRMY0NNUHhMSUJuUHZrNk0wRGJEc3BGWkhKRjkyTFBtVGpzd3o1dTRjMm5aS2hGcjE3SUVGSzNRTDVvTm1hdVpXN1dqOWJQY3NWYjBveGVnVkdoUmgtcVJfYnhHMFVhM0h2VDFpY2ZiNE0?oc=5",
+        "published_at": "2026-11-28T14:40:50+00:00",
+        "age_minutes": 172.8,
+        "matched_terms": [
+          "etf"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Trump\u2019s crypto falls, Dartmouth AI scandal & more | Anderson Cooper 360 this week - Modern Ghana",
+        "domain": "Modern Ghana",
+        "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9sSlJtbkFMZVNubVF3aGxEeFk3TC04aVhsb3JBNTNlQmZzbm5TeUdGZ3Q5VWdRNzB5NUVPazYwYXhhZ3lhUHBhbU9TNlA0RlZ6X0tFT3lYM1VxdFJidnNz0gFcQVVfeXFMTUZyZWcwazJKRFlzUXl0RWc5d2NKNDJfSVFlR3MtN2xrTmZoZHF1UVZ1b2o0V3hGaDV3aWN0aks5eFB0T1VPZnVOQk5mS3ZkZklnbXB1SzRHWHV0YVE?oc=5",
+        "published_at": "2026-11-28T14:30:00+00:00",
+        "age_minutes": 183.7,
+        "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Bybit\u2019s $1.4 billion hack postmortem is ready. You won\u2019t get to see it. - Cryptonews.net",
+        "domain": "Cryptonews.net",
+        "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE91MFVwWW9ud3JzSERJSklISi1PS0I3MTJGem00bFpPS2NDak9udEtVeHFOVkl3NDJ5VFpZZXRmRzB2ajBYbzRYbGFxMWJZZ1dMa1lJaXNHMll6QQ?oc=5",
+        "published_at": "2026-11-28T14:21:56+00:00",
+        "age_minutes": 191.7,
+        "matched_terms": [
+          "hack"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Bybit declines to publish full postmortem of $1.4B hack - Crypto Briefing",
+        "domain": "Crypto Briefing",
+        "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE84Rk1TLXVMd1NCcU0zX1lfSjQ0dGhZZnFOS1d2T0RsZ1ExbTU5MkZLaGZ5WHlBcWRSLXpEdGt5NkJoZVdmRkdsYU1uZnJrQUVPeW1GaUlhUHlHa25VUm9hdlFrSmFCTEJ6MnhZdHd1WFFTWGxI?oc=5",
+        "published_at": "2026-11-28T14:06:18+00:00",
+        "age_minutes": 207.4,
+        "matched_terms": [
+          "hack"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Bitcoin Breaks Below $60,000 as $5.8 Billion Flees ETFs; December Rate Hike Looms as Key Variable - BigGo Finance",
+        "domain": "BigGo Finance",
+        "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9aMVdjTjE2VTh5Zm1oOGFpT2hMbXdIQnNRdDlDanhzX3c5N2x5YjlwWGRNUzNFeEpuOVgzaFNmZWJ0Z1F2NlV0alExdUlGS3pVTkhUV0Fld193N3M5aTgzZXU5VG44U0RhaThERmkwY3Zzb3JZZkE?oc=5",
+        "published_at": "2026-11-28T14:05:00+00:00",
+        "age_minutes": 208.7,
+        "matched_terms": [
+          "rate hike",
+          "etf"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "OKX CEO Dismisses $2 Billion Hack Rumors After Friday Night Crypto Panic - Cryptonews.net",
+        "domain": "Cryptonews.net",
+        "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBQelk4X0tfcEY1SUt2dFh3UDMwUkFKaFdpdWZEOTZ4MDEyYXVVTXB3UzNQWXhScDFILXRrRGlsQ1VqVl9LVkhCY19jeEQxZEFJbkRXTU9kdE92UQ?oc=5",
+        "published_at": "2026-11-28T12:56:46+00:00",
+        "age_minutes": 276.9,
+        "matched_terms": [
+          "hack"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Trump family reportedly pocketed over $2 billion from crypto, Ed Krassenstein states - Traders Union",
+        "domain": "Traders Union",
+        "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNQzZ1LU9xRHlUdjRjUm5ybTZjX0xwbklNQklqYnV4UnhRVF9hOC1rdm9nWFBKN2tETnQ4WGdzZGJCVnQ0UWZWcGZCd3hZM2NBSlJSSGd0T0JoaUFzZmtfRkY5YVpyOE12azZlelV1OGdiVm5JX1JJdTQxS0lEZkVGTUpud3ktSks3LU9kYS12Vmd5QQ?oc=5",
+        "published_at": "2026-11-28T12:45:56+00:00",
+        "age_minutes": 287.7,
+        "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Binance taps SAFU and futures insurance fund after $6.3B hack - Crypto Briefing",
+        "domain": "Crypto Briefing",
+        "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1aTDA0Qmpmd1NzSktJRHpCSUx4MlBFNHh3OWRHNWdFUlhJeHpSSnFNT3lpQUxwRFFTSE9uYXE3OHM2ckt6Mi03NlpsbnR2WFZ3SlJKa0JNWWpzT3ZHLXNUbWl6V3UyWjdEUGZDdmdHeVA?oc=5",
+        "published_at": "2026-11-28T11:54:24+00:00",
+        "age_minutes": 339.3,
+        "matched_terms": [
+          "hack"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Binance founder notes security complacency after $6.3bn hack and calls for crypto industry alliance - The National",
+        "domain": "The National",
+        "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxNamVrZHF2bXJxclhEOTNwQnNzZnR1QnNHUkVuUEt1ZVNPdGxuTDdldnFsN2R6WEpqYjJERVd0OExRV0pJakJrbGlvV3Q2bW1qaHp4aVZuUWdtNTd5UFdpUV9TY3R1X3NfU0k1OFBCaGxrSDFBMFRjS01HZ1ZrVmktYVlfS3Foa3F4cG5OektFV0hqYkxHc05PM0lXQ1B1ajgzXy1MWW81ZUF6OFVNNk9uYUZLRzRNRmZEZklyaEJUMXZFRGNhc1MxV0JvMEtDblB2RV95UDhvaFVQUHVKLXlBUGR1WFFqNkE?oc=5",
+        "published_at": "2026-11-28T11:48:45+00:00",
+        "age_minutes": 344.9,
+        "matched_terms": [
+          "hack",
+          "sec"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Trump-Backed WLFI Falls 50% as World Liberty Dumps Ethereum at a $19M Loss - BeInCrypto",
+        "domain": "BeInCrypto",
+        "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE45ZkY3emZYUDVQdVI3dEFUZzFNWm5HMXhTUE0tNmVQTFFvd2owM3kzRDd4RDByYTF1UWpIbXdOazRBcUtldUk1UTZwR2RhQ2VEVWI5eXhtdnJSc3RTSXotOHFyWjZCUl9NY1dsX0lHU3dQamM?oc=5",
+        "published_at": "2026-11-28T11:37:34+00:00",
+        "age_minutes": 356.1,
+        "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "CZ says crypto leaders are discussing a security alliance after Binance\u2019s $6.3 billion hack - Crypto Briefing",
+        "domain": "Crypto Briefing",
+        "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5OUkc1eXhfR2VhWW1yelhQdkpkOWJuN0lBa0dxeDBYVDNOMmJtQ0xEdlVsc3luNl9LVWVkN2VtZUV2YkhFTVVNRDlYVzhNNC1HeElLOHFBLWJGM3BSMnJZcnJOdXltRWhBZ1Z4MmR0TmRCd04zV0tN?oc=5",
+        "published_at": "2026-11-28T11:34:00+00:00",
+        "age_minutes": 359.7,
+        "matched_terms": [
+          "hack",
+          "sec"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Bitcoin: The second Russian bank opens its doors to BTC - Cointribune",
+        "domain": "Cointribune",
+        "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPWXRwa0owQmIydnJ1Q0wxcjBxV1VFMHBaZ2wtY3RHdTNodjJySkNkVnVhLUtMb1hkUmJDQWNLaFp5YzN3SFZSX3lNNDY2VHl6dUJjQWZ4bDFpUElHVnB1azhCYlhzOWM2dDdGRjhyei1wQnJhRndiOVctVTQ5Z0c4WUNNOFV3UDM3WHVYdVVhOA?oc=5",
+        "published_at": "2026-11-28T11:10:49+00:00",
+        "age_minutes": 382.9,
+        "matched_terms": [
+          "sec",
           "ban"
         ],
-        "provider": "GDELT"
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "Trump-linked crypto token WLFI plunges 50% to record lows - CoinDesk",
+        "domain": "CoinDesk",
+        "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQVDJXelFqU09tbFZlLXlaNXJZSDJ0NjY1NHRCVm04WjBROVJDaFdoRjlXdkl2WWc5UW9DQ3JRVGFHeGVFbG93VTFqMUpnZHl4aWxJRmlXRGNFbTZlYVdEeGRINVRpQk5fQllkRlB4cGRsTEFYX19xaUU0NzZfTF9fd1dFOElmTmVGZzR5OUxaamV0aml0?oc=5",
+        "published_at": "2026-11-28T09:32:51+00:00",
+        "age_minutes": 480.8,
+        "matched_terms": [
+          "trump"
+        ],
+        "provider": "Google News RSS"
+      },
+      {
+        "title": "BlackRock Bitcoin ETF Loses $2.8 Billion in Eight Consecutive Trading Sessions - TradingView",
+        "domain": "TradingView",
+        "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxNVkk5cXI2b042dmVoanQ4a25WMDd4bjE0VHNKLWZUa2wyNHJyblotQlFwejJXUVN5QWozM3BpdUZ2NjZvV2xJbzRtU1NxNF9EMWdrNnd4XzlPZjV2N01TWkxuUk5HVGt2OWhNYmRGWUpQUWdoWVNNT2FXaXQ5MzdXM0ozcHBqLWw1Mm8tRlROdHhVZkEwTGFYOTNHa1BDM09hZXpvRG12UXhVRmY1NGhBellsU2dISzI3LXBFT3A3MUpkWU1BLXFuc0d1Skc0dTg2?oc=5",
+        "published_at": "2026-11-28T08:59:59+00:00",
+        "age_minutes": 513.7,
+        "matched_terms": [
+          "sec",
+          "etf"
+        ],
+        "provider": "Google News RSS"
       }
     ],
     "limitations": [
@@ -605,9 +826,10 @@
       "Public news indexing can be delayed, incomplete or duplicated.",
       "A clear scan does not prove that no market-moving event exists."
     ],
-    "provider_used": "GDELT DOC",
+    "gdelt_error": "<urlopen error _ssl.c:1001: The handshake operation timed out>",
+    "provider_used": "Google News RSS",
     "fresh_high_risk_count": 0,
-    "retrieved_at": "2026-11-28T17:27:39.491464+00:00"
+    "retrieved_at": "2026-11-28T17:33:40.917944+00:00"
   },
   "news_event_veto": null,
   "historical_derivatives_training": {
@@ -633,8 +855,8 @@
   "advanced_intelligence": {
     "market_regime": {
       "regime": "RANGE / CHOP",
-      "atr_ratio": 0.957,
-      "trend_slope_pct": 0.1474,
+      "atr_ratio": 0.967,
+      "trend_slope_pct": 0.1425,
       "liquidity_sweep": "BEARISH HIGH-SIDE LIQUIDITY SWEEP",
       "liquidity_sweep_detail": {
         "direction": "BEARISH",
@@ -642,23 +864,23 @@
         "wick_extreme": 59687.5,
         "close": 59596.9,
         "candle_time": 1795885800000,
-        "bars_ago": 2
+        "bars_ago": 3
       },
       "range_high": 59687.5,
-      "range_low": 59227.1,
+      "range_low": 59277.8,
       "explanation": "Low directional separation"
     },
     "breakout_squeeze_analysis": {
       "status": "AVAILABLE",
       "volatility_compression": false,
       "squeeze_score_0_100": 35,
-      "bollinger_width_pct": 0.4697,
+      "bollinger_width_pct": 0.4689,
       "bollinger_width_percentile_lookback": 28.33,
-      "atr_expansion_ratio": 0.957,
-      "volume_ratio_vs_prior_20": 0.984,
-      "close_location_in_candle_pct": 19.15,
+      "atr_expansion_ratio": 0.967,
+      "volume_ratio_vs_prior_20": 1.779,
+      "close_location_in_candle_pct": 76.23,
       "prior_20_candle_high": 59687.5,
-      "prior_20_candle_low": 59227.1,
+      "prior_20_candle_low": 59277.8,
       "prior_50_candle_high": 59687.5,
       "prior_50_candle_low": 58903.8,
       "breakout_state": "NO_CONFIRMED_BREAKOUT",
@@ -666,7 +888,7 @@
       "volatility_expansion": false,
       "confirmation": {
         "price_close_beyond_prior_20_level": false,
-        "volume_at_least_1_2x": false,
+        "volume_at_least_1_2x": true,
         "candle_close_location_confirmed": false
       },
       "warning": "Context only, not an order or guaranteed prediction. Unconfirmed breaks remain WAIT."
@@ -681,14 +903,14 @@
       "by_timeframe": {
         "5m": {
           "trend": "MIXED",
-          "ema20_slope_pct": 0.0866,
-          "close_vs_ema200_pct": -0.1218,
+          "ema20_slope_pct": 0.0683,
+          "close_vs_ema200_pct": -0.1376,
           "samples": 11999
         },
         "15m": {
           "trend": "MIXED",
-          "ema20_slope_pct": 0.1415,
-          "close_vs_ema200_pct": -0.7319,
+          "ema20_slope_pct": 0.1308,
+          "close_vs_ema200_pct": -0.9053,
           "samples": 7199
         },
         "1h": {
@@ -718,13 +940,13 @@
         "signal": "WAIT",
         "raw_model_class": "SHORT",
         "scores": {
-          "SHORT": 36.54,
-          "WAIT": 34.63,
-          "LONG": 28.82
+          "SHORT": 37.71,
+          "WAIT": 33.68,
+          "LONG": 28.61
         },
-        "confidence_margin": 1.91,
-        "holdout_accuracy": 38.57,
-        "macro_f1": 22.47,
+        "confidence_margin": 4.03,
+        "holdout_accuracy": 38.93,
+        "macro_f1": 24.41,
         "training_samples": 1114,
         "validation_samples": 280,
         "status": "WEAK EDGE \u2014 WAIT"
@@ -733,13 +955,13 @@
         "signal": "WAIT",
         "raw_model_class": "SHORT",
         "scores": {
-          "SHORT": 36.52,
-          "WAIT": 30.24,
-          "LONG": 33.24
+          "SHORT": 40.36,
+          "WAIT": 27.58,
+          "LONG": 32.05
         },
-        "confidence_margin": 3.28,
-        "holdout_accuracy": 45.88,
-        "macro_f1": 32.15,
+        "confidence_margin": 8.31,
+        "holdout_accuracy": 45.16,
+        "macro_f1": 30.47,
         "training_samples": 1109,
         "validation_samples": 279,
         "status": "WEAK EDGE \u2014 WAIT"
@@ -748,13 +970,13 @@
         "signal": "WAIT",
         "raw_model_class": "WAIT",
         "scores": {
-          "SHORT": 32.13,
-          "WAIT": 38.73,
-          "LONG": 29.14
+          "SHORT": 33.95,
+          "WAIT": 37.02,
+          "LONG": 29.03
         },
-        "confidence_margin": 6.6,
-        "holdout_accuracy": 28.06,
-        "macro_f1": 27.84,
+        "confidence_margin": 3.06,
+        "holdout_accuracy": 25.9,
+        "macro_f1": 24.51,
         "training_samples": 1098,
         "validation_samples": 278,
         "status": "WEAK EDGE \u2014 WAIT"
@@ -763,13 +985,13 @@
         "signal": "WAIT",
         "raw_model_class": "LONG",
         "scores": {
-          "SHORT": 30.34,
-          "WAIT": 21.84,
-          "LONG": 47.81
+          "SHORT": 32.91,
+          "WAIT": 21.22,
+          "LONG": 45.87
         },
-        "confidence_margin": 17.47,
-        "holdout_accuracy": 36.16,
-        "macro_f1": 26.23,
+        "confidence_margin": 12.95,
+        "holdout_accuracy": 35.79,
+        "macro_f1": 25.93,
         "training_samples": 1033,
         "validation_samples": 271,
         "status": "WEAK EDGE \u2014 WAIT"
@@ -785,16 +1007,16 @@
     },
     "temporal_sequence_model": {
       "signal": "WAIT",
-      "raw_model_class": "WAIT",
+      "raw_model_class": "SHORT",
       "scores": {
-        "SHORT": 0.0,
-        "WAIT": 91.8,
-        "LONG": 8.2
+        "SHORT": 99.96,
+        "WAIT": 0.04,
+        "LONG": 0.0
       },
-      "confidence_margin": 83.6,
-      "holdout_accuracy": 47.18,
-      "macro_f1": 35.84,
-      "majority_baseline_pct": 58.63,
+      "confidence_margin": 99.92,
+      "holdout_accuracy": 47.22,
+      "macro_f1": 33.38,
+      "majority_baseline_pct": 58.59,
       "training_samples": 9413,
       "validation_samples": 2357,
       "sequence_length": 12,
@@ -806,68 +1028,68 @@
       "signal": "WAIT",
       "raw_model_class": "SHORT",
       "scores": {
-        "SHORT": 48.29,
-        "WAIT": 34.39,
-        "LONG": 17.31
+        "SHORT": 44.17,
+        "WAIT": 34.91,
+        "LONG": 20.92
       },
-      "confidence_margin": 13.9,
-      "holdout_accuracy": 21.87,
-      "macro_f1": 17.2,
-      "majority_baseline_pct": 58.6,
+      "confidence_margin": 9.25,
+      "holdout_accuracy": 21.15,
+      "macro_f1": 19.42,
+      "majority_baseline_pct": 58.56,
       "per_class_metrics": {
         "SHORT": {
-          "precision": 21.72,
-          "recall": 87.7,
-          "f1": 34.82,
-          "support": 504
+          "precision": 21.5,
+          "recall": 67.13,
+          "f1": 32.56,
+          "support": 505
         },
         "WAIT": {
-          "precision": 82.61,
-          "recall": 1.38,
-          "f1": 2.71,
-          "support": 1380
+          "precision": 57.69,
+          "recall": 1.09,
+          "f1": 2.14,
+          "support": 1379
         },
         "LONG": {
-          "precision": 18.18,
-          "recall": 11.46,
-          "f1": 14.06,
+          "precision": 19.15,
+          "recall": 30.57,
+          "f1": 23.55,
           "support": 471
         }
       },
       "confusion_matrix": [
         [
-          442,
+          339,
+          7,
+          159
+        ],
+        [
+          915,
+          15,
+          449
+        ],
+        [
+          323,
           4,
-          58
-        ],
-        [
-          1176,
-          19,
-          185
-        ],
-        [
-          417,
-          0,
-          54
+          144
         ]
       ],
       "predicted_class_distribution_pct": {
-        "SHORT": 86.41,
-        "WAIT": 0.98,
-        "LONG": 12.61
+        "SHORT": 66.96,
+        "WAIT": 1.1,
+        "LONG": 31.93
       },
       "actual_holdout_class_distribution_pct": {
-        "SHORT": 21.4,
-        "WAIT": 58.6,
+        "SHORT": 21.44,
+        "WAIT": 58.56,
         "LONG": 20.0
       },
       "directional_coverage_pct": {
-        "SHORT": 86.41,
-        "LONG": 12.61
+        "SHORT": 66.96,
+        "LONG": 31.93
       },
       "directional_recall_pct": {
-        "LONG": 11.46,
-        "SHORT": 87.7
+        "LONG": 30.57,
+        "SHORT": 67.13
       },
       "both_directions_tested": true,
       "class_balancing": "sqrt inverse-frequency weighted sampling + capped class-weighted loss",
@@ -928,27 +1150,27 @@
             "fold": 1,
             "train_samples": 8804,
             "test_samples": 1471,
-            "accuracy": 25.02,
-            "macro_f1": 20.91,
+            "accuracy": 26.51,
+            "macro_f1": 25.52,
             "majority_baseline_pct": 53.23,
             "per_class": {
               "SHORT": {
-                "precision": 23.63,
-                "recall": 81.59,
-                "f1": 36.64,
-                "support": 353
+                "precision": 22.98,
+                "recall": 61.02,
+                "f1": 33.38,
+                "support": 354
               },
               "WAIT": {
-                "precision": 79.31,
-                "recall": 2.94,
-                "f1": 5.67,
+                "precision": 66.67,
+                "recall": 8.17,
+                "f1": 14.56,
                 "support": 783
               },
               "LONG": {
-                "precision": 25.56,
-                "recall": 17.01,
-                "f1": 20.43,
-                "support": 335
+                "precision": 25.29,
+                "recall": 32.93,
+                "f1": 28.61,
+                "support": 334
               }
             }
           },
@@ -956,68 +1178,68 @@
             "fold": 2,
             "train_samples": 10275,
             "test_samples": 1471,
-            "accuracy": 20.05,
-            "macro_f1": 18.51,
+            "accuracy": 20.33,
+            "macro_f1": 19.31,
             "majority_baseline_pct": 61.73,
             "per_class": {
               "SHORT": {
-                "precision": 19.79,
-                "recall": 70.37,
-                "f1": 30.89,
+                "precision": 20.12,
+                "recall": 65.32,
+                "f1": 30.77,
                 "support": 297
               },
               "WAIT": {
-                "precision": 73.91,
-                "recall": 1.87,
-                "f1": 3.65,
+                "precision": 75.0,
+                "recall": 1.32,
+                "f1": 2.6,
                 "support": 908
               },
               "LONG": {
-                "precision": 17.6,
-                "recall": 25.94,
-                "f1": 20.97,
+                "precision": 18.94,
+                "recall": 34.96,
+                "f1": 24.57,
                 "support": 266
               }
             }
           }
         ],
-        "aggregate_accuracy": 22.54,
-        "aggregate_macro_f1": 19.77,
+        "aggregate_accuracy": 23.42,
+        "aggregate_macro_f1": 22.38,
         "aggregate_confusion_matrix": [
           [
-            497,
-            7,
-            146
+            410,
+            17,
+            224
           ],
           [
-            1308,
-            40,
-            343
+            1116,
+            76,
+            499
           ],
           [
-            470,
-            5,
-            126
+            378,
+            19,
+            203
           ]
         ],
         "aggregate_per_class": {
           "SHORT": {
-            "precision": 21.85,
-            "recall": 76.46,
-            "f1": 33.98,
-            "support": 650
+            "precision": 21.53,
+            "recall": 62.98,
+            "f1": 32.09,
+            "support": 651
           },
           "WAIT": {
-            "precision": 76.92,
-            "recall": 2.37,
-            "f1": 4.59,
+            "precision": 67.86,
+            "recall": 4.49,
+            "f1": 8.43,
             "support": 1691
           },
           "LONG": {
-            "precision": 20.49,
-            "recall": 20.97,
-            "f1": 20.72,
-            "support": 601
+            "precision": 21.92,
+            "recall": 33.83,
+            "f1": 26.61,
+            "support": 600
           }
         },
         "test_samples": 2942,
@@ -1031,14 +1253,14 @@
           "signal": "WAIT",
           "raw_model_class": "LONG",
           "scores": {
-            "SHORT": 12.63,
-            "WAIT": 0.62,
-            "LONG": 86.75
+            "SHORT": 0.38,
+            "WAIT": 0.2,
+            "LONG": 99.42
           },
-          "confidence_margin": 74.12,
-          "holdout_accuracy": 38.49,
-          "macro_f1": 26.79,
-          "majority_baseline_pct": 40.29,
+          "confidence_margin": 99.04,
+          "holdout_accuracy": 39.93,
+          "macro_f1": 26.03,
+          "majority_baseline_pct": 40.65,
           "training_samples": 1093,
           "validation_samples": 278,
           "sequence_length": 12,
@@ -1048,16 +1270,16 @@
         },
         "30m": {
           "signal": "WAIT",
-          "raw_model_class": "LONG",
+          "raw_model_class": "SHORT",
           "scores": {
-            "SHORT": 4.89,
-            "WAIT": 0.97,
-            "LONG": 94.14
+            "SHORT": 50.66,
+            "WAIT": 1.73,
+            "LONG": 47.61
           },
-          "confidence_margin": 89.25,
-          "holdout_accuracy": 40.79,
-          "macro_f1": 30.06,
-          "majority_baseline_pct": 44.04,
+          "confidence_margin": 3.04,
+          "holdout_accuracy": 41.52,
+          "macro_f1": 31.99,
+          "majority_baseline_pct": 44.4,
           "training_samples": 1088,
           "validation_samples": 277,
           "sequence_length": 12,
@@ -1069,13 +1291,13 @@
           "signal": "WAIT",
           "raw_model_class": "LONG",
           "scores": {
-            "SHORT": 1.09,
-            "WAIT": 11.29,
-            "LONG": 87.62
+            "SHORT": 45.74,
+            "WAIT": 4.66,
+            "LONG": 49.6
           },
-          "confidence_margin": 76.33,
-          "holdout_accuracy": 31.16,
-          "macro_f1": 28.12,
+          "confidence_margin": 3.86,
+          "holdout_accuracy": 29.71,
+          "macro_f1": 27.6,
           "majority_baseline_pct": 41.67,
           "training_samples": 1077,
           "validation_samples": 276,
@@ -1088,13 +1310,13 @@
           "signal": "WAIT",
           "raw_model_class": "LONG",
           "scores": {
-            "SHORT": 0.31,
-            "WAIT": 2.43,
-            "LONG": 97.26
+            "SHORT": 0.71,
+            "WAIT": 0.81,
+            "LONG": 98.48
           },
-          "confidence_margin": 94.84,
-          "holdout_accuracy": 35.32,
-          "macro_f1": 32.48,
+          "confidence_margin": 97.68,
+          "holdout_accuracy": 36.8,
+          "macro_f1": 31.83,
           "majority_baseline_pct": 50.93,
           "training_samples": 1012,
           "validation_samples": 269,
@@ -1119,97 +1341,97 @@
       "forecasts": {
         "15m": {
           "signal": "WAIT",
-          "raw_model_class": "LONG",
+          "raw_model_class": "SHORT",
           "scores": {
-            "SHORT": 39.02,
-            "WAIT": 19.9,
-            "LONG": 41.08
+            "SHORT": 42.01,
+            "WAIT": 20.78,
+            "LONG": 37.21
           },
-          "confidence_margin": 2.06,
-          "holdout_accuracy": 39.0,
-          "macro_f1": 28.43,
+          "confidence_margin": 4.8,
+          "holdout_accuracy": 38.58,
+          "macro_f1": 27.77,
           "training_samples": 1194,
           "validation_samples": 300,
           "models": {
             "random_forest": {
-              "holdout_accuracy": 36.67,
-              "macro_f1": 31.71
+              "holdout_accuracy": 34.33,
+              "macro_f1": 26.14
             },
             "gradient_boosting": {
-              "holdout_accuracy": 41.67,
-              "macro_f1": 32.76
+              "holdout_accuracy": 43.33,
+              "macro_f1": 33.93
             },
             "neural_mlp": {
-              "holdout_accuracy": 37.0,
-              "macro_f1": 19.0
+              "holdout_accuracy": 36.33,
+              "macro_f1": 21.07
             },
             "xgboost": {
-              "holdout_accuracy": 40.67,
-              "macro_f1": 30.23
+              "holdout_accuracy": 40.33,
+              "macro_f1": 29.96
             }
           },
           "model_count": 4,
           "status": "WEAK EDGE \u2014 WAIT"
         },
         "30m": {
-          "signal": "WAIT",
+          "signal": "LONG",
           "raw_model_class": "LONG",
           "scores": {
-            "SHORT": 27.85,
-            "WAIT": 14.23,
-            "LONG": 57.92
+            "SHORT": 30.67,
+            "WAIT": 12.42,
+            "LONG": 56.9
           },
-          "confidence_margin": 30.07,
-          "holdout_accuracy": 37.62,
-          "macro_f1": 25.36,
+          "confidence_margin": 26.23,
+          "holdout_accuracy": 38.29,
+          "macro_f1": 25.68,
           "training_samples": 1189,
           "validation_samples": 299,
           "models": {
             "random_forest": {
-              "holdout_accuracy": 37.46,
-              "macro_f1": 26.98
+              "holdout_accuracy": 37.79,
+              "macro_f1": 27.78
             },
             "gradient_boosting": {
-              "holdout_accuracy": 39.46,
-              "macro_f1": 28.87
+              "holdout_accuracy": 41.47,
+              "macro_f1": 30.47
             },
             "neural_mlp": {
-              "holdout_accuracy": 34.78,
-              "macro_f1": 18.01
+              "holdout_accuracy": 36.12,
+              "macro_f1": 17.82
             },
             "xgboost": {
-              "holdout_accuracy": 38.8,
-              "macro_f1": 27.58
+              "holdout_accuracy": 37.79,
+              "macro_f1": 26.65
             }
           },
           "model_count": 4,
-          "status": "WEAK EDGE \u2014 WAIT"
+          "status": "VALIDATED TREE ENSEMBLE"
         },
         "60m": {
           "signal": "LONG",
           "raw_model_class": "LONG",
           "scores": {
-            "SHORT": 15.26,
-            "WAIT": 8.66,
-            "LONG": 76.08
+            "SHORT": 17.94,
+            "WAIT": 9.3,
+            "LONG": 72.76
           },
-          "confidence_margin": 60.82,
-          "holdout_accuracy": 39.93,
-          "macro_f1": 26.2,
+          "confidence_margin": 54.82,
+          "holdout_accuracy": 40.6,
+          "macro_f1": 26.09,
           "training_samples": 1178,
           "validation_samples": 298,
           "models": {
             "random_forest": {
-              "holdout_accuracy": 38.93,
-              "macro_f1": 27.88
+              "holdout_accuracy": 41.61,
+              "macro_f1": 26.63
             },
             "gradient_boosting": {
               "holdout_accuracy": 38.59,
-              "macro_f1": 27.93
+              "macro_f1": 28.74
             },
             "neural_mlp": {
               "holdout_accuracy": 39.26,
-              "macro_f1": 19.84
+              "macro_f1": 19.86
             },
             "xgboost": {
               "holdout_accuracy": 42.95,
@@ -1223,31 +1445,31 @@
           "signal": "LONG",
           "raw_model_class": "LONG",
           "scores": {
-            "SHORT": 17.07,
-            "WAIT": 7.41,
-            "LONG": 75.52
+            "SHORT": 19.92,
+            "WAIT": 6.82,
+            "LONG": 73.26
           },
-          "confidence_margin": 58.45,
-          "holdout_accuracy": 39.18,
-          "macro_f1": 35.14,
+          "confidence_margin": 53.34,
+          "holdout_accuracy": 39.09,
+          "macro_f1": 36.88,
           "training_samples": 1113,
           "validation_samples": 291,
           "models": {
             "random_forest": {
-              "holdout_accuracy": 34.02,
-              "macro_f1": 21.64
+              "holdout_accuracy": 30.58,
+              "macro_f1": 28.86
             },
             "gradient_boosting": {
-              "holdout_accuracy": 42.27,
-              "macro_f1": 42.25
+              "holdout_accuracy": 46.39,
+              "macro_f1": 45.61
             },
             "neural_mlp": {
-              "holdout_accuracy": 37.46,
-              "macro_f1": 32.65
+              "holdout_accuracy": 36.77,
+              "macro_f1": 29.58
             },
             "xgboost": {
-              "holdout_accuracy": 42.96,
-              "macro_f1": 44.03
+              "holdout_accuracy": 42.61,
+              "macro_f1": 43.46
             }
           },
           "model_count": 4,
@@ -1267,24 +1489,77 @@
       "test_samples": 1966,
       "wait_threshold": 1.0,
       "train_majority_class": "WAIT",
-      "majority_baseline_accuracy": 64.6,
+      "majority_baseline_accuracy": 64.55,
+      "label_diagnostics": {
+        "training": {
+          "samples": 5895,
+          "counts": {
+            "SHORT": 639,
+            "WAIT": 4614,
+            "LONG": 642
+          },
+          "percentages": {
+            "SHORT": 10.84,
+            "WAIT": 78.27,
+            "LONG": 10.891
+          },
+          "balanced_class_weights": {
+            "SHORT": 2.5,
+            "WAIT": 0.42588,
+            "LONG": 2.5
+          }
+        },
+        "test": {
+          "samples": 1966,
+          "counts": {
+            "SHORT": 410,
+            "WAIT": 1269,
+            "LONG": 287
+          },
+          "percentages": {
+            "SHORT": 20.855,
+            "WAIT": 64.547,
+            "LONG": 14.598
+          },
+          "balanced_class_weights": {
+            "SHORT": 1.59837,
+            "WAIT": 0.51642,
+            "LONG": 2.28339
+          }
+        },
+        "raw_argmax_counts": {
+          "SHORT": 34,
+          "WAIT": 1209,
+          "LONG": 723
+        },
+        "mean_predicted_probability_pct": {
+          "SHORT": 18.298,
+          "WAIT": 45.955,
+          "LONG": 35.746
+        },
+        "p90_predicted_probability_pct": {
+          "SHORT": 27.438,
+          "WAIT": 67.624,
+          "LONG": 55.591
+        }
+      },
       "metrics": {
-        "accuracy": 64.6,
-        "macro_precision": 21.53,
+        "accuracy": 64.55,
+        "macro_precision": 21.52,
         "macro_recall": 33.33,
-        "macro_f1": 26.16,
+        "macro_f1": 26.15,
         "per_class": {
           "SHORT": {
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0,
-            "support": 409
+            "support": 410
           },
           "WAIT": {
-            "precision": 64.6,
+            "precision": 64.55,
             "recall": 100.0,
-            "f1": 78.49,
-            "support": 1270
+            "f1": 78.45,
+            "support": 1269
           },
           "LONG": {
             "precision": 0.0,
@@ -1296,12 +1571,12 @@
         "confusion_matrix": [
           [
             0,
-            409,
+            410,
             0
           ],
           [
             0,
-            1270,
+            1269,
             0
           ],
           [
@@ -1356,21 +1631,21 @@
           ]
         },
         "BEAR_TREND": {
-          "accuracy": 56.55,
-          "macro_precision": 18.85,
+          "accuracy": 56.49,
+          "macro_precision": 18.83,
           "macro_recall": 33.33,
-          "macro_f1": 24.08,
+          "macro_f1": 24.07,
           "per_class": {
             "SHORT": {
               "precision": 0.0,
               "recall": 0.0,
               "f1": 0.0,
-              "support": 272
+              "support": 273
             },
             "WAIT": {
-              "precision": 56.55,
+              "precision": 56.49,
               "recall": 100.0,
-              "f1": 72.24,
+              "f1": 72.2,
               "support": 609
             },
             "LONG": {
@@ -1383,7 +1658,7 @@
           "confusion_matrix": [
             [
               0,
-              272,
+              273,
               0
             ],
             [
@@ -1399,10 +1674,10 @@
           ]
         },
         "RANGE_CHOP": {
-          "accuracy": 80.73,
-          "macro_precision": 26.91,
+          "accuracy": 80.68,
+          "macro_precision": 26.89,
           "macro_recall": 33.33,
-          "macro_f1": 29.78,
+          "macro_f1": 29.77,
           "per_class": {
             "SHORT": {
               "precision": 0.0,
@@ -1411,10 +1686,10 @@
               "support": 45
             },
             "WAIT": {
-              "precision": 80.73,
+              "precision": 80.68,
               "recall": 100.0,
-              "f1": 89.34,
-              "support": 356
+              "f1": 89.31,
+              "support": 355
             },
             "LONG": {
               "precision": 0.0,
@@ -1431,7 +1706,7 @@
             ],
             [
               0,
-              356,
+              355,
               0
             ],
             [
@@ -1492,24 +1767,77 @@
       "test_samples": 1966,
       "wait_threshold": 1.0,
       "train_majority_class": "WAIT",
-      "majority_baseline_accuracy": 53.92,
+      "majority_baseline_accuracy": 53.97,
+      "label_diagnostics": {
+        "training": {
+          "samples": 7861,
+          "counts": {
+            "SHORT": 1046,
+            "WAIT": 5886,
+            "LONG": 929
+          },
+          "percentages": {
+            "SHORT": 13.306,
+            "WAIT": 74.876,
+            "LONG": 11.818
+          },
+          "balanced_class_weights": {
+            "SHORT": 2.5,
+            "WAIT": 0.44518,
+            "LONG": 2.5
+          }
+        },
+        "test": {
+          "samples": 1966,
+          "counts": {
+            "SHORT": 461,
+            "WAIT": 1061,
+            "LONG": 444
+          },
+          "percentages": {
+            "SHORT": 23.449,
+            "WAIT": 53.967,
+            "LONG": 22.584
+          },
+          "balanced_class_weights": {
+            "SHORT": 1.42155,
+            "WAIT": 0.61766,
+            "LONG": 1.47598
+          }
+        },
+        "raw_argmax_counts": {
+          "SHORT": 1953,
+          "WAIT": 13,
+          "LONG": 0
+        },
+        "mean_predicted_probability_pct": {
+          "SHORT": 56.67,
+          "WAIT": 29.65,
+          "LONG": 13.681
+        },
+        "p90_predicted_probability_pct": {
+          "SHORT": 66.01,
+          "WAIT": 38.184,
+          "LONG": 19.427
+        }
+      },
       "metrics": {
-        "accuracy": 53.92,
-        "macro_precision": 17.97,
+        "accuracy": 53.97,
+        "macro_precision": 17.99,
         "macro_recall": 33.33,
-        "macro_f1": 23.35,
+        "macro_f1": 23.37,
         "per_class": {
           "SHORT": {
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0,
-            "support": 462
+            "support": 461
           },
           "WAIT": {
-            "precision": 53.92,
+            "precision": 53.97,
             "recall": 100.0,
-            "f1": 70.06,
-            "support": 1060
+            "f1": 70.1,
+            "support": 1061
           },
           "LONG": {
             "precision": 0.0,
@@ -1521,12 +1849,12 @@
         "confusion_matrix": [
           [
             0,
-            462,
+            461,
             0
           ],
           [
             0,
-            1060,
+            1061,
             0
           ],
           [
@@ -1538,10 +1866,10 @@
       },
       "regime_metrics": {
         "BULL_TREND": {
-          "accuracy": 63.55,
-          "macro_precision": 21.18,
+          "accuracy": 63.64,
+          "macro_precision": 21.21,
           "macro_recall": 33.33,
-          "macro_f1": 25.9,
+          "macro_f1": 25.93,
           "per_class": {
             "SHORT": {
               "precision": 0.0,
@@ -1550,10 +1878,10 @@
               "support": 79
             },
             "WAIT": {
-              "precision": 63.55,
+              "precision": 63.64,
               "recall": 100.0,
-              "f1": 77.71,
-              "support": 258
+              "f1": 77.78,
+              "support": 259
             },
             "LONG": {
               "precision": 0.0,
@@ -1570,7 +1898,7 @@
             ],
             [
               0,
-              258,
+              259,
               0
             ],
             [
@@ -1581,21 +1909,21 @@
           ]
         },
         "BEAR_TREND": {
-          "accuracy": 47.21,
-          "macro_precision": 15.74,
+          "accuracy": 47.27,
+          "macro_precision": 15.76,
           "macro_recall": 33.33,
-          "macro_f1": 21.38,
+          "macro_f1": 21.4,
           "per_class": {
             "SHORT": {
               "precision": 0.0,
               "recall": 0.0,
               "f1": 0.0,
-              "support": 195
+              "support": 194
             },
             "WAIT": {
-              "precision": 47.21,
+              "precision": 47.27,
               "recall": 100.0,
-              "f1": 64.14,
+              "f1": 64.2,
               "support": 381
             },
             "LONG": {
@@ -1608,7 +1936,7 @@
           "confusion_matrix": [
             [
               0,
-              195,
+              194,
               0
             ],
             [
@@ -1717,24 +2045,77 @@
       "test_samples": 1966,
       "wait_threshold": 1.0,
       "train_majority_class": "WAIT",
-      "majority_baseline_accuracy": 60.83,
+      "majority_baseline_accuracy": 60.78,
+      "label_diagnostics": {
+        "training": {
+          "samples": 9827,
+          "counts": {
+            "SHORT": 1509,
+            "WAIT": 6945,
+            "LONG": 1373
+          },
+          "percentages": {
+            "SHORT": 15.356,
+            "WAIT": 70.673,
+            "LONG": 13.972
+          },
+          "balanced_class_weights": {
+            "SHORT": 2.17075,
+            "WAIT": 0.47166,
+            "LONG": 2.38577
+          }
+        },
+        "test": {
+          "samples": 1966,
+          "counts": {
+            "SHORT": 400,
+            "WAIT": 1195,
+            "LONG": 371
+          },
+          "percentages": {
+            "SHORT": 20.346,
+            "WAIT": 60.783,
+            "LONG": 18.871
+          },
+          "balanced_class_weights": {
+            "SHORT": 1.63833,
+            "WAIT": 0.5484,
+            "LONG": 1.7664
+          }
+        },
+        "raw_argmax_counts": {
+          "SHORT": 403,
+          "WAIT": 1372,
+          "LONG": 191
+        },
+        "mean_predicted_probability_pct": {
+          "SHORT": 32.696,
+          "WAIT": 40.13,
+          "LONG": 27.174
+        },
+        "p90_predicted_probability_pct": {
+          "SHORT": 40.582,
+          "WAIT": 51.044,
+          "LONG": 35.757
+        }
+      },
       "metrics": {
-        "accuracy": 60.83,
-        "macro_precision": 20.28,
+        "accuracy": 60.78,
+        "macro_precision": 20.26,
         "macro_recall": 33.33,
-        "macro_f1": 25.22,
+        "macro_f1": 25.2,
         "per_class": {
           "SHORT": {
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0,
-            "support": 399
+            "support": 400
           },
           "WAIT": {
-            "precision": 60.83,
+            "precision": 60.78,
             "recall": 100.0,
-            "f1": 75.65,
-            "support": 1196
+            "f1": 75.61,
+            "support": 1195
           },
           "LONG": {
             "precision": 0.0,
@@ -1746,12 +2127,12 @@
         "confusion_matrix": [
           [
             0,
-            399,
+            400,
             0
           ],
           [
             0,
-            1196,
+            1195,
             0
           ],
           [
@@ -1763,10 +2144,10 @@
       },
       "regime_metrics": {
         "BULL_TREND": {
-          "accuracy": 60.42,
-          "macro_precision": 20.14,
+          "accuracy": 60.36,
+          "macro_precision": 20.12,
           "macro_recall": 33.33,
-          "macro_f1": 25.11,
+          "macro_f1": 25.09,
           "per_class": {
             "SHORT": {
               "precision": 0.0,
@@ -1775,10 +2156,10 @@
               "support": 129
             },
             "WAIT": {
-              "precision": 60.42,
+              "precision": 60.36,
               "recall": 100.0,
-              "f1": 75.33,
-              "support": 374
+              "f1": 75.28,
+              "support": 373
             },
             "LONG": {
               "precision": 0.0,
@@ -1795,7 +2176,7 @@
             ],
             [
               0,
-              374,
+              373,
               0
             ],
             [
@@ -1892,21 +2273,21 @@
           ]
         },
         "TRANSITION": {
-          "accuracy": 61.0,
-          "macro_precision": 20.33,
+          "accuracy": 60.89,
+          "macro_precision": 20.3,
           "macro_recall": 33.33,
-          "macro_f1": 25.26,
+          "macro_f1": 25.23,
           "per_class": {
             "SHORT": {
               "precision": 0.0,
               "recall": 0.0,
               "f1": 0.0,
-              "support": 107
+              "support": 108
             },
             "WAIT": {
-              "precision": 61.0,
+              "precision": 60.89,
               "recall": 100.0,
-              "f1": 75.78,
+              "f1": 75.69,
               "support": 316
             },
             "LONG": {
@@ -1919,7 +2300,7 @@
           "confusion_matrix": [
             [
               0,
-              107,
+              108,
               0
             ],
             [
@@ -1939,13 +2320,13 @@
   ],
   "training_samples": 11796,
   "label_distribution": {
-    "SHORT": 1909,
-    "WAIT": 8143,
+    "SHORT": 1910,
+    "WAIT": 8142,
     "LONG": 1744
   },
   "training_class_weights": {
-    "SHORT": 2.0597171293871135,
-    "WAIT": 0.4828687216013754,
+    "SHORT": 2.0586387434554974,
+    "WAIT": 0.4829280275116679,
     "LONG": 2.2545871559633026
   },
   "recency_weighting": {
@@ -1975,22 +2356,22 @@
     "horizon_candles": 3,
     "lookahead_free": true
   },
-  "last_price": 59485.3,
-  "last_candle_time": 1795887000000,
+  "last_price": 59487.4,
+  "last_candle_time": 1795886700000,
   "data_freshness": {
     "status": "FRESH",
-    "latest_5m_candle_age_minutes": 2.88,
-    "latest_5m_candle_time": "2026-11-28T17:30:00+00:00",
+    "latest_5m_candle_age_minutes": 9.26,
+    "latest_5m_candle_time": "2026-11-28T17:25:00+00:00",
     "source_by_timeframe": {
-      "5m": "OKX live perpetual Futures inference",
-      "15m": "OKX live perpetual Futures inference",
-      "1h": "OKX live perpetual Futures inference",
-      "4h": "OKX live perpetual Futures inference",
-      "1d": "OKX live perpetual Futures inference"
+      "5m": "OKX BTC-USDT-SWAP Futures",
+      "15m": "OKX BTC-USDT-SWAP Futures",
+      "1h": "OKX BTC-USDT-SWAP Futures",
+      "4h": "OKX BTC-USDT-SWAP Futures",
+      "1d": "OKX BTC-USDT-SWAP Futures"
     },
-    "max_allowed_age_minutes": 10
+    "max_allowed_age_minutes": 15
   },
-  "generated_at": "2026-11-28T17:37:52.720604+00:00",
+  "generated_at": "2026-11-28T17:43:24.026489+00:00",
   "history_depth_pages": {
     "5m": 20,
     "15m": 16,
@@ -2009,10 +2390,10 @@
     "history_retained": 1000,
     "models": {
       "classic_horizon_15m": {
-        "evaluated_predictions": 55,
-        "pending_predictions": 1,
-        "realized_accuracy_pct": 25.45,
-        "realized_macro_f1_pct": 19.76,
+        "evaluated_predictions": 54,
+        "pending_predictions": 2,
+        "realized_accuracy_pct": 25.93,
+        "realized_macro_f1_pct": 19.98,
         "approved_directional_trades": 0,
         "gross_win_rate_pct": null,
         "gross_average_trade_return_pct": null,
@@ -2027,10 +2408,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "classic_horizon_30m": {
-        "evaluated_predictions": 54,
-        "pending_predictions": 2,
-        "realized_accuracy_pct": 27.78,
-        "realized_macro_f1_pct": 24.07,
+        "evaluated_predictions": 53,
+        "pending_predictions": 3,
+        "realized_accuracy_pct": 28.3,
+        "realized_macro_f1_pct": 24.55,
         "approved_directional_trades": 3,
         "gross_win_rate_pct": 100.0,
         "gross_average_trade_return_pct": 0.11015,
@@ -2045,10 +2426,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "classic_horizon_4h": {
-        "evaluated_predictions": 49,
-        "pending_predictions": 7,
-        "realized_accuracy_pct": 42.86,
-        "realized_macro_f1_pct": 37.99,
+        "evaluated_predictions": 48,
+        "pending_predictions": 8,
+        "realized_accuracy_pct": 41.67,
+        "realized_macro_f1_pct": 37.34,
         "approved_directional_trades": 7,
         "gross_win_rate_pct": 28.57,
         "gross_average_trade_return_pct": -0.11092,
@@ -2063,10 +2444,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "classic_horizon_60m": {
-        "evaluated_predictions": 52,
-        "pending_predictions": 4,
-        "realized_accuracy_pct": 46.15,
-        "realized_macro_f1_pct": 43.46,
+        "evaluated_predictions": 51,
+        "pending_predictions": 5,
+        "realized_accuracy_pct": 47.06,
+        "realized_macro_f1_pct": 44.44,
         "approved_directional_trades": 4,
         "gross_win_rate_pct": 25.0,
         "gross_average_trade_return_pct": -0.18581,
@@ -2082,7 +2463,7 @@
       },
       "decision_stumps": {
         "evaluated_predictions": 52,
-        "pending_predictions": 1,
+        "pending_predictions": 2,
         "realized_accuracy_pct": 63.46,
         "realized_macro_f1_pct": 39.93,
         "approved_directional_trades": 0,
@@ -2100,7 +2481,7 @@
       },
       "full_history_logistic": {
         "evaluated_predictions": 52,
-        "pending_predictions": 1,
+        "pending_predictions": 2,
         "realized_accuracy_pct": 53.85,
         "realized_macro_f1_pct": 44.97,
         "approved_directional_trades": 0,
@@ -2117,10 +2498,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "lstm_sequence_15m": {
-        "evaluated_predictions": 55,
-        "pending_predictions": 1,
-        "realized_accuracy_pct": 30.91,
-        "realized_macro_f1_pct": 31.35,
+        "evaluated_predictions": 54,
+        "pending_predictions": 2,
+        "realized_accuracy_pct": 29.63,
+        "realized_macro_f1_pct": 30.47,
         "approved_directional_trades": 0,
         "gross_win_rate_pct": null,
         "gross_average_trade_return_pct": null,
@@ -2136,7 +2517,7 @@
       },
       "nearest_centroid": {
         "evaluated_predictions": 52,
-        "pending_predictions": 1,
+        "pending_predictions": 2,
         "realized_accuracy_pct": 21.15,
         "realized_macro_f1_pct": 22.2,
         "approved_directional_trades": 0,
@@ -2153,10 +2534,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "primary_ensemble": {
-        "evaluated_predictions": 55,
-        "pending_predictions": 1,
-        "realized_accuracy_pct": 56.36,
-        "realized_macro_f1_pct": 47.87,
+        "evaluated_predictions": 54,
+        "pending_predictions": 2,
+        "realized_accuracy_pct": 57.41,
+        "realized_macro_f1_pct": 49.03,
         "approved_directional_trades": 0,
         "gross_win_rate_pct": null,
         "gross_average_trade_return_pct": null,
@@ -2172,7 +2553,7 @@
       },
       "recent_regime_logistic": {
         "evaluated_predictions": 52,
-        "pending_predictions": 1,
+        "pending_predictions": 2,
         "realized_accuracy_pct": 76.92,
         "realized_macro_f1_pct": 67.46,
         "approved_directional_trades": 0,
@@ -2189,10 +2570,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "temporal_sequence_15m": {
-        "evaluated_predictions": 55,
-        "pending_predictions": 1,
-        "realized_accuracy_pct": 29.09,
-        "realized_macro_f1_pct": 31.48,
+        "evaluated_predictions": 54,
+        "pending_predictions": 2,
+        "realized_accuracy_pct": 27.78,
+        "realized_macro_f1_pct": 30.2,
         "approved_directional_trades": 6,
         "gross_win_rate_pct": 50.0,
         "gross_average_trade_return_pct": -0.33191,
@@ -2207,10 +2588,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "temporal_sequence_1h": {
-        "evaluated_predictions": 52,
-        "pending_predictions": 4,
-        "realized_accuracy_pct": 36.54,
-        "realized_macro_f1_pct": 36.02,
+        "evaluated_predictions": 51,
+        "pending_predictions": 5,
+        "realized_accuracy_pct": 37.25,
+        "realized_macro_f1_pct": 36.96,
         "approved_directional_trades": 10,
         "gross_win_rate_pct": 40.0,
         "gross_average_trade_return_pct": -0.14869,
@@ -2225,10 +2606,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "temporal_sequence_30m": {
-        "evaluated_predictions": 54,
-        "pending_predictions": 2,
-        "realized_accuracy_pct": 35.19,
-        "realized_macro_f1_pct": 36.99,
+        "evaluated_predictions": 53,
+        "pending_predictions": 3,
+        "realized_accuracy_pct": 35.85,
+        "realized_macro_f1_pct": 38.04,
         "approved_directional_trades": 3,
         "gross_win_rate_pct": 33.33,
         "gross_average_trade_return_pct": -0.00151,
@@ -2243,10 +2624,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "temporal_sequence_4h": {
-        "evaluated_predictions": 49,
-        "pending_predictions": 7,
-        "realized_accuracy_pct": 34.69,
-        "realized_macro_f1_pct": 33.03,
+        "evaluated_predictions": 48,
+        "pending_predictions": 8,
+        "realized_accuracy_pct": 33.33,
+        "realized_macro_f1_pct": 32.16,
         "approved_directional_trades": 17,
         "gross_win_rate_pct": 58.82,
         "gross_average_trade_return_pct": 0.72663,
@@ -2261,10 +2642,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "tree_ensemble_15m": {
-        "evaluated_predictions": 56,
-        "pending_predictions": 1,
-        "realized_accuracy_pct": 28.57,
-        "realized_macro_f1_pct": 29.28,
+        "evaluated_predictions": 54,
+        "pending_predictions": 2,
+        "realized_accuracy_pct": 25.93,
+        "realized_macro_f1_pct": 27.21,
         "approved_directional_trades": 41,
         "gross_win_rate_pct": 41.46,
         "gross_average_trade_return_pct": -0.02778,
@@ -2279,10 +2660,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "tree_ensemble_30m": {
-        "evaluated_predictions": 55,
-        "pending_predictions": 2,
-        "realized_accuracy_pct": 32.73,
-        "realized_macro_f1_pct": 31.38,
+        "evaluated_predictions": 53,
+        "pending_predictions": 3,
+        "realized_accuracy_pct": 32.08,
+        "realized_macro_f1_pct": 31.17,
         "approved_directional_trades": 40,
         "gross_win_rate_pct": 70.0,
         "gross_average_trade_return_pct": 0.20596,
@@ -2297,10 +2678,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "tree_ensemble_4h": {
-        "evaluated_predictions": 50,
-        "pending_predictions": 7,
-        "realized_accuracy_pct": 22.0,
-        "realized_macro_f1_pct": 23.95,
+        "evaluated_predictions": 48,
+        "pending_predictions": 8,
+        "realized_accuracy_pct": 20.83,
+        "realized_macro_f1_pct": 22.75,
         "approved_directional_trades": 23,
         "gross_win_rate_pct": 26.09,
         "gross_average_trade_return_pct": -0.45626,
@@ -2315,10 +2696,10 @@
         "status": "LIVE FEEDBACK SAMPLE"
       },
       "tree_ensemble_60m": {
-        "evaluated_predictions": 53,
-        "pending_predictions": 4,
-        "realized_accuracy_pct": 45.28,
-        "realized_macro_f1_pct": 41.9,
+        "evaluated_predictions": 51,
+        "pending_predictions": 5,
+        "realized_accuracy_pct": 47.06,
+        "realized_macro_f1_pct": 44.11,
         "approved_directional_trades": 27,
         "gross_win_rate_pct": 74.07,
         "gross_average_trade_return_pct": 0.09523,
@@ -2343,25 +2724,5 @@
     "net_win_rate_pct": null,
     "weights_retrained": false,
     "note": "Feedback changes risk permission only; it does not retrain neural-network weights."
-  },
-  "raw_live_candidate": "WAIT",
-  "training_data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
-  "training_data_source_by_timeframe": {
-    "5m": "OKX BTC-USDT-SWAP Futures",
-    "15m": "OKX BTC-USDT-SWAP Futures",
-    "1h": "OKX BTC-USDT-SWAP Futures",
-    "4h": "OKX BTC-USDT-SWAP Futures",
-    "1d": "OKX BTC-USDT-SWAP Futures"
-  },
-  "live_inference": {
-    "status": "UPDATED",
-    "trained_at": "2026-11-28T17:35:15.933339+00:00",
-    "live_market_generated_at": "2026-11-28T17:37:48.844230+00:00",
-    "live_exchange": "OKX",
-    "market_type": "OKX_BTC_USDT_SWAP",
-    "fresh_inference": true,
-    "historical_validation_passed": false,
-    "authorization_note": "Fresh inference is not a validation pass. Directional output remains WAIT until historical out-of-sample and profitability gates pass."
-  },
-  "execution": "MANUAL_ONLY_NO_ORDERS"
+  }
 }
