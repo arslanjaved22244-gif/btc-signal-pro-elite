@@ -1,7 +1,7 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-11-28T15:58:07.809109+00:00",
+  "generated_at": "2026-11-28T15:59:30.313461+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
@@ -32,12 +32,12 @@
     "put_call_open_interest_ratio": 0.8066,
     "call_open_interest": 191193.1,
     "put_open_interest": 154217.7,
-    "call_volume_24h": 5964.4,
-    "put_volume_24h": 5513.8,
-    "average_call_mark_iv_pct": 56.67,
-    "average_put_mark_iv_pct": 56.67,
+    "call_volume_24h": 5965.8,
+    "put_volume_24h": 5481.5,
+    "average_call_mark_iv_pct": 56.65,
+    "average_put_mark_iv_pct": 56.65,
     "approx_max_pain_strike": 68000.0,
-    "btc_index_price": 59422.46,
+    "btc_index_price": 59434.56,
     "instruments_sampled": 956,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -46,12 +46,12 @@
     "window": "14 days of hourly returns",
     "correlations_vs_btc": {
       "NASDAQ": {
-        "correlation": 0.752,
+        "correlation": 0.751,
         "samples": 59,
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": -0.406,
+        "correlation": -0.403,
         "samples": 203,
         "status": "AVAILABLE"
       },
@@ -136,7 +136,7 @@
       }
     },
     "pending_forecasts": 0,
-    "abstentions": 14,
+    "abstentions": 15,
     "wins": 1,
     "losses": 5,
     "directional_accuracy_pct": 33.33,
@@ -145,18 +145,18 @@
     "average_net_return_pct": -0.15159,
     "net_return_pct_compounded": -0.9064,
     "validation_gate_passed_now": false,
-    "latest_model_timestamp": "2026-11-28T10:13:20.041114+00:00",
-    "latest_model_fresh": false,
+    "latest_model_timestamp": "2026-11-28T15:58:05.459140+00:00",
+    "latest_model_fresh": true,
     "latest_venue_alignment": {
-      "compatible": false,
-      "type": "BLOCKED",
+      "compatible": true,
+      "type": "SAME_VENUE",
       "ai_venue": "OKX BTC-USDT-SWAP Futures",
       "market_venue": "OKX",
-      "basis_pct": 0.22261,
-      "candle_skew_minutes": 355.0,
+      "basis_pct": 0.06074,
+      "candle_skew_minutes": 5.0,
       "max_basis_pct": 0.25,
       "max_candle_skew_minutes": 15,
-      "reason": "Perpetual price basis or 5m candle-time skew exceeds the safety tolerance."
+      "reason": "Same-venue or cross-venue BTC perpetual prices and 5m candle times are aligned."
     },
     "note": "Research-only forecast tracking. Each fresh model generation is counted once; same-venue Futures or cross-venue Futures with <=0.25% price basis and <=15-minute candle skew may be scored. Spot, stale, mismatched or unaligned feeds are abstentions. Forecasts never authorize trades."
   },
@@ -168,7 +168,7 @@
       {
         "name": "5m_futures_candles",
         "passed": true,
-        "detail": "candle age 159s"
+        "detail": "candle age 242s"
       },
       {
         "name": "all_five_timeframes",
@@ -183,7 +183,7 @@
       {
         "name": "open_interest_data",
         "passed": true,
-        "detail": "historical OI latest row age 3.14m"
+        "detail": "historical OI latest row age 4.52m"
       },
       {
         "name": "executed_taker_flow",
@@ -221,7 +221,7 @@
         "detail": "not connected / no recent message"
       }
     ],
-    "market_snapshot_age_minutes": 0.52,
+    "market_snapshot_age_minutes": 0.5,
     "note": "A feed marked unavailable is not guessed or replaced. This audit reports source presence and freshness, not signal accuracy. GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
