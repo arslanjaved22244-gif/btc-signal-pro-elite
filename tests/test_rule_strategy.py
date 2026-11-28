@@ -149,6 +149,10 @@ class RuleStrategyTests(unittest.TestCase):
         self.assertEqual(RULE._aligned_index(5_400_000, rows), 0)
         # At 02:00 UTC the 01:00 candle has just closed.
         self.assertEqual(RULE._aligned_index(7_200_000, rows), 1)
+        # The final row has no next timestamp: it must not be treated as a
+        # 1 ms candle and leaked while its 02:00-03:00 interval is still open.
+        self.assertEqual(RULE._aligned_index(9_000_000, rows), 1)
+        self.assertEqual(RULE._aligned_index(10_800_000, rows), 2)
 
 
 if __name__ == "__main__":
