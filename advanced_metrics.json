@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-28T20:15:02.185355+00:00",
+  "generated_at": "2026-11-28T20:19:04.215904+00:00",
   "timeframe_indicators": {
     "5m": {
       "available": true,
-      "ema50": 59367.67,
-      "ema200": 59514.34,
-      "rsi14": 44.24,
+      "ema50": 59365.21,
+      "ema200": 59512.26,
+      "rsi14": 43.08,
       "macd": {
-        "macd": -26.4118,
-        "signal": -27.4851,
-        "histogram": 1.0733,
+        "macd": -26.2968,
+        "signal": -27.2475,
+        "histogram": 0.9507,
         "bullish": true,
         "cross_up": false,
         "cross_down": false
@@ -21,18 +21,18 @@
         "last_swing_low": 59257.6,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 64.21,
-      "atr_pct": 0.1083
+      "volatility_atr14": 61.74,
+      "atr_pct": 0.1041
     },
     "15m": {
       "available": true,
-      "ema50": 59442.98,
-      "ema200": 59941.05,
-      "rsi14": 45.7,
+      "ema50": 59437.58,
+      "ema200": 59964.23,
+      "rsi14": 44.77,
       "macd": {
-        "macd": -10.1003,
-        "signal": 3.2111,
-        "histogram": -13.3114,
+        "macd": -14.0615,
+        "signal": -0.2434,
+        "histogram": -13.8181,
         "bullish": false,
         "cross_up": false,
         "cross_down": false
@@ -44,8 +44,8 @@
         "last_swing_low": 59203.4,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 124.06,
-      "atr_pct": 0.2091
+      "volatility_atr14": 122.24,
+      "atr_pct": 0.2061
     },
     "1h": {
       "available": true,
@@ -120,19 +120,49 @@
   "backtest_5m": {
     "status": "COMPLETED",
     "method": "Chronological 60/20/20 split; reported trades only in final 20% holdout",
-    "total_candles": 2999,
-    "test_candles": 1200,
-    "test_start_time": 1795536600000,
-    "trades": 64,
-    "win_rate_pct": 18.75,
-    "net_return_pct": -13.34,
-    "profit_factor": 0.107,
-    "max_drawdown_pct": 13.34,
+    "total_candles": 17999,
+    "test_candles": 7200,
+    "test_start_time": 1793736900000,
+    "trades": 348,
+    "win_rate_pct": 16.38,
+    "net_return_pct": -40.54,
+    "profit_factor": 0.423,
+    "max_drawdown_pct": 40.75,
     "fee_per_side_pct": 0.05,
     "slippage_per_side_pct": 0.02,
     "round_trip_cost_pct": 0.13999999999999999,
     "warning": "Illustrative OHLCV simulation; funding, partial fills, liquidation and intrabar stop execution are not modeled."
   },
+  "independent_rule_strategy": {
+    "status": "INSUFFICIENT_CALIBRATION_TRADES",
+    "passed": false,
+    "signal": "WAIT",
+    "oos_trades": 0,
+    "calibration_candidates": {
+      "pullback": {
+        "calibration_trades": 0,
+        "average_net_return_pct": null,
+        "net_win_rate_pct": null
+      },
+      "momentum": {
+        "calibration_trades": 0,
+        "average_net_return_pct": null,
+        "net_win_rate_pct": null
+      },
+      "breakout": {
+        "calibration_trades": 0,
+        "average_net_return_pct": null,
+        "net_win_rate_pct": null
+      },
+      "all": {
+        "calibration_trades": 0,
+        "average_net_return_pct": null,
+        "net_win_rate_pct": null
+      }
+    },
+    "reason": "No setup family produced 20 non-overlapping training-calibration trades."
+  },
+  "backtest_5m_role": "LEGACY_DIAGNOSTIC_ONLY_NOT_USED_FOR_RULE_AUTHORIZATION",
   "risk_10x": {
     "status": "WAIT_OR_EQUITY_REQUIRED",
     "leverage_cap": 10,
