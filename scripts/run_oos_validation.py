@@ -3,6 +3,11 @@
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+import sys
+
+# Executed as a script, so add the repository root to the module search path.
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 import market_data
 import rule_strategy
@@ -32,7 +37,7 @@ def main():
             }
         result = rule_strategy.evaluate(inputs)
         report.update({
-            "exchange": market.get("exchange") or market.get("market_type") or market.get("source"),
+            "exchange": market.get("market_type") or market.get("source"),
             "data_generated_at": market.get("generated_at"),
             "data_quality": market.get("data_quality"),
             "candle_counts": counts,
