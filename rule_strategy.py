@@ -118,14 +118,31 @@ def _direction_at(rows5, rows15, rows1h, rows4h, index, setup_mode="breakout"):
 
     raise ValueError(f"Unknown strategy family: {setup_mode}")
 
-def _aligned_index(base_time, rows):
-    """Latest higher-timeframe candle whose close time is no later than base_time."""
+def _aligned_index(base_time, rows, default_duration_ms=None):
+    """Latest higher-timeframe candle proven closed by base_time.
+
+    The last row has no following timestamp from which to infer its duration.
+    Never treat a missing duration as 1 ms: use an explicit timeframe duration
+    or infer the median interval, and fail closed when neither is available.
+    """
+    if not rows:
+        return -1
+    intervals = [
+        int(rows[i + 1]["time"]) - int(rows[i]["time"])
+        for i in range(len(rows) - 1)
+        if int(rows[i + 1]["time"]) > int(rows[i]["time"])
+    ]
+    inferred = sorted(intervals)[len(intervals) // 2] if intervals else None
     selected = -1
     for i, row in enumerate(rows):
         duration = int(row.get("duration_ms", 0) or 0)
-        if i + 1 < len(rows):
+        if duration <= 0 and i + 1 < len(rows):
             duration = int(rows[i + 1]["time"]) - int(row["time"])
-        if int(row["time"]) + max(duration, 1) <= base_time:
+        if duration <= 0:
+            duration = int(default_duration_ms or inferred or 0)
+        if duration <= 0:
+            break
+        if int(row["time"]) + duration <= base_time:
             selected = i
         else:
             break
@@ -166,7 +183,9 @@ def _signals(rows5, rows15, rows1h, rows4h, start, end, setup_mode="breakout"):
     """Yield (index, side) using only higher-timeframe candles closed at entry."""
     for i in range(max(60, start), min(end, len(rows5))):
         stamp = int(rows5[i]["time"])
-        i15, i1h, i4h = (_aligned_index(stamp, rows) for rows in (rows15, rows1h, rows4h))
+        i15 = _aligned_index(stamp, rows15, 15 * 60 * 1000)
+        i1h = _aligned_index(stamp, rows1h, 60 * 60 * 1000)
+        i4h = _aligned_index(stamp, rows4h, 4 * 60 * 60 * 1000)
         if min(i15, i1h, i4h) < 204:
             continue
         side = _direction_at(rows5, rows15[:i15 + 1], rows1h[:i1h + 1], rows4h[:i4h + 1], i, setup_mode)
