@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-11-28T16:59:27.908909+00:00",
+  "generated_at": "2026-11-28T17:22:56.516835+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
-    "ema50_200_spread_pct": -1.1055,
-    "ema50_slope_6h_pct": -0.3589,
-    "atr_pct": 0.28,
+    "ema50_200_spread_pct": -1.1364,
+    "ema50_slope_6h_pct": -0.3232,
+    "atr_pct": 0.2605,
     "source_timeframe": "1h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -17,27 +17,30 @@
     "poc": 60500.59,
     "value_area_high": 61169.74,
     "value_area_low": 59007.88,
-    "vwap": 60041.43,
-    "last_price": 59453.2,
+    "vwap": 60057.38,
+    "last_price": 59596.9,
     "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 33854150.49,
+    "total_sampled_volume": 33646492.77,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
+    "status": "BEARISH_SWEEP_REJECTION",
+    "level": 59678.2,
+    "wick": 59687.5,
+    "note": "Latest completed 15m candle swept the prior 20-bar high and closed back below."
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
     "put_call_open_interest_ratio": 0.8062,
-    "call_open_interest": 191318.3,
-    "put_open_interest": 154246.5,
-    "call_volume_24h": 5457.2,
-    "put_volume_24h": 4994.6,
-    "average_call_mark_iv_pct": 56.41,
-    "average_put_mark_iv_pct": 56.41,
+    "call_open_interest": 191333.8,
+    "put_open_interest": 154250.1,
+    "call_volume_24h": 5372.4,
+    "put_volume_24h": 4654.5,
+    "average_call_mark_iv_pct": 56.1,
+    "average_put_mark_iv_pct": 56.1,
     "approx_max_pain_strike": 68000.0,
-    "btc_index_price": 59548.14,
+    "btc_index_price": 59526.86,
     "instruments_sampled": 956,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -67,30 +70,30 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 8.19,
-      "recent_momentum_pct": 0.1814,
-      "ema_spread_bps": 10.1,
-      "atr_pct": 0.1634,
+      "directional_score": 9.6,
+      "recent_momentum_pct": 0.0366,
+      "ema_spread_bps": 11.63,
+      "atr_pct": 0.1422,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "30m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 8.32,
-      "recent_momentum_pct": 0.2356,
-      "ema_spread_bps": 10.1,
-      "atr_pct": 0.1634,
+      "directional_score": 9.38,
+      "recent_momentum_pct": -0.0507,
+      "ema_spread_bps": 11.63,
+      "atr_pct": 0.1422,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "1h": {
       "status": "RESEARCH_ONLY",
-      "scenario": "SHORT_BIAS",
-      "directional_score": -3.6,
-      "recent_momentum_pct": 0.2959,
-      "ema_spread_bps": 5.64,
-      "atr_pct": 0.28,
+      "scenario": "RANGE_OR_WAIT",
+      "directional_score": 0.46,
+      "recent_momentum_pct": 0.2129,
+      "ema_spread_bps": 11.28,
+      "atr_pct": 0.2605,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     }
@@ -115,11 +118,11 @@
   },
   "shadow_evaluation": {
     "mode": "NON_ACTIONABLE_RAW_MODEL_FORECASTS",
-    "closed_forecasts": 25,
-    "evaluated_forecasts": 25,
-    "classification_accuracy_pct": 76.0,
-    "classification_correct": 19,
-    "majority_class_baseline_pct": 92.0,
+    "closed_forecasts": 27,
+    "evaluated_forecasts": 27,
+    "classification_accuracy_pct": 74.07,
+    "classification_correct": 20,
+    "majority_class_baseline_pct": 88.89,
     "beats_majority_baseline": false,
     "class_recall": {
       "SHORT": {
@@ -127,16 +130,16 @@
         "recall_pct": 0.0
       },
       "WAIT": {
-        "actual_samples": 23,
-        "recall_pct": 78.26
+        "actual_samples": 24,
+        "recall_pct": 79.17
       },
       "LONG": {
-        "actual_samples": 1,
-        "recall_pct": 100.0
+        "actual_samples": 2,
+        "recall_pct": 50.0
       }
     },
     "pending_forecasts": 0,
-    "abstentions": 22,
+    "abstentions": 23,
     "wins": 1,
     "losses": 5,
     "directional_accuracy_pct": 33.33,
@@ -145,7 +148,7 @@
     "average_net_return_pct": -0.15159,
     "net_return_pct_compounded": -0.9064,
     "validation_gate_passed_now": false,
-    "latest_model_timestamp": "2026-11-28T16:59:02.621327+00:00",
+    "latest_model_timestamp": "2026-11-28T17:22:30.850012+00:00",
     "latest_model_fresh": true,
     "latest_venue_alignment": {
       "compatible": true,
@@ -168,7 +171,7 @@
       {
         "name": "5m_futures_candles",
         "passed": true,
-        "detail": "candle age 239s"
+        "detail": "candle age 148s"
       },
       {
         "name": "all_five_timeframes",
@@ -183,7 +186,7 @@
       {
         "name": "open_interest_data",
         "passed": true,
-        "detail": "historical OI latest row age 4.48m"
+        "detail": "historical OI latest row age 2.96m"
       },
       {
         "name": "executed_taker_flow",
@@ -203,7 +206,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.43m"
+        "detail": "news snapshot age 0.44m"
       },
       {
         "name": "trump_public_post_archive",
