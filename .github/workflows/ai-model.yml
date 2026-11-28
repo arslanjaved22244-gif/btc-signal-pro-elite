@@ -11,6 +11,13 @@ on:
       - "signal_engine.py"
       - "paper_trader.py"
       - ".github/workflows/ai-model.yml"
+  pull_request:
+    paths:
+      - "ai_model.py/**"
+      - "live_inference.py"
+      - "signal_engine.py"
+      - "paper_trader.py"
+      - ".github/workflows/ai-model.yml"
   # Model training is compute-heavy; it must not hold the live publisher lock.
   schedule:
     - cron: "17 2 * * *"
