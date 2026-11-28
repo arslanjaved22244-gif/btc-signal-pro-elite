@@ -1,7 +1,7 @@
 {
   "system": "BTC Signal Pro Elite Hybrid Confluence Engine",
   "version": "4.3-hybrid-sweep-validated-futures",
-  "generated_at": "2026-11-28T14:34:57.590580+00:00",
+  "generated_at": "2026-11-28T15:26:49.102916+00:00",
   "symbol": "BTCUSDT",
   "market_type": "OKX_BTC_USDT_SWAP",
   "market_exchange": "OKX",
@@ -10,8 +10,8 @@
   "execution_price_note": "Use this exchange feed as the analysis reference only; verify the live Binance Futures execution price and spread before any manual entry.",
   "signal": "WAIT",
   "early_setup": {
-    "direction": "WAIT",
-    "status": "NO_CLEAR_EARLY_SETUP",
+    "direction": "SHORT",
+    "status": "EARLY_SETUP_ONLY_NOT_ENTRY",
     "momentum_scores": {
       "LONG": 1.0,
       "SHORT": 3.5
@@ -19,59 +19,59 @@
     "momentum_margin": 2.5,
     "note": "Early setup is a watchlist hint only, not an entry signal. Confirm the main signal and manual risk levels before any trade."
   },
-  "confidence_score": 56.52,
+  "confidence_score": 65.22,
   "scores": {
-    "LONG": 2.25,
-    "SHORT": 6.5
+    "LONG": 1.25,
+    "SHORT": 7.5
   },
   "timeframe_analysis": {
     "5m": {
       "available": true,
       "bias": "NEUTRAL",
       "momentum_bias": "BULLISH",
-      "price": 59274.9,
-      "ema50": 59236.03,
-      "ema200": 59636.34,
-      "rsi14": 57.95,
-      "atr14": 108.22,
+      "price": 59313.0,
+      "ema50": 59261.39,
+      "ema200": 59601.92,
+      "rsi14": 55.04,
+      "atr14": 95.66,
       "macd": {
-        "line": -11.18894,
-        "signal": -33.50022,
-        "histogram": 22.31127
+        "line": 39.05431,
+        "signal": 26.05483,
+        "histogram": 12.99948
       },
-      "age_seconds": 264
+      "age_seconds": 80
     },
     "15m": {
       "available": true,
       "bias": "BEARISH",
       "momentum_bias": "NEUTRAL",
-      "price": 59274.9,
-      "ema50": 59518.15,
-      "ema200": 60041.37,
-      "rsi14": 46.53,
-      "atr14": 152.74,
+      "price": 59334.9,
+      "ema50": 59493.44,
+      "ema200": 60022.4,
+      "rsi14": 50.56,
+      "atr14": 157.86,
       "macd": {
-        "line": -124.45486,
-        "signal": -141.02427,
-        "histogram": 16.56941
+        "line": -79.17109,
+        "signal": -117.25377,
+        "histogram": 38.08268
       },
-      "age_seconds": 264
+      "age_seconds": 680
     },
     "1h": {
       "available": true,
       "bias": "BEARISH",
       "momentum_bias": "BEARISH",
-      "price": 59075.9,
-      "ema50": 60097.87,
-      "ema200": 60772.67,
-      "rsi14": 29.93,
-      "atr14": 319.26,
+      "price": 59287.6,
+      "ema50": 60066.09,
+      "ema200": 60743.17,
+      "rsi14": 36.76,
+      "atr14": 336.96,
       "macd": {
-        "line": -343.00855,
-        "signal": -293.53335,
-        "histogram": -49.47519
+        "line": -334.63225,
+        "signal": -301.75313,
+        "histogram": -32.87912
       },
-      "age_seconds": 2064
+      "age_seconds": 1580
     },
     "4h": {
       "available": true,
@@ -87,7 +87,7 @@
         "signal": -74.01096,
         "histogram": -105.91877
       },
-      "age_seconds": 9264
+      "age_seconds": 12380
     },
     "1d": {
       "available": true,
@@ -103,7 +103,7 @@
         "signal": -4502.17037,
         "histogram": -20.72115
       },
-      "age_seconds": 81264
+      "age_seconds": 84381
     }
   },
   "liquidity_sweep": {
@@ -111,13 +111,13 @@
     "status": "NO_CONFIRMED_SWEEP"
   },
   "order_flow": {
-    "cvd_base": 314.19,
-    "order_book_imbalance": 0.479848,
+    "cvd_base": -1472.87,
+    "order_book_imbalance": 0.71746,
     "order_book_imbalance_method": "Top-20 visible levels; quote-notional (price \u00d7 quantity); (bid-ask)/(bid+ask)",
-    "funding_rate_pct": 0.005842,
+    "funding_rate_pct": 0.004713,
     "funding_crowding": "NEUTRAL",
-    "open_interest_change_30m_pct": 0.0662,
-    "taker_buy_sell_ratio": 1.3724840153208522
+    "open_interest_change_30m_pct": -0.0384,
+    "taker_buy_sell_ratio": 1.8605544872412763
   },
   "ml_context": {
     "model_version": "4.6-causal-market-context",
@@ -130,8 +130,8 @@
       "type": "BLOCKED",
       "model_venue": "OKX BTC-USDT-SWAP Futures",
       "market_venue": "OKX",
-      "basis_pct": 0.48823,
-      "candle_skew_minutes": 270.0,
+      "basis_pct": 0.42368,
+      "candle_skew_minutes": 325.0,
       "max_basis_pct": 0.25,
       "max_candle_skew_minutes": 15,
       "reason": "Perpetual price basis or 5m candle-time skew exceeds safety tolerance."
@@ -139,7 +139,7 @@
     "signal": "WAIT"
   },
   "risk_levels": {
-    "entry_reference": 59274.9,
+    "entry_reference": 59313.0,
     "stop_loss": null,
     "take_profit_1": null,
     "take_profit_2": null,
@@ -159,50 +159,38 @@
     "timeframe_freshness": {
       "5m": {
         "fresh": true,
-        "age_seconds": 264,
+        "age_seconds": 80,
         "max_age_seconds": 600
       },
       "15m": {
         "fresh": true,
-        "age_seconds": 264,
+        "age_seconds": 680,
         "max_age_seconds": 1800
       },
       "1h": {
         "fresh": true,
-        "age_seconds": 2064,
+        "age_seconds": 1580,
         "max_age_seconds": 7200
       },
       "4h": {
         "fresh": true,
-        "age_seconds": 9264,
+        "age_seconds": 12380,
         "max_age_seconds": 28800
       },
       "1d": {
         "fresh": true,
-        "age_seconds": 81264,
+        "age_seconds": 84381,
         "max_age_seconds": 172800
       }
     }
   },
   "news_guard": {
-    "generated_at": "2026-11-28T14:34:26.696531+00:00",
+    "generated_at": "2026-11-28T15:26:22.838628+00:00",
     "source": "Google News RSS public fallback + Trump's Truth independent archive (unofficial)",
     "available": true,
-    "block": true,
-    "block_until": "2026-11-28T14:53:18+00:00",
-    "matched_events": [
-      {
-        "title": "Trash Island has been completely destroyed by the Storm! It is totally WIPED OUT, including the already eroding seawalls, which have collapsed along the Potomac, and the road, which has largely followed this wall \u2014 Almost everything is submerged and obliterated by the tides. God must have been watch",
-        "domain": "www.trumpstruth.org",
-        "source": "Trump's Truth independent Truth Social archive (unofficial)",
-        "post_url": "https://www.trumpstruth.org/statuses/43769",
-        "published_at": "2026-11-28T14:23:18+00:00",
-        "age_minutes": 11.1,
-        "matched_terms": [
-          "trump"
-        ]
-      }
-    ],
+    "block": false,
+    "block_until": null,
+    "matched_events": [],
     "warnings": [],
     "sources": [
       "Google News RSS public fallback",
@@ -211,7 +199,7 @@
   },
   "volatility_guard": {
     "blocked": false,
-    "atr_5m_pct": 0.1826,
+    "atr_5m_pct": 0.1613,
     "atr_threshold_pct": 0.45,
     "range_spike": false
   },
@@ -238,7 +226,6 @@
     "Selected a separate exchange Futures perpetual because it supplied better verified derivatives coverage; confirm execution venue price and liquidity.",
     "Cross-venue AI authorization blocked: Perpetual price basis or 5m candle-time skew exceeds safety tolerance.",
     "Directional entries blocked: AI must use verified perpetual Futures data AND pass the global walk-forward validation gate. Spot, unknown-source or failed-validation ML cannot authorize a Futures trade.",
-    "High-risk news lock active; entries blocked until the event lock expires.",
     "Institutional quality gate blocked: directional entries remain disabled until AI baseline, macro-F1, 30+ shadow forecasts and positive 300+ candle cost-aware backtest all pass."
   ],
   "execution": "MANUAL_ONLY_NO_ORDERS"
