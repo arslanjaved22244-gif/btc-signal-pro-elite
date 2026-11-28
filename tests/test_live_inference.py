@@ -38,6 +38,47 @@ class LiveInferenceSafetyTests(unittest.TestCase):
         result = AI.cost_aware_threshold_score(probs, returns, 0, 0.20, 0.14, 20)
         self.assertIsNone(result)
 
+    def test_calibration_report_keeps_wait_when_all_net_returns_are_negative(self):
+        rows = [[0.0] for _ in range(300)]
+        labels = [1 for _ in rows]
+        returns = [0.01 for _ in rows]
+        original_train = AI.train_ensemble
+        original_predict = AI.predict_ensemble
+        try:
+            AI.train_ensemble = lambda train_rows, train_labels: {}
+            AI.predict_ensemble = lambda model, row: [0.90, 0.05, 0.05]
+            report = AI.wait_threshold_calibration_report(
+                rows, labels, returns, round_trip_cost_pct=0.14,
+                minimum_calibration_trades=1
+            )
+        finally:
+            AI.train_ensemble = original_train
+            AI.predict_ensemble = original_predict
+        self.assertEqual(report["selected_threshold"], 1.0)
+        self.assertEqual(report["status"], "WAIT_ONLY_NO_QUALIFYING_EDGE")
+        self.assertTrue(all(not item["eligible"] for item in report["candidates"]))
+
+    def test_calibration_report_exposes_candidates_and_cost_assumption(self):
+        rows = [[0.0] for _ in range(300)]
+        labels = [1 for _ in rows]
+        returns = [-0.01 for _ in rows]
+        original_train = AI.train_ensemble
+        original_predict = AI.predict_ensemble
+        try:
+            AI.train_ensemble = lambda train_rows, train_labels: {}
+            AI.predict_ensemble = lambda model, row: [0.90, 0.05, 0.05]
+            report = AI.wait_threshold_calibration_report(
+                rows, labels, returns, round_trip_cost_pct=0.14,
+                minimum_calibration_trades=1
+            )
+        finally:
+            AI.train_ensemble = original_train
+            AI.predict_ensemble = original_predict
+        self.assertEqual(report["selected_threshold"], 0.2)
+        self.assertEqual(report["status"], "COST_AWARE_THRESHOLD_SELECTED")
+        self.assertEqual(len(report["candidates"]), 11)
+        self.assertTrue(all("trades" in item and "eligible" in item for item in report["candidates"]))
+
 
 if __name__ == "__main__":
     unittest.main()
