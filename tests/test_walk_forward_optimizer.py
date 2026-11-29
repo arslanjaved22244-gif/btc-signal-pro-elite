@@ -30,7 +30,7 @@ def candles(count=900):
 class WalkForwardOptimizerTests(unittest.TestCase):
     def test_rejects_too_few_candles(self):
         with self.assertRaises(ValueError):
-            OPT.validate_candles(candles(299))
+            OPT.validate_candles(candles(499))
 
     def test_rejects_non_chronological_timestamps(self):
         rows = candles(300)
