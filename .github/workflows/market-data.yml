@@ -96,7 +96,8 @@ jobs:
           python liquidation_cluster_analyzer.py
       - name: Compare Binance, Bybit and OKX perpetual prices
         run: python exchange_compare.py
-      # First pass creates the paper-trading and backtest evidence used by the quality gate.
+      # First pass creates paper-trading and backtest evidence used by the quality gate.
+      # This run evaluates the adaptive profitability overlay and four-family walk-forward strategy on freshly collected closed BTC Futures candles.
       - name: Build preliminary hybrid signal
         run: python signal_engine.py
       - name: Run fee-aware paper trading (no orders)
