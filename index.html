@@ -1946,5 +1946,29 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-</body>
+<script>
+(async function loadMultiMarketScanner(){
+const status=document.getElementById("scannerStatus");
+try{
+const response=await fetch("./scanner_results.json?t="+Date.now(),{cache:"no-store"});
+if(!response.ok)throw new Error("Scanner snapshot not published yet");
+const data=await response.json();
+const spot=data.markets?.SPOT||{}, fut=data.markets?.USDT_M_FUTURES||{};
+const rows=[...(spot.results||[]),...(fut.results||[])];
+const candidates=rows.filter(x=>x.direction==="LONG"||x.direction==="SHORT");
+const long=candidates.filter(x=>x.direction==="LONG").length;
+const short=candidates.filter(x=>x.direction==="SHORT").length;
+document.getElementById("spotScanned").textContent=(spot.analyzed??0)+" / "+(spot.eligible_usdt_pairs??0);
+document.getElementById("futuresScanned").textContent=(fut.analyzed??0)+" / "+(fut.eligible_usdt_pairs??0);
+document.getElementById("scannerLong").textContent=long;
+document.getElementById("scannerShort").textContent=short;
+status.textContent="Updated "+new Date(data.generated_at).toLocaleString()+" • "+candidates.length+" research candidates • not live-approved";
+const fmt=v=>v==null?"--":Number(v).toLocaleString(undefined,{maximumFractionDigits:8});
+const top=candidates.sort((a,b)=>(b.quote_volume_24h||0)-(a.quote_volume_24h||0)).slice(0,30);
+document.getElementById("scannerRows").innerHTML=top.length?'<table><thead><tr><th>Market</th><th>Pair</th><th>Bias</th><th>Price</th><th>24h Vol</th><th>Stop</th><th>TP1</th></tr></thead><tbody>'+top.map(x=>'<tr><td>'+x.market.replace("_"," ")+'</td><td>'+x.symbol+'</td><td class="'+(x.direction==="LONG"?"green":"red")+'">'+x.direction+'</td><td>'+fmt(x.price)+'</td><td>
+</html>
++fmt(x.quote_volume_24h)+'</td><td>'+fmt(x.stop_loss)+'</td><td>'+fmt(x.take_profit_1)+'</td></tr>').join("")+'</tbody></table>':"No LONG/SHORT research candidates right now. WAIT is valid.";
+}catch(e){status.textContent="Scanner unavailable: "+e.message;document.getElementById("scannerRows").textContent="No current scanner snapshot. The scanner runs with the scheduled market-data workflow.";}
+})();
+</script>\n</body>
 </html>
