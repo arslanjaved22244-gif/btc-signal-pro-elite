@@ -10,6 +10,8 @@ on:
     paths:
       - "market_data.py"
       - "multi_market_scanner.py"
+      - "whale_flow_analyzer.py"
+      - "tests/test_whale_flow_analyzer.py"
       - "institutional_intelligence.py"
       - "paper_trader.py"
       - "exchange_compare.py"
@@ -48,6 +50,11 @@ jobs:
         run: python -m py_compile multi_market_scanner.py
       - name: Scan all liquid active Binance Spot and USD-M Futures USDT pairs (research only)
         run: python multi_market_scanner.py
+      - name: Compile and rank large-trade flow pressure (research only)
+        run: |
+          python -m py_compile whale_flow_analyzer.py
+          python -m unittest tests.test_whale_flow_analyzer -v
+          python whale_flow_analyzer.py
       - name: Run cost-aware walk-forward optimizer on closed 5m Futures candles
         run: |
           python - <<'PY'
@@ -105,7 +112,7 @@ jobs:
           # Keep this run's generated JSON, but base its commit on the newest main.
           # This avoids rebase conflicts when scheduled runs overlap with code deploys.
           git reset --mixed origin/main
-          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json liquidation_data.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json
+          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json liquidation_data.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json whale_flow_report.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh Futures data and AI signal"
           fi
