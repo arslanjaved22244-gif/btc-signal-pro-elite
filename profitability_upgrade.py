@@ -184,7 +184,7 @@ def _simulate(rows, start, end, params):
                 net = raw-cost
                 if target_hit and not stop_hit:
                     partial = position["side"]*(position["target"]/position["entry"]-1)
-                    net = 0.5*partial + 0.5*net - cost*0.5
+                    net = 0.5*partial + 0.5*raw - cost
                 net *= position["risk_multiplier"]
                 trades.append({"net":net,"regime":position["regime"],"side":position["side"],
                                "strategy":position["strategy"],"bars":held})
