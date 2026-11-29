@@ -105,7 +105,7 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         rows = []
         price = 1000.0
         for i in range(105):
-            width = 10.0 if i < 100 else 1.0
+            width = 10.0 if i < 80 else 1.0
             rows.append({"time": 1700000000000 + i * 300000,
                          "open": price, "high": price + width,
                          "low": price - width, "close": price,
