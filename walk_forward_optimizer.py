@@ -197,30 +197,51 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
         if len(train) < 250 or len(test) < 50:
             continue
         candidates = []
+        diagnostics = []
+        rejection_counts = {"too_few_trades": 0, "non_positive_return": 0,
+                            "profit_factor_not_above_one": 0, "drawdown_above_15_pct": 0}
+        tested = 0
         for params in parameter_grid():
             result = simulate(train, params, fee_bps, slippage_bps, score_start=200)
-            # Never select a strategy merely because it is the least bad.
-            # Require a minimum positive in-sample edge after costs before it
-            # is allowed to face the unseen fold.
-            if (result["trades"] >= 10
-                    and result["net_return_pct"] > 0
-                    and result["profit_factor"] > 1.0
-                    and result["max_drawdown_pct"] <= 15.0):
-                objective = (result["net_return_pct"] - 0.75 * result["max_drawdown_pct"]
-                             + min(result["profit_factor"], 3.0) * 0.5)
+            tested += 1
+            # Keep a ranked diagnostic trail for failed candidates, but never
+            # forward a candidate unless every pre-registered training gate passes.
+            objective = (result["net_return_pct"] - 0.75 * result["max_drawdown_pct"]
+                         + min(result["profit_factor"], 3.0) * 0.5)
+            diagnostics.append((objective, params, result))
+            qualified = True
+            if result["trades"] < 10:
+                rejection_counts["too_few_trades"] += 1
+                qualified = False
+            if result["net_return_pct"] <= 0:
+                rejection_counts["non_positive_return"] += 1
+                qualified = False
+            if result["profit_factor"] <= 1.0:
+                rejection_counts["profit_factor_not_above_one"] += 1
+                qualified = False
+            if result["max_drawdown_pct"] > 15.0:
+                rejection_counts["drawdown_above_15_pct"] += 1
+                qualified = False
+            if qualified:
                 candidates.append((objective, params, result))
+        best_diagnostics = [
+            {"parameters": params, "training": result, "objective_diagnostic_only": round(score, 4)}
+            for score, params, result in sorted(diagnostics, key=lambda x: x[0], reverse=True)[:5]
+        ]
         if not candidates:
             folds.append({
                 "fold": fold_no,
                 "status": "NO_QUALIFIED_TRAINING_EDGE",
-                "training_candidates_tested": 144,
+                "training_candidates_tested": tested,
+                "rejection_counts_not_mutually_exclusive": rejection_counts,
+                "best_rejected_candidates_diagnostic_only": best_diagnostics,
                 "qualification": {
                     "minimum_trades": 10,
                     "net_return_pct": "> 0 after costs",
                     "profit_factor": "> 1.0",
                     "max_drawdown_pct": "<= 15.0"
                 },
-                "action": "NO_TRADE; do not forward an unprofitable training candidate"
+                "action": "NO_TRADE; diagnostics are not eligible for forwarding because they failed one or more training gates"
             })
             continue
         _, best_params, train_result = max(candidates, key=lambda x: x[0])
