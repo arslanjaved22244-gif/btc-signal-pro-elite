@@ -85,17 +85,36 @@ def entry_setup(candles, i, fast, slow, momentum, atrs, params):
     volume_ok = avg_volume <= 0 or row["volume"] >= avg_volume * params["volume_multiple"]
     bullish_sweep = low < prior_low and close > prior_low and volume_ok
     bearish_sweep = high > prior_high and close < prior_high and volume_ok
-    if trend:
-        if fast[i] > slow[i] and close > fast[i] and 50 <= momentum[i] <= params["trend_rsi_long"]:
-            return 1, "TREND", "EMA trend + RSI momentum"
-        if fast[i] < slow[i] and close < fast[i] and params["trend_rsi_short"] <= momentum[i] <= 50:
-            return -1, "TREND", "EMA trend + RSI momentum"
+    mode = params.get("strategy_mode", "trend_range")
+    previous_close = candles[i - 1]["close"]
+    previous_fast = fast[i - 1]
+
+    if mode == "trend_pullback":
+        # Enter only on a fresh reclaim/rejection of the fast EMA in the
+        # direction of an established slow/fast EMA trend.
+        if fast[i] > slow[i] and previous_close <= previous_fast and close > fast[i] and 45 <= momentum[i] <= params["trend_rsi_long"]:
+            return 1, "PULLBACK", "bull trend EMA pullback reclaim"
+        if fast[i] < slow[i] and previous_close >= previous_fast and close < fast[i] and params["trend_rsi_short"] <= momentum[i] <= 55:
+            return -1, "PULLBACK", "bear trend EMA pullback rejection"
+    elif mode == "breakout":
+        # Close-confirmed range expansion; compare only with bars before i.
+        breakout_volume_ok = avg_volume <= 0 or row["volume"] >= avg_volume * params["volume_multiple"]
+        if fast[i] > slow[i] and close > prior_high and breakout_volume_ok and momentum[i] >= 52:
+            return 1, "BREAKOUT", "bull trend 20-bar close breakout + volume"
+        if fast[i] < slow[i] and close < prior_low and breakout_volume_ok and momentum[i] <= 48:
+            return -1, "BREAKOUT", "bear trend 20-bar close breakout + volume"
     else:
-        # Range regime: fade only an extended move that also sweeps and reclaims liquidity.
-        if bullish_sweep and momentum[i] <= params["range_rsi_low"]:
-            return 1, "RANGE", "bullish liquidity sweep + reclaim + volume"
-        if bearish_sweep and momentum[i] >= params["range_rsi_high"]:
-            return -1, "RANGE", "bearish liquidity sweep + reclaim + volume"
+        if trend:
+            if fast[i] > slow[i] and close > fast[i] and 50 <= momentum[i] <= params["trend_rsi_long"]:
+                return 1, "TREND", "EMA trend + RSI momentum"
+            if fast[i] < slow[i] and close < fast[i] and params["trend_rsi_short"] <= momentum[i] <= 50:
+                return -1, "TREND", "EMA trend + RSI momentum"
+        else:
+            # Range regime: fade only an extended move that also sweeps and reclaims liquidity.
+            if bullish_sweep and momentum[i] <= params["range_rsi_low"]:
+                return 1, "RANGE", "bullish liquidity sweep + reclaim + volume"
+            if bearish_sweep and momentum[i] >= params["range_rsi_high"]:
+                return -1, "RANGE", "bearish liquidity sweep + reclaim + volume"
     return 0, "TREND" if trend else "RANGE", "no confirmed setup"
 
 
@@ -199,7 +218,7 @@ def parameter_grid():
         (8, 12, 18), (40, 60, 80), (0.25, 0.45), (1.25, 1.75), (1.5, 2.0), (1.0, 1.2)
     ):
         if fast < slow:
-            yield {"fast": fast, "slow": slow, "rsi_period": 14, "atr_period": 14,
+            yield {"strategy_mode": mode, "fast": fast, "slow": slow, "rsi_period": 14, "atr_period": 14,
                    "trend_atr_spread": spread, "trend_rsi_long": 68, "trend_rsi_short": 32,
                    "range_rsi_low": 35, "range_rsi_high": 65, "volume_multiple": vol,
                    "stop_atr": stop, "reward_risk": rr, "max_hold_bars": 24}
@@ -276,11 +295,11 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
             and sum(f["unseen_test"]["net_return_pct"] for f in scored) > 0
             and max(f["unseen_test"]["max_drawdown_pct"] for f in scored) <= 15)
     return {
-        "engine": "BTC Regime + Liquidity Sweep + ATR Walk-Forward Optimizer",
+        "engine": "BTC Multi-Family Regime, Pullback, Breakout + Liquidity Sweep ATR Walk-Forward Optimizer",
         "status": "PASS_RESEARCH_GATE" if gate else "FAIL_RESEARCH_GATE",
         "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "data_candles": n, "fee_bps_per_side": fee_bps, "slippage_bps_per_side": slippage_bps,
-        "strategy_components": ["trend/range regime separation", "20-bar liquidity sweep and reclaim with volume confirmation",
+        "strategy_families_tested": ["trend_range", "trend_pullback", "breakout"],\n        "strategy_components": ["trend/range regime separation", "trend EMA pullback reclaim/rejection", "20-bar close breakout with volume confirmation", "20-bar liquidity sweep and reclaim with volume confirmation",
                                 "ATR stop-loss and risk/reward take-profit", "maximum holding period", "conservative stop-first intrabar assumption"],
         "folds": folds,
         "summary": {"scored_folds": len(scored), "positive_unseen_folds": len(positive),
