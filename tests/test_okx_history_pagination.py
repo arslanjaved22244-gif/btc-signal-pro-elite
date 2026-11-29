@@ -26,8 +26,8 @@ class OkxHistoryPaginationTests(unittest.TestCase):
         request.side_effect = page
         rows = market_data.okx_candles("5m")
 
-        self.assertEqual(request.call_count, 10)
-        self.assertEqual(len(rows), 3000)
+        self.assertEqual(request.call_count, 30)
+        self.assertEqual(len(rows), 9000)
         self.assertEqual(rows, sorted(rows, key=lambda item: item["time"]))
         self.assertIn("after", request.call_args_list[1].args[1])
 
