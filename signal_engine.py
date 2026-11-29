@@ -11,6 +11,7 @@ OUTPUT_FILE = "signal_result.json"
 NEWS_FILE = "event_guard.json"
 INTELLIGENCE_FILE = "institutional_intelligence.json"
 WALK_FORWARD_FILE = "walk_forward_report.json"
+LIQUIDATION_CLUSTER_FILE = "liquidation_cluster_report.json"
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
 
 
@@ -278,6 +279,7 @@ def microstructure_radar(market, funding_pct=None, oi_change_pct=None, taker_rat
 
 def run():
     market, model, news = load(MARKET_FILE), load(MODEL_FILE), load(NEWS_FILE)
+    liquidation_clusters = load(LIQUIDATION_CLUSTER_FILE)
     institutional = load(INTELLIGENCE_FILE)
     try:
         walk_forward_report = load(WALK_FORWARD_FILE)
@@ -544,6 +546,7 @@ def run():
         "scores": {"LONG": round(long_score, 2), "SHORT": round(short_score, 2)},
         "timeframe_analysis": analyses,
         "liquidity_sweep": liquidity_sweep,
+        "observed_liquidation_clusters": liquidation_clusters,
         "microstructure_radar": microstructure_radar(market, funding_pct, oi_change_pct, taker_ratio),
         "order_flow": {"cvd_base": cvd, "order_book_imbalance": imbalance,
                        "order_book_imbalance_method": derived.get("order_book_imbalance_method"),
