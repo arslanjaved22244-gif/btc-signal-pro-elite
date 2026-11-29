@@ -2,6 +2,8 @@
 """CCXT + TA-Lib + VectorBT research adapter. Research-only; never places orders."""
 import json
 import math
+import os
+import sys
 from datetime import datetime, timezone
 
 import ccxt
@@ -9,6 +11,9 @@ import numpy as np
 import pandas as pd
 import talib
 import vectorbt as vbt
+
+# Make the repository root importable when this script is run from research_stack/.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from walk_forward_optimizer import walk_forward
 
 TIMEFRAME = "15m"
