@@ -58,6 +58,17 @@ The quality gate blocks LONG/SHORT until all checks pass: the AI model beats the
 This layer is public-data research only. It does not place orders, and scenario scores are not calibrated probabilities or profit guarantees. GitHub Actions refreshes market and signal snapshots on a best-effort 15-minute schedule, subject to delays; AI training runs separately. It is not a five-second server-side AI engine.
 
 
+## Walk-forward strategy research
+
+Run the separate optimizer against a JSON file containing at least 300 **chronological, closed BTC OHLCV candles**. Each candle must contain `time` (Unix milliseconds), `open`, `high`, `low`, `close` and `volume`.
+
+```bash
+python walk_forward_optimizer.py btc_5m_candles.json --fee-bps 5 --slippage-bps 2
+python -m unittest discover -s tests -v
+```
+
+The optimizer uses expanding chronological training windows and scores each selected parameter set on the next unseen segment. It writes `walk_forward_report.json`. The signal output reads and displays this report as **research-only context**; it does not automatically alter live signal settings or override the institutional LONG/SHORT quality gate. A PASS is a historical research result, not proof of future profitability. Supply realistic fee and slippage assumptions for the intended venue.
+
 ## Free operation mode (no VPS)
 
 The project can be used without a paid server:
