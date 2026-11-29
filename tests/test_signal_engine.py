@@ -175,6 +175,29 @@ class FuturesSourceSafetyTests(unittest.TestCase):
     def test_news_snapshot_requires_timestamp(self):
         self.assertFalse(ENGINE.news_snapshot_is_fresh({"available": True, "block": False}))
 
+    def test_experimental_setup_is_shown_without_authorizing_main_signal(self):
+        market = make_market()
+        model = {
+            "data_source": "Kraken BTC/USD public OHLC candles",
+            "class_scores": {"LONG": 0.95, "SHORT": 0.02, "WAIT": 0.03},
+            "validation_gate": {"passed": False}
+        }
+        payloads = {
+            ENGINE.MARKET_FILE: market,
+            ENGINE.MODEL_FILE: model,
+            ENGINE.NEWS_FILE: {"available": True, "block": False,
+                               "generated_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()},
+            ENGINE.INTELLIGENCE_FILE: {"signal_quality_gate": {"passed": False}}
+        }
+        with patch.object(ENGINE, "load", side_effect=lambda path: payloads[path]):
+            result = ENGINE.run()
+        self.assertEqual(result["signal"], "WAIT")
+        self.assertEqual(result["experimental_signal"]["direction"], "LONG")
+        self.assertEqual(result["experimental_signal"]["status"], "EXPERIMENTAL_ONLY_NOT_VALIDATED")
+        self.assertEqual(result["experimental_signal"]["authorization"],
+                         "PAPER_AND_OBSERVATION_ONLY_NO_LIVE_APPROVAL")
+        self.assertIsNotNone(result["experimental_signal"]["risk_levels"]["stop_loss"])
+
     def test_institutional_quality_gate_blocks_directional_signal(self):
         market = make_market()
         model = {"data_source": "Bybit linear Futures public OHLC candles",
