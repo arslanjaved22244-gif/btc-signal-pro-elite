@@ -1,0 +1,35 @@
+name: External Quant Research Stack
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "research_stack/**"
+      - ".github/workflows/research-stack.yml"
+  schedule:
+    - cron: "17 */6 * * *"
+permissions:
+  contents: read
+jobs:
+  vectorbt-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: research_stack/requirements.txt
+      - name: Install isolated research dependencies
+        run: python -m pip install -r research_stack/requirements.txt
+      - name: Compile research adapters
+        run: python -m py_compile research_stack/external_research.py research_stack/freqtrade/user_data/strategies/EliteResearchStrategy.py
+      - name: Run CCXT, TA-Lib and VectorBT research (public data only)
+        run: python research_stack/external_research.py
+      - name: Upload research report
+        if: always() && hashFiles('external_research_report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: external-quant-research-report
+          path: external_research_report.json
+          retention-days: 30
