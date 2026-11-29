@@ -87,17 +87,28 @@ def build_features(rows):
     return {"fast":fast,"slow":slow,"atr":atr,"regime":regimes,"vwap":vwap,"taker_delta":delta}
 
 
-def select_strategy(regime, fast, slow, close, vwap, taker_delta):
-    """Select a strategy only from information available at the current closed bar."""
+def select_strategy(regime, fast, slow, close, vwap, taker_delta,
+                    atr=None, open_price=None, previous_close=None):
+    """Select a causal strategy; range fallback uses candle price action, never fabricated flow."""
     if regime == "TRENDING_UP" and fast > slow and close > vwap:
         return 1, "TREND_VWAP_LONG"
     if regime == "TRENDING_DOWN" and fast < slow and close < vwap:
         return -1, "TREND_VWAP_SHORT"
-    if regime == "RANGE" and taker_delta is not None:
-        if close < vwap and taker_delta > 0.08:
-            return 1, "RANGE_FLOW_LONG"
-        if close > vwap and taker_delta < -0.08:
-            return -1, "RANGE_FLOW_SHORT"
+    if regime == "RANGE":
+        if taker_delta is not None:
+            if close < vwap and taker_delta > 0.08:
+                return 1, "RANGE_FLOW_LONG"
+            if close > vwap and taker_delta < -0.08:
+                return -1, "RANGE_FLOW_SHORT"
+        # Exchange fallbacks such as OKX/Bybit do not expose historical
+        # candle-level taker-buy volume. Use a separate, explicitly labelled
+        # VWAP-deviation + reversal setup instead of fabricating taker flow.
+        if atr is not None and atr > 0 and open_price is not None and previous_close is not None:
+            deviation = 0.25 * atr
+            if close < vwap - deviation and close > open_price and close > previous_close:
+                return 1, "RANGE_PRICE_LONG"
+            if close > vwap + deviation and close < open_price and close < previous_close:
+                return -1, "RANGE_PRICE_SHORT"
     return 0, "NO_TRADE_REGIME_FILTER"
 
 
@@ -164,7 +175,7 @@ def _simulate(rows, start, end, params):
     current_day = None
     day_start_equity = equity
     regime_counts = {k: 0 for k in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN")}
-    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT")}
+    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT")}
     taker_flow_bars = 0
     no_signal_bars = 0
 
@@ -182,7 +193,9 @@ def _simulate(rows, start, end, params):
         if f["taker_delta"][i] is not None:
             taker_flow_bars += 1
         side, strategy = select_strategy(reg, f["fast"][i], f["slow"][i],
-            row["close"], f["vwap"][i], f["taker_delta"][i])
+            row["close"], f["vwap"][i], f["taker_delta"][i],
+            atr=f["atr"][i], open_price=row["open"],
+            previous_close=rows[i-1]["close"] if i > 0 else None)
         if side:
             signal_counts[strategy] = signal_counts.get(strategy, 0) + 1
         else:
@@ -265,7 +278,7 @@ def _simulate(rows, start, end, params):
     pf=sum(wins)/abs(sum(losses)) if losses else (999.0 if wins else 0.0)
     by_regime=attribution(trades,"regime",("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN"))
     by_direction=attribution(trades,"side",(1,-1))
-    by_strategy=attribution(trades,"strategy",("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT"))
+    by_strategy=attribution(trades,"strategy",("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT"))
     return {"trades":len(trades),"net_return_pct":round((equity-1)*100,4),
             "profit_factor":round(pf,4),"max_drawdown_pct":round(max_dd*100,4),
             "by_regime":by_regime,"by_direction":{"LONG":by_direction[1],"SHORT":by_direction[-1]},
@@ -302,7 +315,7 @@ def research(rows, params=None):
         "authorization":"RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "upgrades":{
           "1_regime_detection":"Causal trend-up/trend-down/range/high-volatility classification",
-          "2_entry_engine":"Regime-based selector: EMA/VWAP trend continuation or range VWAP/taker-flow fade; high-volatility and unknown regimes abstain",
+          "2_entry_engine":"EMA/VWAP trend continuation; range uses taker-flow fade when verified, otherwise VWAP-deviation plus bullish/bearish candle reversal; high-volatility and unknown regimes abstain",
           "3_exit_engine":"ATR initial stop, prior-bar ATR trailing stop, partial target, time exit and reversal exit; conservative intrabar ordering",
           "4_execution_costs":"Round-trip fees, spread, slippage, funding accrual and delay penalty",
           "5_optimizer":"Pre-registered configuration with separate LONG/SHORT, regime and strategy attribution; no holdout retuning",
