@@ -10,11 +10,16 @@ import pandas as pd
 import talib
 import vectorbt as vbt
 
-SYMBOL = "BTC/USDT:USDT"
 TIMEFRAME = "15m"
 LIMIT = 1000
 FEE_RATE = 0.0005       # 5 bps per side; conservative placeholder, verify account tier
 SLIPPAGE_RATE = 0.0002  # 2 bps per side; modeling assumption, not measured execution
+EXCHANGES = ("okx", "bybit", "binanceusdm")
+SYMBOLS = {
+    "okx": "BTC/USDT:USDT",
+    "bybit": "BTC/USDT:USDT",
+    "binanceusdm": "BTC/USDT:USDT",
+}
 
 
 def finite(value):
@@ -25,20 +30,48 @@ def finite(value):
         return None
 
 
-def main():
-    exchange = ccxt.binanceusdm({"enableRateLimit": True, "timeout": 20000})
-    exchange.load_markets()
-    if SYMBOL not in exchange.markets:
-        raise RuntimeError(f"{SYMBOL} is not available from the configured Binance USD-M market")
-    raw = exchange.fetch_ohlcv(SYMBOL, timeframe=TIMEFRAME, limit=LIMIT)
-    if len(raw) < 250:
-        raise RuntimeError(f"Only {len(raw)} candles received; at least 250 required")
+def load_public_candles():
+    """Try multiple public perpetual venues; a regional 451 must not stop research."""
+    failures = []
+    for exchange_id in EXCHANGES:
+        exchange = None
+        try:
+            exchange_class = getattr(ccxt, exchange_id)
+            exchange = exchange_class({
+                "enableRateLimit": True,
+                "timeout": 20000,
+                "options": {"defaultType": "swap"},
+            })
+            exchange.load_markets()
+            symbol = SYMBOLS[exchange_id]
+            if symbol not in exchange.markets:
+                raise RuntimeError(f"{symbol} unavailable on {exchange_id}")
+            raw = exchange.fetch_ohlcv(symbol, timeframe=TIMEFRAME, limit=LIMIT)
+            if len(raw) < 250:
+                raise RuntimeError(f"Only {len(raw)} candles received; at least 250 required")
+            now_ms = exchange.milliseconds()
+            # Exclude the still-forming 15-minute candle.
+            raw = [row for row in raw if int(row[0]) + 15 * 60 * 1000 <= now_ms]
+            if len(raw) < 250:
+                raise RuntimeError("Insufficient completed candles after removing the open candle")
+            return exchange_id, symbol, raw
+        except Exception as exc:
+            message = f"{exchange_id}: {type(exc).__name__}: {str(exc)[:350]}"
+            failures.append(message)
+            if exchange is not None:
+                try:
+                    exchange.close()
+                except Exception:
+                    pass
+    raise RuntimeError("All public perpetual data sources failed: " + " | ".join(failures))
 
+
+def main():
+    exchange_id, symbol, raw = load_public_candles()
     frame = pd.DataFrame(raw, columns=["timestamp", "open", "high", "low", "close", "volume"])
-    now_ms = exchange.milliseconds()
-    frame = frame.loc[frame["timestamp"] + 15 * 60 * 1000 <= now_ms].copy()
-    if len(frame) < 250:
-        raise RuntimeError("Insufficient completed candles after removing the still-open candle")
+    frame = frame.drop_duplicates(subset=["timestamp"]).sort_values("timestamp").reset_index(drop=True)
+    if len(frame) < 250 or not frame["timestamp"].is_monotonic_increasing:
+        raise RuntimeError("Candle history is incomplete or not chronological")
     frame["time"] = pd.to_datetime(frame["timestamp"], unit="ms", utc=True)
     close = frame["close"].astype(float)
     high = frame["high"].astype(float)
@@ -52,7 +85,7 @@ def main():
     vol_mean = volume.rolling(20).mean()
     ready = ema20.notna() & ema50.notna() & rsi14.notna() & atr14.notna() & vol_mean.notna()
 
-    # Signals are deliberately conservative research candidates, not production approvals.
+    # Conservative candidate only; this report is not a production approval.
     long_entries = ready & (close > ema20) & (ema20 > ema50) & rsi14.between(52, 68) & (volume > vol_mean * 1.05)
     long_exits = ready & ((close < ema20) | (rsi14 < 48))
     short_entries = ready & (close < ema20) & (ema20 < ema50) & rsi14.between(32, 48) & (volume > vol_mean * 1.05)
@@ -91,8 +124,9 @@ def main():
         "status": "RESEARCH_ONLY_NOT_VALIDATED",
         "authorization": "NO_LIVE_APPROVAL_NO_ORDERS",
         "engine": "CCXT + TA-Lib + VectorBT",
-        "exchange": "Binance USD-M public market data",
-        "symbol": SYMBOL,
+        "exchange": exchange_id,
+        "data_source_policy": "Public perpetual market data; tries OKX, Bybit, then Binance USD-M",
+        "symbol": symbol,
         "timeframe": TIMEFRAME,
         "completed_candles": int(len(frame)),
         "first_candle": frame["time"].iloc[0].isoformat(),
@@ -103,18 +137,26 @@ def main():
         "latest_ema50": finite(ema50.iloc[-1]),
         "latest_rsi14": finite(rsi14.iloc[-1]),
         "latest_atr14": finite(atr14.iloc[-1]),
-        "assumptions": {"fee_per_side": FEE_RATE, "slippage_per_side": SLIPPAGE_RATE,
-                        "initial_cash_usdt": 1000.0,
-                        "note": "Assumptions must be replaced with the user's actual fee tier and realistic slippage."},
+        "assumptions": {
+            "fee_per_side": FEE_RATE,
+            "slippage_per_side": SLIPPAGE_RATE,
+            "initial_cash_usdt": 1000.0,
+            "note": "Assumptions must be replaced with actual fee tier and realistic slippage."
+        },
         "vectorbt_metrics": stats_json,
         "strategy": "EMA20/EMA50 trend + RSI14 + 5% relative volume confirmation; exit on EMA20 loss or RSI reversal.",
         "warning": "One-symbol research run. Historical metrics are not proof of future profitability and do not affect the validated production signal."
     }
     with open("external_research_report.json", "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2, allow_nan=False)
-    print(json.dumps({"status": report["status"], "symbol": SYMBOL, "candles": len(frame),
-                      "latest_candidate": latest_direction,
-                      "metrics": {k: stats_json.get(k) for k in ("Total Trades", "Win Rate [%]", "Total Return [%]", "Max Drawdown [%]", "Profit Factor")}}, indent=2))
+    print(json.dumps({
+        "status": report["status"],
+        "exchange": exchange_id,
+        "symbol": symbol,
+        "candles": len(frame),
+        "latest_candidate": latest_direction,
+        "metrics": {k: stats_json.get(k) for k in ("Total Trades", "Win Rate [%]", "Total Return [%]", "Max Drawdown [%]", "Profit Factor")}
+    }, indent=2))
 
 
 if __name__ == "__main__":
