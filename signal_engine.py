@@ -235,6 +235,47 @@ def detect_recent_liquidity_sweep(market):
     return {"direction": "NONE", "status": "NO_CONFIRMED_SWEEP"}
 
 
+
+def microstructure_radar(market, funding_pct=None, oi_change_pct=None, taker_ratio=None):
+    """Explain price/flow disagreement; observational only, never authorizes a trade."""
+    item = market.get("timeframes", {}).get("5m", {})
+    candles = item.get("candles", []) if item.get("ok") else []
+    result = {"status": "INSUFFICIENT_DATA", "price_impulse_pct": None,
+              "cvd_base": None, "taker_buy_sell_ratio": taker_ratio,
+              "open_interest_change_pct": oi_change_pct, "funding_rate_pct": funding_pct,
+              "divergence": "UNKNOWN", "signals": [],
+              "authorization": "OBSERVATIONAL_ONLY_NO_SIGNAL_OVERRIDE"}
+    if len(candles) < 13:
+        return result
+    try:
+        first, last = float(candles[-13]["close"]), float(candles[-1]["close"])
+        if first <= 0: return result
+        impulse = (last / first - 1.0) * 100.0
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return result
+    cvd = market.get("derived", {}).get("cvd_base")
+    try: cvd = float(cvd) if cvd is not None else None
+    except (TypeError, ValueError): cvd = None
+    result.update({"status": "PARTIAL", "price_impulse_pct": round(impulse, 5), "cvd_base": cvd})
+    price_side = "UP" if impulse > 0.03 else "DOWN" if impulse < -0.03 else "FLAT"
+    if price_side == "UP" and ((cvd is not None and cvd < 0) or (taker_ratio is not None and taker_ratio < 0.85)):
+        result["divergence"] = "BEARISH_FLOW_DIVERGENCE"
+        result["signals"].append("Price rose while executed-flow proxy leaned toward sellers; possible absorption or weakening impulse.")
+    elif price_side == "DOWN" and ((cvd is not None and cvd > 0) or (taker_ratio is not None and taker_ratio > 1.15)):
+        result["divergence"] = "BULLISH_FLOW_DIVERGENCE"
+        result["signals"].append("Price fell while executed-flow proxy leaned toward buyers; possible absorption or weakening downside impulse.")
+    else:
+        result["divergence"] = "NO_CLEAR_PRICE_FLOW_DIVERGENCE"
+    if oi_change_pct is not None and abs(oi_change_pct) >= 0.5:
+        if oi_change_pct > 0 and price_side in ("UP", "DOWN"):
+            result["signals"].append("Open interest expanded during the price impulse; participation is rising, but direction is not proven.")
+        elif oi_change_pct < 0:
+            result["signals"].append("Open interest contracted; position reduction or liquidation may be contributing to the move.")
+    if funding_pct is not None and abs(funding_pct) >= 0.03:
+        result["signals"].append("Funding indicates crowded positioning; treat it as squeeze risk, not a reversal trigger.")
+    result["status"] = "ANALYZED"
+    return result
+
 def run():
     market, model, news = load(MARKET_FILE), load(MODEL_FILE), load(NEWS_FILE)
     institutional = load(INTELLIGENCE_FILE)
@@ -461,6 +502,7 @@ def run():
         "scores": {"LONG": round(long_score, 2), "SHORT": round(short_score, 2)},
         "timeframe_analysis": analyses,
         "liquidity_sweep": liquidity_sweep,
+        "microstructure_radar": microstructure_radar(market, funding_pct, oi_change_pct, taker_ratio),
         "order_flow": {"cvd_base": cvd, "order_book_imbalance": imbalance,
                        "order_book_imbalance_method": derived.get("order_book_imbalance_method"),
                        "funding_rate_pct": round(funding_pct, 6), "funding_crowding": crowding,
