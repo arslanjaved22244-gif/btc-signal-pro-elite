@@ -167,7 +167,8 @@ def _simulate(rows, start, end, params):
     if position:
         raw=position["side"]*(rows[end-1]["close"]/position["entry"]-1)
         net=raw-cost_fraction(params,end-1-position["index"])
-        net *= position["risk_multiplier"]\n        trades.append({"net":net,"regime":position["regime"],"side":position["side"],"bars":end-1-position["index"]})
+        net *= position["risk_multiplier"]
+        trades.append({"net":net,"regime":position["regime"],"side":position["side"],"bars":end-1-position["index"]})
         equity*=max(0.000001,1+net)
         peak=max(peak,equity); max_dd=max(max_dd,(peak-equity)/peak if peak else 0)
     wins=[x["net"] for x in trades if x["net"]>0]
