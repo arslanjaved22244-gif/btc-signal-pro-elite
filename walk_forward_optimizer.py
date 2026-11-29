@@ -203,7 +203,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
                 position = {"side": side, "entry": entry,
                             "stop": next_open - side * risk,
                             "target": next_open + side * risk * params["reward_risk"],
-                            "entry_index": i + 1, "strategy_family": params["strategy_mode"], "setup_regime": regime}
+                            "entry_index": i + 1, "strategy_family": params.get("strategy_mode", "unspecified"), "setup_regime": regime}
                 regimes[regime] += 1
         peak = max(peak, equity)
         if peak:
@@ -255,7 +255,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
         return output
 
     family_stats = grouped_attribution(
-        "strategy_family", ("trend_range", "trend_pullback", "breakout", "squeeze_breakout")
+        "strategy_family", ("trend_range", "trend_pullback", "breakout", "squeeze_breakout", "unspecified")
     )
     setup_stats = grouped_attribution(
         "setup_regime", ("TREND", "RANGE", "PULLBACK", "BREAKOUT", "SQUEEZE_BREAKOUT")
