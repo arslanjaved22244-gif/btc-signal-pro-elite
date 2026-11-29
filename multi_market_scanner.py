@@ -55,6 +55,44 @@ def rsi(values, period=14):
     return 100.0 - 100.0/(1.0+gains/losses)
 
 
+def analyze_large_trade_flow(market, symbol, threshold_usdt=100_000.0):
+    """Large aggressive trades proxy; not wallet identity or proof of whale accumulation."""
+    bases = SPOT_BASES if market == "SPOT" else FUTURES_BASES
+    path = "/api/v3/aggTrades" if market == "SPOT" else "/fapi/v1/aggTrades"
+    try:
+        rows = get_json(bases, path, {"symbol": symbol, "limit": 1000})
+        buys = sells = 0.0
+        buy_count = sell_count = 0
+        largest = 0.0
+        for trade in rows:
+            notional = float(trade.get("p", 0)) * float(trade.get("q", 0))
+            if not math.isfinite(notional) or notional < threshold_usdt:
+                continue
+            # m=True means buyer was maker, so aggressive side was SELL.
+            if trade.get("m") is True:
+                sells += notional
+                sell_count += 1
+            else:
+                buys += notional
+                buy_count += 1
+            largest = max(largest, notional)
+        total = buys + sells
+        return {
+            "status": "OBSERVED_LARGE_TRADE_PROXY",
+            "threshold_usdt": threshold_usdt,
+            "sampled_aggregate_trades": len(rows),
+            "large_buy_notional_usdt": round(buys, 2),
+            "large_sell_notional_usdt": round(sells, 2),
+            "large_trade_net_buy_usdt": round(buys - sells, 2),
+            "large_buy_count": buy_count,
+            "large_sell_count": sell_count,
+            "largest_sampled_trade_usdt": round(largest, 2),
+            "interpretation": "Aggressive large-trade proxy only; does not identify wallet owners or prove accumulation."
+        }
+    except Exception as exc:
+        return {"status": "UNAVAILABLE", "error": str(exc)[:200]}
+
+
 def analyze_symbol(market, symbol, quote_volume):
     bases = SPOT_BASES if market == "SPOT" else FUTURES_BASES
     path = "/api/v3/klines" if market == "SPOT" else "/fapi/v1/klines"
@@ -142,6 +180,10 @@ def scan_market(market):
         for future in concurrent.futures.as_completed(futures):
             results.append(future.result())
     results.sort(key=lambda x:(x.get("direction")=="WAIT", -x.get("quote_volume_24h",0)))
+    # Limit additional public trade-flow calls to the 25 most liquid pairs per
+    # market; include XRP automatically whenever it is in that top-volume set.
+    for item in results[:25]:
+        item["large_trade_flow"] = analyze_large_trade_flow(market, item["symbol"])
     return {
         "eligible_usdt_pairs":universe_count,
         "pairs_above_liquidity_floor":len(symbols),
