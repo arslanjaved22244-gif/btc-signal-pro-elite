@@ -120,6 +120,8 @@ def parameter_grid():
 
 
 def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
+    if fee_bps < 0 or slippage_bps < 0:
+        raise ValueError("Fees and slippage must be non-negative")
     candles = validate_candles(candles)
     n = len(candles)
     # Three chronological folds: optimize only on each training segment,
