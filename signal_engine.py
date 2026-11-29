@@ -382,6 +382,10 @@ def run():
         if total > 0 and margin >= 2.0 and confidence >= 42:
             signal = "LONG" if long_score > short_score else "SHORT"
 
+    # Preserve the raw technical direction for a clearly non-actionable research setup.
+    # It never overrides the validated main signal or any hard safety lock.
+    technical_setup = signal
+
     # A spot-trained ML model cannot be treated as a Futures confirmation.
     model_source = str(model.get("data_source", ""))
     model_source_is_futures = "Futures" in model_source and "Spot" not in model_source
@@ -466,6 +470,35 @@ def run():
             and max(momentum_scores.values()) >= 3.5 and momentum_margin >= 1.5):
         watch_signal = momentum_leader
         watch_status = "EARLY_SETUP_ONLY_NOT_ENTRY"
+    experimental_signal = "WAIT"
+    experimental_reason = "No sufficiently strong technical direction."
+    experimental_risk = {"entry_reference": price, "stop_loss": None,
+                          "take_profit_1": None, "take_profit_2": None,
+                          "method": "Unavailable"}
+    if technical_setup in ("LONG", "SHORT"):
+        if quality.get("status") != "HEALTHY" or not quality.get("five_minute_data_fresh"):
+            experimental_reason = "Blocked: market data is stale or unhealthy."
+        elif news.get("block") or not news_fresh:
+            experimental_reason = "Blocked: news lock active or news snapshot stale."
+        elif volatility_block:
+            experimental_reason = "Blocked: volatility circuit breaker active."
+        elif not price or not atr_value or atr_value <= 0:
+            experimental_reason = "Blocked: valid 5m ATR/price unavailable."
+        else:
+            experimental_signal = technical_setup
+            experimental_reason = "Technical confluence only; AI/global research gate not passed. Paper/manual observation only."
+            distance = 1.5 * atr_value
+            if technical_setup == "LONG":
+                experimental_risk.update({"stop_loss": round(price-distance, 2),
+                    "take_profit_1": round(price+distance*1.5, 2),
+                    "take_profit_2": round(price+distance*2.5, 2),
+                    "method": "1.5x ATR stop; targets 1.5R and 2.5R"})
+            else:
+                experimental_risk.update({"stop_loss": round(price+distance, 2),
+                    "take_profit_1": round(price-distance*1.5, 2),
+                    "take_profit_2": round(price-distance*2.5, 2),
+                    "method": "1.5x ATR stop; targets 1.5R and 2.5R"})
+
     risk = {"entry_reference": price, "stop_loss": None, "take_profit_1": None,
             "take_profit_2": None, "risk_reward": "1:1.5 and 1:2.5", "method": "1.5x 5m ATR stop"}
     if signal in ("LONG", "SHORT") and price and atr_value and atr_value > 0:
@@ -492,6 +525,15 @@ def run():
         "market_source": market.get("source", "Unknown"),
         "execution_price_note": "Use this exchange feed as the analysis reference only; verify the live Binance Futures execution price and spread before any manual entry.",
         "signal": signal,
+        "experimental_signal": {
+            "direction": experimental_signal,
+            "status": "EXPERIMENTAL_ONLY_NOT_VALIDATED" if experimental_signal in ("LONG", "SHORT") else "NO_SETUP_OR_SAFETY_BLOCKED",
+            "reason": experimental_reason,
+            "confidence_score": round(confidence, 2),
+            "evidence_scores": {"LONG": round(long_score, 2), "SHORT": round(short_score, 2)},
+            "risk_levels": experimental_risk,
+            "authorization": "PAPER_AND_OBSERVATION_ONLY_NO_LIVE_APPROVAL"
+        },
         "early_setup": {
             "direction": watch_signal, "status": watch_status,
             "momentum_scores": {k: round(v, 2) for k, v in momentum_scores.items()},
