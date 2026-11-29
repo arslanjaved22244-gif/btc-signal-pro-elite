@@ -83,7 +83,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0):
             if position:
                 exit_price = candles[i + 1]["open"] * (1.0 - position * cost)
                 gross = position * (exit_price / entry - 1.0)
-                net = gross - cost
+                net = gross
                 equity *= max(0.0, 1.0 + net)
                 trades.append(net)
             if desired:
@@ -92,7 +92,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0):
         curve.append(equity)
     if position:
         exit_price = candles[-1]["close"] * (1.0 - position * cost)
-        net = position * (exit_price / entry - 1.0) - cost
+        net = position * (exit_price / entry - 1.0)
         equity *= max(0.0, 1.0 + net)
         trades.append(net)
     peak, max_dd = 1.0, 0.0
