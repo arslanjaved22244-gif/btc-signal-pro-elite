@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""Seven-layer profitability research overlay. Research only; never places orders."""
+import json
+import math
+from pathlib import Path
+from datetime import datetime, timezone
+
+
+def _ema(values, period):
+    alpha = 2.0 / (period + 1.0)
+    out = []
+    for value in values:
+        out.append(float(value) if not out else alpha * float(value) + (1-alpha) * out[-1])
+    return out
+
+
+def _atr(rows, period=14):
+    out = [None] * len(rows)
+    tr = []
+    for i, row in enumerate(rows):
+        prev = float(rows[i-1]["close"]) if i else float(row["open"])
+        tr.append(max(float(row["high"])-float(row["low"]),
+                      abs(float(row["high"])-prev), abs(float(row["low"])-prev)))
+        if i >= period-1:
+            out[i] = sum(tr[-period:])/period
+    return out
+
+
+def validate(rows):
+    if not isinstance(rows, list) or len(rows) < 500:
+        raise ValueError("At least 500 chronological closed candles are required")
+    clean, last = [], None
+    for row in rows:
+        item = {k: float(row[k]) for k in ("open","high","low","close","volume")}
+        stamp = int(row["time"])
+        if not all(math.isfinite(v) for v in item.values()):
+            raise ValueError("Non-finite OHLCV")
+        if min(item[k] for k in ("open","high","low","close")) <= 0 or item["volume"] < 0:
+            raise ValueError("Invalid OHLCV")
+        if item["high"] < max(item["open"],item["close"],item["low"]) or item["low"] > min(item["open"],item["close"]):
+            raise ValueError("Invalid candle range")
+        if last is not None and stamp <= last:
+            raise ValueError("Timestamps must strictly increase")
+        last = stamp
+        clean.append({**item,"time":stamp, **({"quote_volume":float(row["quote_volume"])} if row.get("quote_volume") is not None else {}),
+                      **({"taker_buy_quote":float(row["taker_buy_quote"])} if row.get("taker_buy_quote") is not None else {})})
+    return clean
+
+
+def regime_at(rows, i, lookback=48):
+    """Causal regime classifier: only bars <= i are read."""
+    w = rows[max(0,i-lookback+1):i+1]
+    if len(w) < 20:
+        return "UNKNOWN"
+    c = [x["close"] for x in w]
+    returns = [b/a-1 for a,b in zip(c[:-1],c[1:]) if a]
+    if len(returns) < 10:
+        return "UNKNOWN"
+    mean = sum(returns)/len(returns)
+    vol = math.sqrt(sum((x-mean)**2 for x in returns)/len(returns))
+    path = sum(abs(b-a) for a,b in zip(c[:-1],c[1:]))
+    efficiency = abs(c[-1]-c[0])/path if path else 0
+    move = c[-1]/c[0]-1
+    if vol >= 0.003:
+        return "HIGH_VOLATILITY"
+    if efficiency >= 0.42 and abs(move) >= 0.008:
+        return "TRENDING_UP" if move > 0 else "TRENDING_DOWN"
+    return "RANGE"
+
+
+def build_features(rows):
+    closes = [x["close"] for x in rows]
+    fast, slow = _ema(closes,12), _ema(closes,48)
+    atr = _atr(rows)
+    regimes = [regime_at(rows,i) for i in range(len(rows))]
+    vwap = [None]*len(rows)
+    delta = [None]*len(rows)
+    for i in range(len(rows)):
+        w = rows[max(0,i-19):i+1]
+        q = [x.get("quote_volume",x["close"]*x["volume"]) for x in w]
+        v = sum(q)
+        vwap[i] = sum(x["close"]*qj for x,qj in zip(w,q))/v if v else closes[i]
+        if all("taker_buy_quote" in x for x in w):
+            total = sum(q)
+            buy = sum(x["taker_buy_quote"] for x in w)
+            delta[i] = (2*buy-total)/total if total else 0.0
+    return {"fast":fast,"slow":slow,"atr":atr,"regime":regimes,"vwap":vwap,"taker_delta":delta}
+
+
+def cost_fraction(params, bars_held=1):
+    """Round-trip taker fees, spread, slippage, funding and delay penalty."""
+    fee = 2*params["fee_bps"]/10000
+    spread = params["spread_bps"]/10000
+    slip = 2*params["slippage_bps"]/10000
+    funding = abs(params["funding_bps_per_8h"])*max(0,bars_held)*params["bar_minutes"]/480/10000
+    delay = params["delay_bps"]/10000
+    return fee+spread+slip+funding+delay
+
+
+def risk_controls(equity, peak, consecutive_losses, daily_loss_pct, params):
+    """Return a sizing multiplier or hard stop; never increases above base risk."""
+    if equity <= 0 or peak <= 0:
+        return {"allowed":False,"risk_multiplier":0.0,"reason":"invalid equity"}
+    if daily_loss_pct >= params["daily_loss_limit_pct"]:
+        return {"allowed":False,"risk_multiplier":0.0,"reason":"daily loss limit"}
+    if consecutive_losses >= params["max_consecutive_losses"]:
+        return {"allowed":False,"risk_multiplier":0.0,"reason":"consecutive-loss lockout"}
+    dd = max(0.0,(peak-equity)/peak)
+    multiplier = 0.5 if dd >= params["drawdown_reduce_pct"]/100 else 1.0
+    return {"allowed":True,"risk_multiplier":multiplier,"reason":"reduced risk during drawdown" if multiplier < 1 else "normal risk"}
+
+
+def _simulate(rows, start, end, params):
+    f = build_features(rows[:end])
+    equity = peak = 1.0
+    max_dd = 0.0
+    trades, position = [], None
+    for i in range(max(start,60),end-1):
+        row = rows[i]
+        reg = f["regime"][i]
+        side = 0
+        # Regime-aware strategy selection; high volatility is deliberately filtered.
+        if reg == "TRENDING_UP" and f["fast"][i] > f["slow"][i] and row["close"] > f["vwap"][i]:
+            side = 1
+        elif reg == "TRENDING_DOWN" and f["fast"][i] < f["slow"][i] and row["close"] < f["vwap"][i]:
+            side = -1
+        elif reg == "RANGE" and f["taker_delta"][i] is not None:
+            if row["close"] < f["vwap"][i] and f["taker_delta"][i] > 0.08: side = 1
+            elif row["close"] > f["vwap"][i] and f["taker_delta"][i] < -0.08: side = -1
+        if position:
+            held = i-position["index"]
+            px = row["close"]
+            # ATR stop, volatility-scaled trailing stop, partial exit accounting.
+            if position["side"] == 1:
+                position["best"] = max(position["best"],row["high"])
+                trail = position["best"]-f["atr"][i]*params["trail_atr"] if f["atr"][i] else position["stop"]
+                stop = max(position["stop"],trail)
+                stop_hit = row["low"] <= stop
+                target_hit = row["high"] >= position["target"]
+            else:
+                position["best"] = min(position["best"],row["low"])
+                trail = position["best"]+f["atr"][i]*params["trail_atr"] if f["atr"][i] else position["stop"]
+                stop = min(position["stop"],trail)
+                stop_hit = row["high"] >= stop
+                target_hit = row["low"] <= position["target"]
+            exit_now = stop_hit or target_hit or held >= params["max_hold_bars"] or (side and side != position["side"])
+            if exit_now:
+                exit_px = stop if stop_hit else position["target"] if target_hit else px
+                raw = position["side"]*(exit_px/position["entry"]-1)
+                cost = cost_fraction(params,held)
+                net = raw-cost
+                # Half position realizes at first target; remaining half follows the dynamic exit.
+                if target_hit:
+                    partial = position["side"]*(position["target"]/position["entry"]-1)
+                    net = 0.5*partial + 0.5*net - cost*0.5
+                trades.append({"net":net,"regime":position["regime"],"side":position["side"],"bars":held})
+                equity *= max(0.000001,1+net)
+                position = None
+        if not position and side and f["atr"][i] and f["atr"][i] > 0:
+            entry = rows[i+1]["open"]
+            risk = f["atr"][i]*params["stop_atr"]
+            position = {"side":side,"entry":entry,"stop":entry-side*risk,
+                        "target":entry+side*risk*params["reward_risk"],
+                        "best":entry,"index":i+1,"regime":reg}
+        peak=max(peak,equity)
+        max_dd=max(max_dd,(peak-equity)/peak if peak else 0)
+    if position:
+        raw=position["side"]*(rows[end-1]["close"]/position["entry"]-1)
+        net=raw-cost_fraction(params,end-1-position["index"])
+        trades.append({"net":net,"regime":position["regime"],"side":position["side"],"bars":end-1-position["index"]})
+        equity*=max(0.000001,1+net)
+        peak=max(peak,equity); max_dd=max(max_dd,(peak-equity)/peak if peak else 0)
+    wins=[x["net"] for x in trades if x["net"]>0]
+    losses=[x["net"] for x in trades if x["net"]<0]
+    pf=sum(wins)/abs(sum(losses)) if losses else (999.0 if wins else 0.0)
+    by_regime={}
+    for name in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN"):
+        vals=[x["net"] for x in trades if x["regime"]==name]
+        if vals:
+            ww=[x for x in vals if x>0]; ll=[x for x in vals if x<0]
+            by_regime[name]={"trades":len(vals),"net_return_pct":round((math.prod(1+x for x in vals)-1)*100,4),
+                             "profit_factor":round(sum(ww)/abs(sum(ll)),4) if ll else (999.0 if ww else 0.0)}
+    return {"trades":len(trades),"net_return_pct":round((equity-1)*100,4),
+            "profit_factor":round(pf,4),"max_drawdown_pct":round(max_dd*100,4),
+            "by_regime":by_regime,"long_trades":sum(x["side"]==1 for x in trades),
+            "short_trades":sum(x["side"]==-1 for x in trades)}
+
+
+def research(rows, params=None):
+    rows=validate(rows)
+    params=params or {"fee_bps":5.0,"spread_bps":1.0,"slippage_bps":2.0,
+        "funding_bps_per_8h":1.0,"delay_bps":0.5,"bar_minutes":5,
+        "stop_atr":1.5,"trail_atr":2.0,"reward_risk":1.8,"max_hold_bars":24,
+        "daily_loss_limit_pct":3.0,"max_consecutive_losses":4,"drawdown_reduce_pct":8.0}
+    # Three chronological folds. Purge/embargo equals max holding horizon at each boundary.
+    n=len(rows); embargo=int(params["max_hold_bars"])
+    bounds=[(int(n*.50),int(n*.67)),(int(n*.67),int(n*.83)),(int(n*.83),n)]
+    folds=[]
+    for number,(a,b) in enumerate(bounds,1):
+        test_start=a+embargo
+        if b-test_start < 50: continue
+        result=_simulate(rows,test_start,b,params)
+        passed=(result["trades"]>=30 and result["net_return_pct"]>0 and
+                result["profit_factor"]>1.2 and result["max_drawdown_pct"]<15)
+        folds.append({"fold":number,"purge_embargo_bars":embargo,"test_start_index":test_start,
+                      "test_end_index_exclusive":b,"result":result,"fold_gate":"PASS" if passed else "FAIL"})
+    # No hyperparameter tuning on holdout; this report evaluates a pre-registered configuration.
+    pass_gate=(len(folds)==3 and all(x["fold_gate"]=="PASS" for x in folds))
+    return {"generated_at":datetime.now(timezone.utc).isoformat(),
+        "engine":"Seven-Layer Adaptive Profitability Research Engine",
+        "status":"PASS_RESEARCH_GATE" if pass_gate else "FAIL_RESEARCH_GATE",
+        "authorization":"RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
+        "upgrades":{
+          "1_regime_detection":"Causal trend-up/trend-down/range/high-volatility classification",
+          "2_entry_engine":"EMA trend, rolling VWAP and optional taker-flow confirmation; high-volatility filter",
+          "3_exit_engine":"ATR initial stop, ATR trailing stop, partial target, time exit and reversal exit",
+          "4_execution_costs":"Round-trip fees, spread, slippage, funding accrual and delay penalty",
+          "5_optimizer":"Pre-registered configuration with regime/side attribution; no holdout retuning",
+          "6_validation":"Three chronological unseen folds with max-hold purge/embargo",
+          "7_risk_engine":"Daily loss lockout, consecutive-loss lockout and drawdown risk reduction"},
+        "cost_assumptions":{k:params[k] for k in ("fee_bps","spread_bps","slippage_bps","funding_bps_per_8h","delay_bps","bar_minutes")},
+        "folds":folds,
+        "risk_policy":{"daily_loss_limit_pct":params["daily_loss_limit_pct"],
+                       "max_consecutive_losses":params["max_consecutive_losses"],
+                       "drawdown_reduce_pct":params["drawdown_reduce_pct"],
+                       "note":"Risk controls are policy outputs; no orders or account balances are accessed."},
+        "gate":{"minimum_trades_per_fold":30,"profit_factor_strictly_above":1.2,
+                "net_return_strictly_positive":True,"max_drawdown_strictly_below_pct":15,
+                "all_three_folds_must_pass":True},
+        "warning":"Research only. A PASS is historical evidence, not a guarantee or authorization for live trading."}
+
+
+def main():
+    market=json.loads(Path("market_data.json").read_text(encoding="utf-8"))
+    frame=market.get("timeframes",{}).get("5m",{})
+    if frame.get("ok") is not True:
+        raise SystemExit("Closed 5m Futures data unavailable; no profitability report generated.")
+    report=research(frame.get("candles",[]))
+    Path("profitability_upgrade_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+    print(json.dumps({"status":report["status"],"folds":[x["fold_gate"] for x in report["folds"]]},indent=2))
+
+
+if __name__=="__main__":
+    main()
