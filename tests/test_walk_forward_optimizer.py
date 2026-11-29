@@ -93,7 +93,7 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         self.assertTrue(all(x["range_adx_max"] < x["trend_adx_min"] for x in grid))
 
     def test_report_is_research_only_and_has_three_folds(self):
-        report = OPT.walk_forward(candles())
+        report = OPT.walk_forward(candles(1500))
         self.assertEqual(report["authorization"], "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL")
         self.assertEqual(len(report["folds"]), 3)
         self.assertIn(report["status"], ("PASS_RESEARCH_GATE", "FAIL_RESEARCH_GATE"))
