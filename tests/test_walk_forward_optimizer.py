@@ -44,6 +44,31 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         self.assertIsNotNone(values[13])
         self.assertGreater(values[13], 0)
 
+    def test_adx_warmup_and_no_future_data_leakage(self):
+        rows = candles(100)
+        values = OPT.adx_series(rows, 14)
+        self.assertIsNone(values[26])
+        self.assertIsNotNone(values[27])
+        self.assertTrue(all(0.0 <= x <= 100.0 for x in values[27:]))
+        extended = OPT.adx_series(rows + candles(10)[-10:], 14)
+        self.assertEqual(values[:90], extended[:90])
+
+    def test_adx_blocks_weak_trend_entries(self):
+        rows = candles(100)
+        closes = [x["close"] for x in rows]
+        fast, slow = OPT.ema(closes, 8), OPT.ema(closes, 40)
+        momentum = [60.0] * len(rows)
+        atrs = OPT.atr_series(rows)
+        weak_adx = [5.0] * len(rows)
+        params = {"slow": 40, "trend_atr_spread": 0.0, "volume_multiple": 0.0,
+                  "range_rsi_low": 35, "range_rsi_high": 65,
+                  "trend_rsi_long": 68, "trend_rsi_short": 32, "min_adx": 20}
+        side, regime, reason = OPT.entry_setup(rows, 80, fast, slow, momentum,
+                                               atrs, params, weak_adx)
+        self.assertEqual(side, 0)
+        self.assertEqual(regime, "TREND")
+        self.assertIn("ADX", reason)
+
     def test_range_setup_requires_sweep_and_volume(self):
         rows = candles(60)
         closes = [x["close"] for x in rows]
