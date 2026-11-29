@@ -1,18 +1,16 @@
 {
-  "engine": "BTC ADX Regime + Liquidity Sweep + Robust Walk-Forward Optimizer",
+  "engine": "BTC Regime + Liquidity Sweep + ATR Walk-Forward Optimizer",
   "status": "FAIL_RESEARCH_GATE",
   "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
   "data_candles": 2999,
   "fee_bps_per_side": 5.0,
   "slippage_bps_per_side": 2.0,
-  "parameter_search_count": 192,
-  "selection_method": "Median performance across three chronological training subwindows; no test-fold tuning.",
   "strategy_components": [
-    "EMA trend structure with Wilder ADX strength confirmation",
-    "Low-ADX range-only liquidity sweep and reclaim with volume confirmation",
+    "trend/range regime separation",
+    "20-bar liquidity sweep and reclaim with volume confirmation",
     "ATR stop-loss and risk/reward take-profit",
-    "Maximum holding period and conservative stop-first intrabar assumption",
-    "Out-of-sample test repeated at 1.5x fee and slippage assumptions"
+    "maximum holding period",
+    "conservative stop-first intrabar assumption"
   ],
   "folds": [
     {
@@ -20,82 +18,35 @@
       "status": "SCORED",
       "parameters": {
         "fast": 8,
-        "slow": 40,
+        "slow": 80,
         "rsi_period": 14,
         "atr_period": 14,
-        "adx_period": 14,
-        "trend_atr_spread": 0.5,
-        "trend_adx_min": 22.0,
-        "range_adx_max": 16.0,
+        "trend_atr_spread": 0.45,
         "trend_rsi_long": 68,
         "trend_rsi_short": 32,
         "range_rsi_low": 35,
         "range_rsi_high": 65,
         "volume_multiple": 1.0,
-        "stop_atr": 1.5,
+        "stop_atr": 1.75,
         "reward_risk": 2.0,
         "max_hold_bars": 24
       },
       "training": {
-        "trades": 50,
-        "win_rate_pct": 44.0,
-        "net_return_pct": -0.613,
-        "max_drawdown_pct": 9.862,
-        "profit_factor": 0.972,
-        "trend_entries": 50,
-        "range_sweep_entries": 0
-      },
-      "robust_training": {
-        "score": -2.0855,
-        "subwindows": [
-          {
-            "trades": 15,
-            "win_rate_pct": 46.67,
-            "net_return_pct": 0.8715,
-            "max_drawdown_pct": 2.8242,
-            "profit_factor": 1.1706,
-            "trend_entries": 15,
-            "range_sweep_entries": 0
-          },
-          {
-            "trades": 17,
-            "win_rate_pct": 52.94,
-            "net_return_pct": -0.1255,
-            "max_drawdown_pct": 2.9415,
-            "profit_factor": 0.9845,
-            "trend_entries": 17,
-            "range_sweep_entries": 0
-          },
-          {
-            "trades": 17,
-            "win_rate_pct": 29.41,
-            "net_return_pct": -1.6695,
-            "max_drawdown_pct": 8.0451,
-            "profit_factor": 0.729,
-            "trend_entries": 17,
-            "range_sweep_entries": 0
-          }
-        ],
-        "median_return_pct": -0.1255,
-        "median_drawdown_pct": 2.9415,
-        "median_profit_factor": 0.9845
+        "trades": 63,
+        "win_rate_pct": 36.51,
+        "net_return_pct": -2.2904,
+        "max_drawdown_pct": 9.2884,
+        "profit_factor": 0.8899,
+        "trend_entries": 62,
+        "range_sweep_entries": 1
       },
       "unseen_test": {
-        "trades": 19,
-        "win_rate_pct": 31.58,
-        "net_return_pct": -4.1346,
-        "max_drawdown_pct": 5.9946,
-        "profit_factor": 0.4521,
-        "trend_entries": 19,
-        "range_sweep_entries": 0
-      },
-      "stressed_cost_unseen_test": {
-        "trades": 19,
-        "win_rate_pct": 26.32,
-        "net_return_pct": -5.4055,
-        "max_drawdown_pct": 7.111,
-        "profit_factor": 0.3592,
-        "trend_entries": 19,
+        "trades": 29,
+        "win_rate_pct": 37.93,
+        "net_return_pct": -4.071,
+        "max_drawdown_pct": 5.716,
+        "profit_factor": 0.6149,
+        "trend_entries": 29,
         "range_sweep_entries": 0
       }
     },
@@ -104,166 +55,72 @@
       "status": "SCORED",
       "parameters": {
         "fast": 12,
-        "slow": 60,
+        "slow": 80,
         "rsi_period": 14,
         "atr_period": 14,
-        "adx_period": 14,
-        "trend_atr_spread": 0.3,
-        "trend_adx_min": 22.0,
-        "range_adx_max": 16.0,
+        "trend_atr_spread": 0.45,
         "trend_rsi_long": 68,
         "trend_rsi_short": 32,
         "range_rsi_low": 35,
         "range_rsi_high": 65,
         "volume_multiple": 1.0,
-        "stop_atr": 1.5,
+        "stop_atr": 1.75,
         "reward_risk": 1.5,
         "max_hold_bars": 24
       },
       "training": {
-        "trades": 77,
-        "win_rate_pct": 49.35,
-        "net_return_pct": -3.3629,
-        "max_drawdown_pct": 8.7289,
-        "profit_factor": 0.8626,
-        "trend_entries": 77,
-        "range_sweep_entries": 0
-      },
-      "robust_training": {
-        "score": -3.946850000000001,
-        "subwindows": [
-          {
-            "trades": 26,
-            "win_rate_pct": 57.69,
-            "net_return_pct": -0.402,
-            "max_drawdown_pct": 2.9649,
-            "profit_factor": 0.9606,
-            "trend_entries": 26,
-            "range_sweep_entries": 0
-          },
-          {
-            "trades": 29,
-            "win_rate_pct": 41.38,
-            "net_return_pct": -2.6203,
-            "max_drawdown_pct": 8.5714,
-            "profit_factor": 0.6998,
-            "trend_entries": 29,
-            "range_sweep_entries": 0
-          },
-          {
-            "trades": 23,
-            "win_rate_pct": 47.83,
-            "net_return_pct": -1.1439,
-            "max_drawdown_pct": 4.017,
-            "profit_factor": 0.8392,
-            "trend_entries": 23,
-            "range_sweep_entries": 0
-          }
-        ],
-        "median_return_pct": -1.1439,
-        "median_drawdown_pct": 4.017,
-        "median_profit_factor": 0.8392
+        "trades": 101,
+        "win_rate_pct": 44.55,
+        "net_return_pct": -6.0793,
+        "max_drawdown_pct": 11.5784,
+        "profit_factor": 0.8156,
+        "trend_entries": 99,
+        "range_sweep_entries": 2
       },
       "unseen_test": {
-        "trades": 24,
+        "trades": 33,
         "win_rate_pct": 33.33,
-        "net_return_pct": -4.3455,
-        "max_drawdown_pct": 4.8125,
-        "profit_factor": 0.3399,
-        "trend_entries": 24,
-        "range_sweep_entries": 0
-      },
-      "stressed_cost_unseen_test": {
-        "trades": 24,
-        "win_rate_pct": 33.33,
-        "net_return_pct": -5.9429,
-        "max_drawdown_pct": 6.2058,
-        "profit_factor": 0.2195,
-        "trend_entries": 24,
-        "range_sweep_entries": 0
+        "net_return_pct": -6.044,
+        "max_drawdown_pct": 6.7279,
+        "profit_factor": 0.3495,
+        "trend_entries": 32,
+        "range_sweep_entries": 1
       }
     },
     {
       "fold": 3,
       "status": "SCORED",
       "parameters": {
-        "fast": 12,
-        "slow": 60,
+        "fast": 8,
+        "slow": 80,
         "rsi_period": 14,
         "atr_period": 14,
-        "adx_period": 14,
-        "trend_atr_spread": 0.5,
-        "trend_adx_min": 22.0,
-        "range_adx_max": 20.0,
+        "trend_atr_spread": 0.45,
         "trend_rsi_long": 68,
         "trend_rsi_short": 32,
         "range_rsi_low": 35,
         "range_rsi_high": 65,
         "volume_multiple": 1.0,
-        "stop_atr": 1.5,
-        "reward_risk": 1.5,
+        "stop_atr": 1.75,
+        "reward_risk": 2.0,
         "max_hold_bars": 24
       },
       "training": {
-        "trades": 99,
-        "win_rate_pct": 48.48,
-        "net_return_pct": -5.9972,
-        "max_drawdown_pct": 8.0222,
-        "profit_factor": 0.7947,
-        "trend_entries": 98,
-        "range_sweep_entries": 1
-      },
-      "robust_training": {
-        "score": -4.9167000000000005,
-        "subwindows": [
-          {
-            "trades": 33,
-            "win_rate_pct": 57.58,
-            "net_return_pct": 0.2784,
-            "max_drawdown_pct": 2.8942,
-            "profit_factor": 1.0378,
-            "trend_entries": 33,
-            "range_sweep_entries": 0
-          },
-          {
-            "trades": 29,
-            "win_rate_pct": 44.83,
-            "net_return_pct": -1.6983,
-            "max_drawdown_pct": 7.9305,
-            "profit_factor": 0.8205,
-            "trend_entries": 29,
-            "range_sweep_entries": 0
-          },
-          {
-            "trades": 37,
-            "win_rate_pct": 43.24,
-            "net_return_pct": -4.2733,
-            "max_drawdown_pct": 4.5647,
-            "profit_factor": 0.5865,
-            "trend_entries": 36,
-            "range_sweep_entries": 1
-          }
-        ],
-        "median_return_pct": -1.6983,
-        "median_drawdown_pct": 4.5647,
-        "median_profit_factor": 0.8205
+        "trades": 118,
+        "win_rate_pct": 35.59,
+        "net_return_pct": -9.6055,
+        "max_drawdown_pct": 14.3125,
+        "profit_factor": 0.7334,
+        "trend_entries": 116,
+        "range_sweep_entries": 2
       },
       "unseen_test": {
-        "trades": 26,
-        "win_rate_pct": 42.31,
-        "net_return_pct": -3.784,
-        "max_drawdown_pct": 3.9937,
-        "profit_factor": 0.2611,
-        "trend_entries": 25,
-        "range_sweep_entries": 1
-      },
-      "stressed_cost_unseen_test": {
-        "trades": 26,
-        "win_rate_pct": 30.77,
-        "net_return_pct": -5.5235,
-        "max_drawdown_pct": 5.617,
-        "profit_factor": 0.1076,
-        "trend_entries": 25,
+        "trades": 30,
+        "win_rate_pct": 26.67,
+        "net_return_pct": -5.1989,
+        "max_drawdown_pct": 6.2022,
+        "profit_factor": 0.2769,
+        "trend_entries": 29,
         "range_sweep_entries": 1
       }
     }
@@ -271,17 +128,12 @@
   "summary": {
     "scored_folds": 3,
     "positive_unseen_folds": 0,
-    "positive_stressed_unseen_folds": 0,
-    "aggregate_unseen_return_pct": -12.2641,
-    "aggregate_stressed_unseen_return_pct": -16.8719,
-    "max_unseen_drawdown_pct": 5.9946,
-    "max_stressed_unseen_drawdown_pct": 7.111
+    "aggregate_unseen_return_pct": -15.3139
   },
   "risk_model_notes": [
     "Open positions are marked to market each candle for drawdown measurement.",
     "Stop gaps fill at the adverse candle open; same-candle stop/target ambiguity is resolved stop-first.",
-    "Fees and slippage apply on both sides; stress test multiplies both assumptions by 1.5.",
-    "This OHLCV model does not include funding, queue position, market impact or liquidation mechanics."
+    "Profit targets use conservative target-price fills; fees and slippage apply on both sides."
   ],
-  "warning": "Historical walk-forward results do not guarantee future profit. A PASS is research evidence only, not live authorization or a profit guarantee. This module never places orders."
+  "warning": "Historical walk-forward results do not guarantee future profit. This module does not authorize LONG/SHORT signals or place orders."
 }
