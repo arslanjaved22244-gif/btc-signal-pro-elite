@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import talib
 import vectorbt as vbt
+from walk_forward_optimizer import walk_forward
 
 TIMEFRAME = "15m"
 LIMIT = 1000
@@ -94,6 +95,13 @@ def main():
     if len(frame) < 250 or not frame["timestamp"].is_monotonic_increasing:
         raise RuntimeError("Candle history is incomplete or not chronological")
     frame["time"] = pd.to_datetime(frame["timestamp"], unit="ms", utc=True)
+    # Evaluate the repository's cost-aware three-fold optimizer on these same closed candles.
+    optimizer_candles = [
+        {"time": int(row.timestamp), "open": float(row.open), "high": float(row.high),
+         "low": float(row.low), "close": float(row.close), "volume": float(row.volume)}
+        for row in frame.itertuples(index=False)
+    ]
+    walk_forward_report = walk_forward(optimizer_candles, fee_bps=5.0, slippage_bps=2.0)
     close = frame["close"].astype(float)
     high = frame["high"].astype(float)
     low = frame["low"].astype(float)
@@ -165,6 +173,7 @@ def main():
             "note": "Assumptions must be replaced with actual fee tier and realistic slippage."
         },
         "vectorbt_metrics": stats_json,
+        "walk_forward_optimizer": walk_forward_report,
         "strategy": "EMA20/EMA50 trend + RSI14 + 5% relative volume confirmation; exit on EMA20 loss or RSI reversal.",
         "warning": "One-symbol research run. Historical metrics are not proof of future profitability and do not affect the validated production signal."
     }
@@ -176,7 +185,9 @@ def main():
         "symbol": symbol,
         "candles": len(frame),
         "latest_candidate": latest_direction,
-        "metrics": {k: stats_json.get(k) for k in ("Total Trades", "Win Rate [%]", "Total Return [%]", "Max Drawdown [%]", "Profit Factor")}
+        "metrics": {k: stats_json.get(k) for k in ("Total Trades", "Win Rate [%]", "Total Return [%]", "Max Drawdown [%]", "Profit Factor")},
+        "walk_forward_status": walk_forward_report["status"],
+        "walk_forward_summary": walk_forward_report["summary"]
     }, indent=2))
 
 
