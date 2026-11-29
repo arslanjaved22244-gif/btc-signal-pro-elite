@@ -101,6 +101,24 @@ class WalkForwardOptimizerTests(unittest.TestCase):
             self.assertIn("profit_factor", side)
             self.assertIn("net_return_pct_compounded", side)
 
+    def test_squeeze_release_requires_compression_expansion_and_breakout(self):
+        rows = []
+        price = 1000.0
+        for i in range(105):
+            width = 10.0 if i < 100 else 1.0
+            rows.append({"time": 1700000000000 + i * 300000,
+                         "open": price, "high": price + width,
+                         "low": price - width, "close": price,
+                         "volume": 100.0})
+        rows.append({"time": 1700000000000 + 105 * 300000,
+                     "open": price, "high": price + 30,
+                     "low": price - 1, "close": price + 25,
+                     "volume": 200.0})
+        atrs = OPT.atr_series(rows, 14)
+        side, reason = OPT.squeeze_release_signal(rows, 105, atrs, 1.0)
+        self.assertEqual(side, 1)
+        self.assertIn("squeeze release", reason)
+
     def test_costs_cannot_be_negative(self):
         with self.assertRaises(ValueError):
             OPT.walk_forward(candles(), fee_bps=-1)
