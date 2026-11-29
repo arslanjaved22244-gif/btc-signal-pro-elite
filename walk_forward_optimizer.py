@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Cost-aware walk-forward research optimizer for BTCUSDT OHLCV candles.
-
-Input: JSON array of closed candles: [{time, open, high, low, close, volume}, ...]
-No exchange credentials, no order placement. Results are research only.
-"""
+"""Cost-aware walk-forward BTC strategy research. Research only; never places orders."""
 import argparse
 import itertools
 import json
@@ -24,28 +20,39 @@ def ema(values, period):
 def rsi(values, period=14):
     if len(values) <= period:
         return [50.0] * len(values)
-    gains, losses = [], []
-    for a, b in zip(values[:-1], values[1:]):
-        gains.append(max(float(b) - float(a), 0.0))
-        losses.append(max(float(a) - float(b), 0.0))
-    avg_gain = sum(gains[:period]) / period
-    avg_loss = sum(losses[:period]) / period
+    changes = [float(b) - float(a) for a, b in zip(values[:-1], values[1:])]
+    gain = sum(max(x, 0.0) for x in changes[:period]) / period
+    loss = sum(max(-x, 0.0) for x in changes[:period]) / period
     out = [50.0] * period
     def value(g, l):
         return 100.0 if l == 0 and g > 0 else (50.0 if l == 0 else 100.0 - 100.0 / (1.0 + g / l))
-    out.append(value(avg_gain, avg_loss))
-    for i in range(period, len(gains)):
-        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
-        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
-        out.append(value(avg_gain, avg_loss))
+    out.append(value(gain, loss))
+    for change in changes[period:]:
+        gain = (gain * (period - 1) + max(change, 0.0)) / period
+        loss = (loss * (period - 1) + max(-change, 0.0)) / period
+        out.append(value(gain, loss))
     return out[:len(values)]
+
+
+def atr_series(candles, period=14):
+    out = [None] * len(candles)
+    trs = []
+    for i, row in enumerate(candles):
+        if i == 0:
+            trs.append(float(row["high"]) - float(row["low"]))
+        else:
+            prev = float(candles[i - 1]["close"])
+            trs.append(max(float(row["high"]) - float(row["low"]),
+                           abs(float(row["high"]) - prev), abs(float(row["low"]) - prev)))
+        if i >= period - 1:
+            out[i] = sum(trs[i - period + 1:i + 1]) / period
+    return out
 
 
 def validate_candles(candles):
     if not isinstance(candles, list) or len(candles) < 500:
         raise ValueError("At least 500 closed candles are required for three walk-forward folds")
-    previous = None
-    clean = []
+    previous, clean = None, []
     for row in candles:
         c = {k: float(row[k]) for k in ("open", "high", "low", "close", "volume")}
         if not all(math.isfinite(v) for v in c.values()):
@@ -62,65 +69,105 @@ def validate_candles(candles):
     return clean
 
 
-def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
-    """One-position-at-a-time EMA trend strategy; signal at close, fill next open.
+def entry_setup(candles, i, fast, slow, momentum, atrs, params):
+    """Return (side, regime, reason) using only the current and prior closed bars."""
+    if i < max(params["slow"], 25) or atrs[i] is None or atrs[i] <= 0:
+        return 0, "WARMUP", "insufficient indicator history"
+    row = candles[i]
+    close, high, low = row["close"], row["high"], row["low"]
+    a = atrs[i]
+    spread = abs(fast[i] - slow[i]) / a
+    trend = spread >= params["trend_atr_spread"]
+    prior = candles[i - 20:i]
+    prior_high = max(x["high"] for x in prior)
+    prior_low = min(x["low"] for x in prior)
+    avg_volume = sum(x["volume"] for x in prior[-14:]) / 14.0
+    volume_ok = avg_volume <= 0 or row["volume"] >= avg_volume * params["volume_multiple"]
+    bullish_sweep = low < prior_low and close > prior_low and volume_ok
+    bearish_sweep = high > prior_high and close < prior_high and volume_ok
+    if trend:
+        if fast[i] > slow[i] and close > fast[i] and 50 <= momentum[i] <= params["trend_rsi_long"]:
+            return 1, "TREND", "EMA trend + RSI momentum"
+        if fast[i] < slow[i] and close < fast[i] and params["trend_rsi_short"] <= momentum[i] <= 50:
+            return -1, "TREND", "EMA trend + RSI momentum"
+    else:
+        # Range regime: fade only an extended move that also sweeps and reclaims liquidity.
+        if bullish_sweep and momentum[i] <= params["range_rsi_low"]:
+            return 1, "RANGE", "bullish liquidity sweep + reclaim + volume"
+        if bearish_sweep and momentum[i] >= params["range_rsi_high"]:
+            return -1, "RANGE", "bearish liquidity sweep + reclaim + volume"
+    return 0, "TREND" if trend else "RANGE", "no confirmed setup"
 
-    Indicators are calculated on the full input, while score_start allows a
-    preceding context window to warm them up without scoring warm-up trades.
-    """
+
+def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
+    """One position at a time; next-open entry, ATR stop/target, conservative stop-first fills."""
     closes = [c["close"] for c in candles]
-    fast = ema(closes, params["fast"])
-    slow = ema(closes, params["slow"])
-    momentum = rsi(closes, params["rsi_period"])
-    position, entry, equity = 0, 0.0, 1.0
-    trades, curve = [], [equity]
+    fast, slow = ema(closes, params["fast"]), ema(closes, params["slow"])
+    momentum, atrs = rsi(closes, params["rsi_period"]), atr_series(candles, params["atr_period"])
     cost = (fee_bps + slippage_bps) / 10000.0
-    for i in range(max(1, score_start), len(candles) - 1):
-        desired = position
-        if fast[i] > slow[i] and momentum[i] >= params["long_rsi"]:
-            desired = 1
-        elif fast[i] < slow[i] and momentum[i] <= params["short_rsi"]:
-            desired = -1
-        else:
-            desired = 0
-        if desired != position:
-            if position:
-                exit_price = candles[i + 1]["open"] * (1.0 - position * cost)
-                gross = position * (exit_price / entry - 1.0)
-                net = gross
-                equity *= max(0.0, 1.0 + net)
+    equity, peak, max_dd = 1.0, 1.0, 0.0
+    trades, position, regimes = [], None, {"TREND": 0, "RANGE": 0}
+    for i in range(max(score_start, 1), len(candles) - 1):
+        row = candles[i]
+        if position:
+            side = position["side"]
+            stop_hit = row["low"] <= position["stop"] if side == 1 else row["high"] >= position["stop"]
+            target_hit = row["high"] >= position["target"] if side == 1 else row["low"] <= position["target"]
+            exit_price = None
+            if stop_hit:  # conservative if both stop and target trade within one candle
+                exit_price = position["stop"]
+            elif target_hit:
+                exit_price = position["target"]
+            elif i - position["entry_index"] >= params["max_hold_bars"]:
+                exit_price = row["close"]
+            if exit_price is not None:
+                fill = exit_price * (1.0 - side * cost)
+                net = side * (fill / position["entry"] - 1.0)
                 trades.append(net)
-            if desired:
-                entry = candles[i + 1]["open"] * (1.0 + desired * cost)
-            position = desired
-        curve.append(equity)
-    if position:
-        exit_price = candles[-1]["close"] * (1.0 - position * cost)
-        net = position * (exit_price / entry - 1.0)
-        equity *= max(0.0, 1.0 + net)
-        trades.append(net)
-    peak, max_dd = 1.0, 0.0
-    for point in curve + [equity]:
-        peak = max(peak, point)
+                equity *= max(0.0, 1.0 + net)
+                position = None
+        if not position:
+            side, regime, _ = entry_setup(candles, i, fast, slow, momentum, atrs, params)
+            if side:
+                next_open = candles[i + 1]["open"]
+                entry = next_open * (1.0 + side * cost)
+                risk = atrs[i] * params["stop_atr"]
+                position = {"side": side, "entry": entry,
+                            "stop": next_open - side * risk,
+                            "target": next_open + side * risk * params["reward_risk"],
+                            "entry_index": i + 1}
+                regimes[regime] += 1
+        peak = max(peak, equity)
         if peak:
-            max_dd = max(max_dd, (peak - point) / peak)
-    wins = sum(1 for x in trades if x > 0)
+            max_dd = max(max_dd, (peak - equity) / peak)
+    if position:
+        last = candles[-1]["close"] * (1.0 - position["side"] * cost)
+        net = position["side"] * (last / position["entry"] - 1.0)
+        trades.append(net)
+        equity *= max(0.0, 1.0 + net)
+        peak = max(peak, equity)
+        if peak:
+            max_dd = max(max_dd, (peak - equity) / peak)
+    wins = sum(x > 0 for x in trades)
+    gross_win, gross_loss = sum(x for x in trades if x > 0), abs(sum(x for x in trades if x < 0))
     return {
         "trades": len(trades), "win_rate_pct": round(100 * wins / len(trades), 2) if trades else 0.0,
         "net_return_pct": round((equity - 1.0) * 100, 4),
         "max_drawdown_pct": round(max_dd * 100, 4),
-        "profit_factor": round(sum(x for x in trades if x > 0) / abs(sum(x for x in trades if x < 0)), 4)
-            if any(x < 0 for x in trades) else (999.0 if any(x > 0 for x in trades) else 0.0),
+        "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (999.0 if gross_win else 0.0),
+        "trend_entries": regimes["TREND"], "range_sweep_entries": regimes["RANGE"]
     }
 
 
 def parameter_grid():
-    for fast, slow, long_rsi, short_rsi in itertools.product(
-        (8, 12, 18), (30, 50, 80), (50, 52), (48, 50)
+    for fast, slow, spread, stop, rr, vol in itertools.product(
+        (8, 12, 18), (40, 60, 80), (0.25, 0.45), (1.25, 1.75), (1.5, 2.0), (1.0, 1.2)
     ):
-        if fast < slow and short_rsi < long_rsi:
-            yield {"fast": fast, "slow": slow, "rsi_period": 14,
-                   "long_rsi": long_rsi, "short_rsi": short_rsi}
+        if fast < slow:
+            yield {"fast": fast, "slow": slow, "rsi_period": 14, "atr_period": 14,
+                   "trend_atr_spread": spread, "trend_rsi_long": 68, "trend_rsi_short": 32,
+                   "range_rsi_low": 35, "range_rsi_high": 65, "volume_multiple": vol,
+                   "stop_atr": stop, "reward_risk": rr, "max_hold_bars": 24}
 
 
 def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
@@ -128,49 +175,43 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
         raise ValueError("Fees and slippage must be non-negative")
     candles = validate_candles(candles)
     n = len(candles)
-    # Three chronological folds: optimize only on each training segment,
-    # then score the immediately following unseen segment.
-    folds = []
     boundaries = [(0, int(n * .50), int(n * .67)),
-                  (0, int(n * .67), int(n * .83)),
-                  (0, int(n * .83), n)]
+                  (0, int(n * .67), int(n * .83)), (0, int(n * .83), n)]
+    folds = []
     for fold_no, (train_start, train_end, test_end) in enumerate(boundaries, 1):
-        train = candles[train_start:train_end]
-        test = candles[train_end:test_end]
+        train, test = candles[train_start:train_end], candles[train_end:test_end]
         if len(train) < 250 or len(test) < 50:
             continue
         candidates = []
         for params in parameter_grid():
             result = simulate(train, params, fee_bps, slippage_bps, score_start=200)
             if result["trades"] >= 5:
-                # Favor positive net return while penalizing drawdown.
-                objective = result["net_return_pct"] - 0.75 * result["max_drawdown_pct"]
+                objective = (result["net_return_pct"] - 0.75 * result["max_drawdown_pct"]
+                             + min(result["profit_factor"], 3.0) * 0.5)
                 candidates.append((objective, params, result))
         if not candidates:
             folds.append({"fold": fold_no, "status": "INSUFFICIENT_TRAINING_TRADES"})
             continue
         _, best_params, train_result = max(candidates, key=lambda x: x[0])
-        # Warm indicators with the preceding 200 training candles; score test only.
-        test_context = train[-200:] + test
-        test_result = simulate(test_context, best_params, fee_bps, slippage_bps, score_start=200)
+        test_result = simulate(train[-200:] + test, best_params, fee_bps, slippage_bps, score_start=200)
         folds.append({"fold": fold_no, "status": "SCORED", "parameters": best_params,
                       "training": train_result, "unseen_test": test_result})
     scored = [f for f in folds if f.get("status") == "SCORED"]
     positive = [f for f in scored if f["unseen_test"]["net_return_pct"] > 0
-                and f["unseen_test"]["trades"] >= 3]
+                and f["unseen_test"]["trades"] >= 3 and f["unseen_test"]["profit_factor"] > 1]
     gate = (len(scored) == 3 and len(positive) >= 2
             and sum(f["unseen_test"]["net_return_pct"] for f in scored) > 0
             and max(f["unseen_test"]["max_drawdown_pct"] for f in scored) <= 15)
     return {
-        "engine": "BTC Walk-Forward Optimizer",
+        "engine": "BTC Regime + Liquidity Sweep + ATR Walk-Forward Optimizer",
         "status": "PASS_RESEARCH_GATE" if gate else "FAIL_RESEARCH_GATE",
         "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
-        "data_candles": n, "fee_bps_per_side": fee_bps,
-        "slippage_bps_per_side": slippage_bps,
+        "data_candles": n, "fee_bps_per_side": fee_bps, "slippage_bps_per_side": slippage_bps,
+        "strategy_components": ["trend/range regime separation", "20-bar liquidity sweep and reclaim with volume confirmation",
+                                "ATR stop-loss and risk/reward take-profit", "maximum holding period", "conservative stop-first intrabar assumption"],
         "folds": folds,
         "summary": {"scored_folds": len(scored), "positive_unseen_folds": len(positive),
-                    "aggregate_unseen_return_pct": round(sum(
-                        f["unseen_test"]["net_return_pct"] for f in scored), 4)},
+                    "aggregate_unseen_return_pct": round(sum(f["unseen_test"]["net_return_pct"] for f in scored), 4)},
         "warning": "Historical walk-forward results do not guarantee future profit. This module does not authorize LONG/SHORT signals or place orders."
     }
 
