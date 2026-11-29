@@ -139,6 +139,21 @@ def risk_controls(equity, peak, consecutive_losses, daily_loss_pct, params):
     return {"allowed":True,"risk_multiplier":multiplier,"reason":"reduced risk during drawdown" if multiplier < 1 else "normal risk"}
 
 
+def stop_fill_price(row, side, stop):
+    """Conservative stop fill: a gap through the stop fills at the worse open."""
+    if side == 1:
+        if float(row["open"]) <= stop:
+            return float(row["open"])
+        if float(row["low"]) <= stop:
+            return float(stop)
+    else:
+        if float(row["open"]) >= stop:
+            return float(row["open"])
+        if float(row["high"]) >= stop:
+            return float(stop)
+    return None
+
+
 def _simulate(rows, start, end, params):
     # Features at index i use only candles through i. No holdout retuning.
     f = build_features(rows[:end])
@@ -148,6 +163,11 @@ def _simulate(rows, start, end, params):
     consecutive_losses = 0
     current_day = None
     day_start_equity = equity
+    regime_counts = {k: 0 for k in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN")}
+    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT")}
+    taker_flow_bars = 0
+    no_signal_bars = 0
+
     for i in range(max(start,60),end-1):
         row = rows[i]
         day = int(row["time"]) // 86400000
@@ -157,62 +177,84 @@ def _simulate(rows, start, end, params):
         daily_loss_pct = max(0.0,(day_start_equity-equity)/day_start_equity*100) if day_start_equity else 100.0
         controls = risk_controls(equity,peak,consecutive_losses,daily_loss_pct,params)
         reg = f["regime"][i]
+        regime_counts[reg] = regime_counts.get(reg, 0) + 1
+        if f["taker_delta"][i] is not None:
+            taker_flow_bars += 1
         side, strategy = select_strategy(reg, f["fast"][i], f["slow"][i],
             row["close"], f["vwap"][i], f["taker_delta"][i])
+        if side:
+            signal_counts[strategy] = signal_counts.get(strategy, 0) + 1
+        else:
+            no_signal_bars += 1
+
         if position:
             held = i-position["index"]
-            px = row["close"]
-            # Conservative trailing stop: use the prior bar's ATR and prior
-            # best price. Today's high cannot tighten a stop that today's low
-            # is then allowed to hit (unknown intrabar ordering).
+            px = float(row["close"])
             prior_atr = f["atr"][i-1] if i > 0 else None
             if position["side"] == 1:
                 trail = position["best"]-prior_atr*params["trail_atr"] if prior_atr else position["stop"]
                 stop = max(position["stop"],trail)
-                stop_hit = row["low"] <= stop
-                target_hit = row["high"] >= position["target"]
+                stop_price = stop_fill_price(row,1,stop)
+                target_hit = (not position["partial_done"]) and float(row["high"]) >= position["target"]
             else:
                 trail = position["best"]+prior_atr*params["trail_atr"] if prior_atr else position["stop"]
                 stop = min(position["stop"],trail)
-                stop_hit = row["high"] >= stop
-                target_hit = row["low"] <= position["target"]
-            exit_now = stop_hit or target_hit or held >= params["max_hold_bars"] or (side and side != position["side"])
-            if exit_now:
-                exit_px = stop if stop_hit else position["target"] if target_hit else px
-                raw = position["side"]*(exit_px/position["entry"]-1)
-                cost = cost_fraction(params,held)
-                net = raw-cost
-                if target_hit and not stop_hit:
-                    partial = position["side"]*(position["target"]/position["entry"]-1)
-                    net = 0.5*partial + 0.5*raw - cost
-                net *= position["risk_multiplier"]
+                stop_price = stop_fill_price(row,-1,stop)
+                target_hit = (not position["partial_done"]) and float(row["low"]) <= position["target"]
+
+            # If stop and target both trade in one candle, stop wins (conservative).
+            if stop_price is not None:
+                raw = position["partial_raw"] + position["remaining"]*position["side"]*(stop_price/position["entry"]-1)
+                net = (raw-cost_fraction(params,held))*position["risk_multiplier"]
                 trades.append({"net":net,"regime":position["regime"],"side":position["side"],
-                               "strategy":position["strategy"],"bars":held})
+                               "strategy":position["strategy"],"bars":held,
+                               "partial_target_taken":position["partial_done"]})
+                equity *= max(0.000001,1+net)
+                consecutive_losses = consecutive_losses + 1 if net < 0 else 0
+                position = None
+            elif target_hit:
+                # Take half off at the target; protect the runner at break-even.
+                position["partial_raw"] += 0.5*position["side"]*(position["target"]/position["entry"]-1)
+                position["remaining"] = 0.5
+                position["partial_done"] = True
+                position["stop"] = max(position["stop"],position["entry"]) if position["side"] == 1 else min(position["stop"],position["entry"])
+                if position["side"] == 1:
+                    position["best"] = max(position["best"],float(row["high"]))
+                else:
+                    position["best"] = min(position["best"],float(row["low"]))
+            elif held >= params["max_hold_bars"] or (side and side != position["side"]):
+                raw = position["partial_raw"] + position["remaining"]*position["side"]*(px/position["entry"]-1)
+                net = (raw-cost_fraction(params,held))*position["risk_multiplier"]
+                trades.append({"net":net,"regime":position["regime"],"side":position["side"],
+                               "strategy":position["strategy"],"bars":held,
+                               "partial_target_taken":position["partial_done"]})
                 equity *= max(0.000001,1+net)
                 consecutive_losses = consecutive_losses + 1 if net < 0 else 0
                 position = None
             else:
-                # Update the trailing reference only after this candle's exit
-                # checks, so it becomes usable from the next candle onward.
                 if position["side"] == 1:
-                    position["best"] = max(position["best"],row["high"])
+                    position["best"] = max(position["best"],float(row["high"]))
                 else:
-                    position["best"] = min(position["best"],row["low"])
+                    position["best"] = min(position["best"],float(row["low"]))
+
         if not position and side and controls["allowed"] and f["atr"][i] and f["atr"][i] > 0:
-            entry = rows[i+1]["open"]
+            entry = float(rows[i+1]["open"])
             risk = f["atr"][i]*params["stop_atr"]
             position = {"side":side,"entry":entry,"stop":entry-side*risk,
                         "target":entry+side*risk*params["reward_risk"],
                         "best":entry,"index":i+1,"regime":reg,"strategy":strategy,
-                        "risk_multiplier":controls["risk_multiplier"]}
+                        "risk_multiplier":controls["risk_multiplier"],
+                        "partial_raw":0.0,"remaining":1.0,"partial_done":False}
         peak=max(peak,equity)
         max_dd=max(max_dd,(peak-equity)/peak if peak else 0)
+
     if position:
         held=end-1-position["index"]
-        raw=position["side"]*(rows[end-1]["close"]/position["entry"]-1)
+        raw=position["partial_raw"]+position["remaining"]*position["side"]*(float(rows[end-1]["close"])/position["entry"]-1)
         net=(raw-cost_fraction(params,held))*position["risk_multiplier"]
         trades.append({"net":net,"regime":position["regime"],"side":position["side"],
-                       "strategy":position["strategy"],"bars":held})
+                       "strategy":position["strategy"],"bars":held,
+                       "partial_target_taken":position["partial_done"]})
         equity*=max(0.000001,1+net)
         peak=max(peak,equity); max_dd=max(max_dd,(peak-equity)/peak if peak else 0)
     wins=[x["net"] for x in trades if x["net"]>0]
@@ -225,7 +267,10 @@ def _simulate(rows, start, end, params):
             "profit_factor":round(pf,4),"max_drawdown_pct":round(max_dd*100,4),
             "by_regime":by_regime,"by_direction":{"LONG":by_direction[1],"SHORT":by_direction[-1]},
             "by_strategy":by_strategy,"long_trades":sum(x["side"]==1 for x in trades),
-            "short_trades":sum(x["side"]==-1 for x in trades)}
+            "short_trades":sum(x["side"]==-1 for x in trades),
+            "diagnostics":{"regime_bars":regime_counts,"signal_bars":signal_counts,
+                           "no_signal_bars":no_signal_bars,"taker_flow_available_bars":taker_flow_bars,
+                           "partial_target_trades":sum(x["partial_target_taken"] for x in trades)}}
 
 
 def research(rows, params=None):
