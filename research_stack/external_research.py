@@ -31,29 +31,51 @@ def finite(value):
 
 
 def load_public_candles():
-    """Try multiple public perpetual venues; a regional 451 must not stop research."""
+    """Fetch a rolling 60-day completed-candle history with exchange fallback."""
     failures = []
+    timeframe_ms = 15 * 60 * 1000
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    since_start = now_ms - 60 * 24 * 60 * 60 * 1000
     for exchange_id in EXCHANGES:
         exchange = None
         try:
             exchange_class = getattr(ccxt, exchange_id)
             exchange = exchange_class({
                 "enableRateLimit": True,
-                "timeout": 20000,
+                "timeout": 30000,
                 "options": {"defaultType": "swap"},
             })
             exchange.load_markets()
             symbol = SYMBOLS[exchange_id]
             if symbol not in exchange.markets:
                 raise RuntimeError(f"{symbol} unavailable on {exchange_id}")
-            raw = exchange.fetch_ohlcv(symbol, timeframe=TIMEFRAME, limit=LIMIT)
-            if len(raw) < 250:
-                raise RuntimeError(f"Only {len(raw)} candles received; at least 250 required")
-            now_ms = exchange.milliseconds()
-            # Exclude the still-forming 15-minute candle.
-            raw = [row for row in raw if int(row[0]) + 15 * 60 * 1000 <= now_ms]
-            if len(raw) < 250:
-                raise RuntimeError("Insufficient completed candles after removing the open candle")
+
+            # Paginate instead of testing only the exchange's latest ~300 candles.
+            candles_by_time = {}
+            since = since_start
+            for _ in range(40):
+                batch = exchange.fetch_ohlcv(
+                    symbol, timeframe=TIMEFRAME, since=since, limit=1000
+                )
+                if not batch:
+                    break
+                newest = int(batch[-1][0])
+                for row in batch:
+                    stamp = int(row[0])
+                    if stamp + timeframe_ms <= now_ms:
+                        candles_by_time[stamp] = row
+                next_since = newest + timeframe_ms
+                if next_since <= since or newest + timeframe_ms >= now_ms:
+                    break
+                since = next_since
+                if len(candles_by_time) >= 5000:
+                    break
+
+            raw = [candles_by_time[key] for key in sorted(candles_by_time)]
+            if len(raw) < 2000:
+                raise RuntimeError(
+                    f"Only {len(raw)} completed candles collected; at least 2000 required"
+                )
             return exchange_id, symbol, raw
         except Exception as exc:
             message = f"{exchange_id}: {type(exc).__name__}: {str(exc)[:350]}"
@@ -64,7 +86,6 @@ def load_public_candles():
                 except Exception:
                     pass
     raise RuntimeError("All public perpetual data sources failed: " + " | ".join(failures))
-
 
 def main():
     exchange_id, symbol, raw = load_public_candles()
