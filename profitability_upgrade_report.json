@@ -1,0 +1,99 @@
+{
+  "generated_at": "2026-11-29T17:35:26.496241+00:00",
+  "engine": "Seven-Layer Adaptive Profitability Research Engine",
+  "status": "FAIL_RESEARCH_GATE",
+  "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
+  "upgrades": {
+    "1_regime_detection": "Causal trend-up/trend-down/range/high-volatility classification",
+    "2_entry_engine": "EMA trend, rolling VWAP and optional taker-flow confirmation; high-volatility filter",
+    "3_exit_engine": "ATR initial stop, ATR trailing stop, partial target, time exit and reversal exit",
+    "4_execution_costs": "Round-trip fees, spread, slippage, funding accrual and delay penalty",
+    "5_optimizer": "Pre-registered configuration with regime/side attribution; no holdout retuning",
+    "6_validation": "Three chronological unseen folds with max-hold purge/embargo",
+    "7_risk_engine": "Daily loss lockout, consecutive-loss lockout and drawdown risk reduction"
+  },
+  "cost_assumptions": {
+    "fee_bps": 5.0,
+    "spread_bps": 1.0,
+    "slippage_bps": 2.0,
+    "funding_bps_per_8h": 1.0,
+    "delay_bps": 0.5,
+    "bar_minutes": 5
+  },
+  "folds": [
+    {
+      "fold": 1,
+      "purge_embargo_bars": 24,
+      "test_start_index": 1523,
+      "test_end_index_exclusive": 2009,
+      "result": {
+        "trades": 0,
+        "net_return_pct": 0.0,
+        "profit_factor": 0.0,
+        "max_drawdown_pct": 0.0,
+        "by_regime": {},
+        "long_trades": 0,
+        "short_trades": 0
+      },
+      "fold_gate": "FAIL"
+    },
+    {
+      "fold": 2,
+      "purge_embargo_bars": 24,
+      "test_start_index": 2033,
+      "test_end_index_exclusive": 2489,
+      "result": {
+        "trades": 1,
+        "net_return_pct": -0.3249,
+        "profit_factor": 0.0,
+        "max_drawdown_pct": 0.3249,
+        "by_regime": {
+          "TRENDING_DOWN": {
+            "trades": 1,
+            "net_return_pct": -0.3249,
+            "profit_factor": 0.0
+          }
+        },
+        "long_trades": 0,
+        "short_trades": 1
+      },
+      "fold_gate": "FAIL"
+    },
+    {
+      "fold": 3,
+      "purge_embargo_bars": 24,
+      "test_start_index": 2513,
+      "test_end_index_exclusive": 2999,
+      "result": {
+        "trades": 2,
+        "net_return_pct": -0.7234,
+        "profit_factor": 0.0,
+        "max_drawdown_pct": 0.7234,
+        "by_regime": {
+          "TRENDING_DOWN": {
+            "trades": 2,
+            "net_return_pct": -0.7234,
+            "profit_factor": 0.0
+          }
+        },
+        "long_trades": 0,
+        "short_trades": 2
+      },
+      "fold_gate": "FAIL"
+    }
+  ],
+  "risk_policy": {
+    "daily_loss_limit_pct": 3.0,
+    "max_consecutive_losses": 4,
+    "drawdown_reduce_pct": 8.0,
+    "note": "Risk controls are policy outputs; no orders or account balances are accessed."
+  },
+  "gate": {
+    "minimum_trades_per_fold": 30,
+    "profit_factor_strictly_above": 1.2,
+    "net_return_strictly_positive": true,
+    "max_drawdown_strictly_below_pct": 15,
+    "all_three_folds_must_pass": true
+  },
+  "warning": "Research only. A PASS is historical evidence, not a guarantee or authorization for live trading."
+}
