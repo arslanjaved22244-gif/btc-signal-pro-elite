@@ -42,8 +42,8 @@ def rsi(values, period=14):
 
 
 def validate_candles(candles):
-    if not isinstance(candles, list) or len(candles) < 300:
-        raise ValueError("At least 300 candles are required")
+    if not isinstance(candles, list) or len(candles) < 500:
+        raise ValueError("At least 500 closed candles are required for three walk-forward folds")
     previous = None
     clean = []
     for row in candles:
@@ -62,8 +62,12 @@ def validate_candles(candles):
     return clean
 
 
-def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0):
-    """One-position-at-a-time EMA trend strategy; signal at close, fill next open."""
+def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
+    """One-position-at-a-time EMA trend strategy; signal at close, fill next open.
+
+    Indicators are calculated on the full input, while score_start allows a
+    preceding context window to warm them up without scoring warm-up trades.
+    """
     closes = [c["close"] for c in candles]
     fast = ema(closes, params["fast"])
     slow = ema(closes, params["slow"])
@@ -71,7 +75,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0):
     position, entry, equity = 0, 0.0, 1.0
     trades, curve = [], [equity]
     cost = (fee_bps + slippage_bps) / 10000.0
-    for i in range(1, len(candles) - 1):
+    for i in range(max(1, score_start), len(candles) - 1):
         desired = position
         if fast[i] > slow[i] and momentum[i] >= params["long_rsi"]:
             desired = 1
@@ -137,7 +141,7 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
             continue
         candidates = []
         for params in parameter_grid():
-            result = simulate(train, params, fee_bps, slippage_bps)
+            result = simulate(train, params, fee_bps, slippage_bps, score_start=200)
             if result["trades"] >= 5:
                 # Favor positive net return while penalizing drawdown.
                 objective = result["net_return_pct"] - 0.75 * result["max_drawdown_pct"]
@@ -146,7 +150,9 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
             folds.append({"fold": fold_no, "status": "INSUFFICIENT_TRAINING_TRADES"})
             continue
         _, best_params, train_result = max(candidates, key=lambda x: x[0])
-        test_result = simulate(test, best_params, fee_bps, slippage_bps)
+        # Warm indicators with the preceding 200 training candles; score test only.
+        test_context = train[-200:] + test
+        test_result = simulate(test_context, best_params, fee_bps, slippage_bps, score_start=200)
         folds.append({"fold": fold_no, "status": "SCORED", "parameters": best_params,
                       "training": train_result, "unseen_test": test_result})
     scored = [f for f in folds if f.get("status") == "SCORED"]
