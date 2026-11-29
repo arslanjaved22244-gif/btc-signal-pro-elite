@@ -69,6 +69,33 @@ def validate_candles(candles):
     return clean
 
 
+def squeeze_release_signal(candles, i, atrs, volume_multiple=1.0):
+    """Causal volatility-compression then range-expansion breakout detector."""
+    if i < 60 or i >= len(candles) or atrs[i] is None:
+        return 0, "insufficient squeeze history"
+    baseline = [x for x in atrs[i-60:i-20] if x is not None and x > 0]
+    compressed = [x for x in atrs[i-5:i] if x is not None and x > 0]
+    if len(baseline) < 30 or len(compressed) < 4:
+        return 0, "insufficient ATR observations"
+    baseline_atr = sum(baseline) / len(baseline)
+    compressed_atr = sum(compressed) / len(compressed)
+    if compressed_atr > baseline_atr * 0.80:
+        return 0, "no prior volatility squeeze"
+    if atrs[i] < compressed_atr * 1.20:
+        return 0, "volatility expansion not confirmed"
+    prior = candles[i-20:i]
+    prior_high = max(x["high"] for x in prior)
+    prior_low = min(x["low"] for x in prior)
+    avg_volume = sum(x["volume"] for x in prior[-14:]) / 14.0
+    if avg_volume > 0 and candles[i]["volume"] < avg_volume * volume_multiple:
+        return 0, "breakout volume not confirmed"
+    if candles[i]["close"] > prior_high:
+        return 1, "volatility squeeze release bullish range breakout"
+    if candles[i]["close"] < prior_low:
+        return -1, "volatility squeeze release bearish range breakdown"
+    return 0, "squeeze release without confirmed range break"
+
+
 def entry_setup(candles, i, fast, slow, momentum, atrs, params):
     """Return (side, regime, reason) using only the current and prior closed bars."""
     if i < max(params["slow"], 25) or atrs[i] is None or atrs[i] <= 0:
@@ -89,6 +116,13 @@ def entry_setup(candles, i, fast, slow, momentum, atrs, params):
     previous_close = candles[i - 1]["close"]
     previous_fast = fast[i - 1]
 
+    if mode == "squeeze_breakout":
+        squeeze_side, squeeze_reason = squeeze_release_signal(
+            candles, i, atrs, params["volume_multiple"])
+        if squeeze_side == 1 and fast[i] > slow[i] and momentum[i] >= 50:
+            return 1, "SQUEEZE_BREAKOUT", squeeze_reason
+        if squeeze_side == -1 and fast[i] < slow[i] and momentum[i] <= 50:
+            return -1, "SQUEEZE_BREAKOUT", squeeze_reason
     if mode == "trend_pullback":
         # Enter only on a fresh reclaim/rejection of the fast EMA in the
         # direction of an established slow/fast EMA trend.
@@ -210,6 +244,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
         "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (999.0 if gross_win else 0.0),
         "trend_entries": regimes["TREND"], "range_sweep_entries": regimes["RANGE"],
         "pullback_entries": regimes["PULLBACK"], "breakout_entries": regimes["BREAKOUT"],
+        "squeeze_breakout_entries": regimes["SQUEEZE_BREAKOUT"],
         "strategy_entry_counts": regimes,
         "directional_attribution": side_stats
     }
@@ -217,10 +252,10 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
 
 def parameter_grid():
     # Keep the three strategy families in one chronological optimizer run.
-    # 3 families x 3 fast EMAs x 3 slow EMAs x 2 spreads x 2 stops
-    # x 2 reward/risk values x 2 volume filters = 432 combinations
+    # 4 families x 3 fast EMAs x 3 slow EMAs x 2 spreads x 2 stops
+    # x 2 reward/risk values x 2 volume filters = 576 combinations
     for mode, fast, slow, spread, stop, rr, vol in itertools.product(
-        ("trend_range", "trend_pullback", "breakout"),
+        ("trend_range", "trend_pullback", "breakout", "squeeze_breakout"),
         (8, 12, 18), (40, 60, 80), (0.25, 0.45),
         (1.25, 1.75), (1.5, 2.0), (1.0, 1.2)
     ):
@@ -306,8 +341,8 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
         "status": "PASS_RESEARCH_GATE" if gate else "FAIL_RESEARCH_GATE",
         "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "data_candles": n, "fee_bps_per_side": fee_bps, "slippage_bps_per_side": slippage_bps,
-        "strategy_families_tested": ["trend_range", "trend_pullback", "breakout"],
-        "strategy_components": ["trend/range regime separation", "trend EMA pullback reclaim/rejection", "20-bar close breakout with volume confirmation", "20-bar liquidity sweep and reclaim with volume confirmation",
+        "strategy_families_tested": ["trend_range", "trend_pullback", "breakout", "squeeze_breakout"],
+        "strategy_components": ["trend/range regime separation", "trend EMA pullback reclaim/rejection", "20-bar close breakout with volume confirmation", "20-bar liquidity sweep and reclaim with volume confirmation", "ATR-compression then ATR-expansion squeeze breakout with range/volume confirmation",
                                 "ATR stop-loss and risk/reward take-profit", "maximum holding period", "conservative stop-first intrabar assumption"],
         "folds": folds,
         "summary": {"scored_folds": len(scored), "positive_unseen_folds": len(positive),
