@@ -68,6 +68,20 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         self.assertEqual(len(report["folds"]), 3)
         self.assertIn(report["status"], ("PASS_RESEARCH_GATE", "FAIL_RESEARCH_GATE"))
 
+
+    def test_simulator_counts_unrealized_drawdown_before_exit(self):
+        rows = candles(90)
+        params = {"fast": 8, "slow": 40, "rsi_period": 14, "atr_period": 14,
+                  "trend_atr_spread": 0.0, "trend_rsi_long": 100, "trend_rsi_short": 0,
+                  "range_rsi_low": 0, "range_rsi_high": 100, "volume_multiple": 0.0,
+                  "stop_atr": 100.0, "reward_risk": 10.0, "max_hold_bars": 80}
+        # Force a large adverse close after the strategy has entered; the loss
+        # should appear in drawdown even before the eventual time-based exit.
+        rows[60]["close"] = rows[60]["open"] * 0.90
+        rows[60]["low"] = rows[60]["close"] - 1
+        result = OPT.simulate(rows, params, fee_bps=0, slippage_bps=0, score_start=50)
+        self.assertGreater(result["max_drawdown_pct"], 0.0)
+
     def test_costs_cannot_be_negative(self):
         with self.assertRaises(ValueError):
             OPT.walk_forward(candles(), fee_bps=-1)
