@@ -25,6 +25,18 @@ class SevenLayerTests(unittest.TestCase):
     def test_regime_is_causal_and_known(self):
         x=M.validate(sample())
         self.assertIn(M.regime_at(x,100),("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY"))
+    def test_adaptive_regime_classifier_is_causal_and_valid(self):
+        x=M.validate(sample())
+        for i in (100,250,500,899):
+            self.assertIn(M.adaptive_regime_at(x,i),
+                          ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN"))
+        self.assertEqual(M.adaptive_regime_at(x,10), "UNKNOWN")
+        self.assertNotEqual(M.adaptive_regime_at(x,500,lookback=48), "INVALID")
+
+    def test_build_features_rejects_unknown_regime_mode(self):
+        with self.assertRaises(ValueError):
+            M.build_features(M.validate(sample()), "future_peeking")
+
     def test_costs_include_all_components(self):
         p={"fee_bps":5,"spread_bps":1,"slippage_bps":2,"funding_bps_per_8h":1,
            "delay_bps":0.5,"bar_minutes":5}
@@ -105,5 +117,9 @@ class SevenLayerTests(unittest.TestCase):
         self.assertEqual(len(r["folds"]),3)
         self.assertEqual(len(r["upgrades"]),7)
         self.assertIn(r["status"],("PASS_RESEARCH_GATE","FAIL_RESEARCH_GATE"))
+        experiment=r["regime_classifier_experiment"]
+        self.assertEqual(len(experiment["baseline"]["folds"]),3)
+        self.assertEqual(len(experiment["adaptive"]["folds"]),3)
+        self.assertIn("strict_all_folds_pass",experiment["adaptive"])
 
 if __name__=="__main__": unittest.main()
