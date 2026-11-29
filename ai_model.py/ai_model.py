@@ -25,6 +25,7 @@ MOVE_THRESHOLD = 0.0005
 OUTPUT_FILE = "ai_result.json"
 MODEL_BUNDLE_FILE = "ai_model_bundle.json"
 CLASSES = ("SHORT", "WAIT", "LONG")
+FEATURE_VERSION = "causal-context-v3-macd"
 
 
 def get_binance_data(interval):
@@ -407,7 +408,7 @@ def precompute_candle_features(candles):
     n = len(candles)
     closes = [c["close"] for c in candles]
     volumes = [c["volume"] for c in candles]
-    ema_periods = (9, 21, 50, 200)
+    ema_periods = (9, 12, 21, 26, 50, 200)
     ema_series = {}
     for period in ema_periods:
         alpha = 2.0 / (period + 1.0)
@@ -415,6 +416,15 @@ def precompute_candle_features(candles):
         for price in closes[1:]:
             values.append(alpha * price + (1.0 - alpha) * values[-1])
         ema_series[period] = values
+
+    # MACD is calculated causally from completed closes only. Keeping both
+    # the normalized MACD line and histogram gives the model momentum and
+    # momentum-change context without leaking future candles.
+    macd_line = [ema_series[12][i] - ema_series[26][i] for i in range(n)]
+    macd_signal = [macd_line[0]] * n
+    signal_alpha = 2.0 / 10.0
+    for i in range(1, n):
+        macd_signal[i] = signal_alpha * macd_line[i] + (1.0 - signal_alpha) * macd_signal[i - 1]
 
     rsi_values = [50.0] * n
     if n > 14:
@@ -481,7 +491,10 @@ def precompute_candle_features(candles):
             upper_wick / span if span > 0 else 0.0,
             lower_wick / span if span > 0 else 0.0,
             realized_vol(12), realized_vol(24),
-            recent_volume / prior_volume - 1.0 if prior_volume > 0 else 0.0
+            recent_volume / prior_volume - 1.0 if prior_volume > 0 else 0.0,
+            macd_line[i] / price,
+            (macd_line[i] - macd_signal[i]) / price,
+            (rsi_values[i] - rsi_values[max(14, i - 3)]) / 100.0
         ]
         result[i] = [
             ret(1), ret(3), ret(6), ret(12), ret(24), rsi_values[i] / 100.0,
@@ -3271,7 +3284,7 @@ def main():
     model_bundle = {
         "bundle_version": 1,
         "trained_at": datetime.now(timezone.utc).isoformat(),
-        "model_version": "4.7-live-inference-bundle",
+        "model_version": "4.8-causal-macd-bundle",
         "ensemble": final_model,
         "wait_probability_threshold": final_wait_threshold,
         "wait_threshold_calibration": final_calibration_report,
@@ -3281,7 +3294,7 @@ def main():
         "training_data_source_by_timeframe": data_source_by_tf,
         "training_symbol": "BTC/USD" if any("Spot" in item for item in used_sources) else symbol,
         "feature_timeframes": list(INTERVALS.keys()),
-        "feature_version": "causal-context-v2"
+        "feature_version": FEATURE_VERSION
     }
     with open(MODEL_BUNDLE_FILE, "w", encoding="utf-8") as bundle_file:
         json.dump(model_bundle, bundle_file, indent=2)
@@ -3375,7 +3388,7 @@ def main():
         "future_horizon": f"{FUTURE_CANDLES} candles / 15 minutes",
         "neutral_threshold_pct": MOVE_THRESHOLD * 100,
         "labeling_method": "volatility-adaptive ATR neutral band",
-        "feature_engineering": {"version": "causal-context-v2", "added_features_per_timeframe": ["ATR percent", "20-candle range percent", "20-candle close location", "candle body/range", "upper wick/range", "lower wick/range", "12-candle realized volatility", "24-candle realized volatility", "recent-vs-baseline volume acceleration"], "lookahead_free": True},
+        "feature_engineering": {"version": FEATURE_VERSION, "added_features_per_timeframe": ["ATR percent", "20-candle range percent", "20-candle close location", "candle body/range", "upper wick/range", "lower wick/range", "12-candle realized volatility", "24-candle realized volatility", "recent-vs-baseline volume acceleration", "normalized MACD line", "normalized MACD histogram", "3-candle RSI momentum"], "lookahead_free": True},
         "label_threshold": {
             "formula": "max(0.18%, 20% of trailing 14-candle ATR as a fraction of price)",
             "horizon_candles": FUTURE_CANDLES,
