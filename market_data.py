@@ -12,6 +12,15 @@ BASE = BASES[0]
 SYMBOL = "BTCUSDT"
 OUT = "market_data.json"
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
+# Match a common ~62.5-day window across the strategy's timeframes.
+# Binance caps each request at 1500 candles, so the collector paginates.
+HISTORY_LIMITS = {"5m": 51840, "15m": 17280, "1h": 4320, "4h": 1080, "1d": 180}
+
+
+def history_limit(interval):
+    if interval not in HISTORY_LIMITS:
+        raise ValueError(f"Unsupported Futures candle interval: {interval}")
+    return HISTORY_LIMITS[interval]
 
 
 def request_json(path, params=None, timeout=15):
@@ -53,22 +62,43 @@ def safe_fetch(name, path, params=None):
         return {"ok": False, "error": str(exc), "latency_ms": round((time.time() - started) * 1000)}
 
 
-def candles(interval, limit=300):
-    raw = request_json("/fapi/v1/klines", {"symbol": SYMBOL, "interval": interval, "limit": limit})
+def candles(interval, limit=None):
+    # The independent rule strategy needs a meaningful chronological OOS sample.
+    # Binance caps each kline response at 1500 rows, so page backwards safely.
+    target = int(limit if limit is not None else history_limit(interval))
+    if target < 1:
+        raise ValueError("Candle history limit must be positive")
     now_ms = int(time.time() * 1000)
-    rows = []
-    for r in raw:
-        # Keep completed candles only; an in-progress candle can distort indicators.
-        if int(r[6]) >= now_ms:
-            continue
-        rows.append({
-            "time": int(r[0]), "open": float(r[1]), "high": float(r[2]),
-            "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
-            "quote_volume": float(r[7]), "trades": int(r[8]),
-            "taker_buy_base": float(r[9]), "taker_buy_quote": float(r[10])
-        })
+    by_time = {}
+    end_time = None
+    while len(by_time) < target:
+        batch_limit = min(1500, target - len(by_time))
+        params = {"symbol": SYMBOL, "interval": interval, "limit": batch_limit}
+        if end_time is not None:
+            params["endTime"] = end_time
+        raw = request_json("/fapi/v1/klines", params)
+        if not isinstance(raw, list) or not raw:
+            break
+        for r in raw:
+            # Keep completed candles only; an in-progress candle can distort indicators.
+            if int(r[6]) >= now_ms:
+                continue
+            by_time[int(r[0])] = {
+                "time": int(r[0]), "open": float(r[1]), "high": float(r[2]),
+                "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
+                "quote_volume": float(r[7]), "trades": int(r[8]),
+                "taker_buy_base": float(r[9]), "taker_buy_quote": float(r[10])
+            }
+        oldest = min(int(row[0]) for row in raw)
+        if len(raw) < batch_limit or oldest <= 0:
+            break
+        next_end = oldest - 1
+        if end_time is not None and next_end >= end_time:
+            raise ValueError("Kline pagination did not move backwards")
+        end_time = next_end
+    rows = [by_time[stamp] for stamp in sorted(by_time)][-target:]
     if len(rows) < 50:
-        raise ValueError("Insufficient completed candles")
+        raise ValueError(f"Insufficient completed {interval} Futures candles: {len(rows)}")
     return rows
 
 
@@ -404,9 +434,12 @@ def okx_candles(interval, limit=300):
     # using the oldest timestamp returned; never include the live candle.
     raw_all=[]
     cursor=None
-    # Collect up to 3,000 completed 5m candles for a more meaningful
-    # chronological holdout; keep higher timeframes to one page.
-    pages=10 if interval=="5m" else 1
+    # Keep all strategy timeframes on a common historical window. Fetching
+    # 18,000 5m candles while leaving 15m/1h/4h at 300 rows makes most of the
+    # 5m calibration period impossible to align, producing a false zero-trade
+    # validation result. These page counts provide about 62.5 days per frame.
+    history_pages = {"5m": 60, "15m": 20, "1h": 5, "4h": 2, "1d": 1}
+    pages = history_pages[interval]
     for _ in range(pages):
         params={"instId":"BTC-USDT-SWAP","bar":bar,"limit":str(limit)}
         if cursor is not None:

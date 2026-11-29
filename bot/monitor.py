@@ -259,14 +259,45 @@ def update_prediction_performance():
   "limitations":"Not a trade P&L, win-rate guarantee, or stop/target simulation. LONG/SHORT accuracy is directional only; WAIT is counted as abstention."}
  save_json(path,data)
 
-def score_signal(m,paused):
+def validated_main_direction(payload, current=None):
+ # The derivatives-only monitor must never authorize a trade by itself.
+ # Require a fresh main-engine decision and every independent safety gate.
+ current = current or now()
+ try:
+  generated = datetime.fromisoformat(payload.get("generated_at", ""))
+  if generated.tzinfo is None:
+   generated = generated.replace(tzinfo=timezone.utc)
+  age_seconds = (current - generated).total_seconds()
+  if age_seconds > 20 * 60 or age_seconds < -60:
+   return "WAIT"
+ except Exception:
+  return "WAIT"
+ if payload.get("execution") != "MANUAL_ONLY_NO_ORDERS":
+  return "WAIT"
+ ml = payload.get("ml_context", {})
+ alignment = ml.get("market_alignment", {})
+ quality = payload.get("data_quality", {})
+ institutional = payload.get("institutional_quality_gate", {})
+ rule = payload.get("independent_rule_strategy", {})
+ news = payload.get("news_guard", {})
+ if not (ml.get("validation_passed") is True and ml.get("futures_source") is True
+         and alignment.get("passed") is True and quality.get("status") == "HEALTHY"
+         and institutional.get("passed") is True and rule.get("passed") is True
+         and news.get("available") is True and not news.get("block")):
+  return "WAIT"
+ direction = payload.get("signal")
+ return direction if direction in ("LONG", "SHORT") else "WAIT"
+
+
+def score_signal(m,paused,approved_direction="WAIT"):
  funding=m["funding_rate"];oi=m["oi_change_5m_pct"];book=m["orderbook_imbalance"];cvd=m["cvd_proxy"];taker=m["taker_buy_ratio"]
  long_crowded=funding>0.0005 and oi is not None and oi>0.5;short_crowded=funding< -0.0005 and oi is not None and oi>0.5
  if paused:return "WAIT","News safety pause active (minimum 30 minutes)"
+ if approved_direction not in ("LONG","SHORT"):return "WAIT","Main engine validation, independent strategy, institutional quality or news gate has not authorized a direction"
  if m.get("volatility_status") != "NORMAL":return "WAIT","Post-news/market volatility not verified as normal; entries remain blocked"
  if m.get("atr_5m_pct") is not None and (m.get("atr_5m_pct") >= 0.45 or (m.get("latest_range_atr_ratio") or 0) >= 2.5):return "WAIT","5m volatility remains elevated after the news lock; waiting for normalization"
- if cvd>0.08 and taker>0.53 and book>0.03 and not long_crowded:return "LONG","Positive taker flow, CVD and order-book imbalance"
- if cvd< -0.08 and taker<0.47 and book< -0.03 and not short_crowded:return "SHORT","Negative taker flow, CVD and order-book imbalance"
+ if approved_direction == "LONG" and cvd>0.08 and taker>0.53 and book>0.03 and not long_crowded:return "LONG","Main engine LONG confirmed by positive taker flow, CVD and order-book imbalance"
+ if approved_direction == "SHORT" and cvd< -0.08 and taker<0.47 and book< -0.03 and not short_crowded:return "SHORT","Main engine SHORT confirmed by negative taker flow, CVD and order-book imbalance"
  return "WAIT","Derivatives flow is mixed or squeeze/crowding filters are active"
 def main():
  state=load_state();m=market_data();news=news_scan();update_prediction_performance();current=now();pause_until=state.get("pause_until")
@@ -307,7 +338,13 @@ def main():
   state["pause_until"]=pause_until;state["pause_reason"]=news[0]["title"]
  try:paused=bool(pause_until and current<datetime.fromisoformat(pause_until))
  except Exception:paused=False
- signal,reason=score_signal(m,paused)
+ try:
+  with open("signal_result.json",encoding="utf-8") as f:
+   main_payload=json.load(f)
+ except Exception:
+  main_payload={}
+ approved_direction=validated_main_direction(main_payload,current)
+ signal,reason=score_signal(m,paused,approved_direction)
  m.update({"signal":signal,"reason":reason,"news_pause_active":paused,"pause_until":pause_until,"news_alerts":news[:8],"updated_at":current.isoformat(),"safety_note":"Signal-only; manual trading only. Large trades are trade-size alerts, not verified whale identities. Trump social posts are monitored through a third-party archive RSS, not an official API."})
  save_json(OUT,m);save_json(STATE,{"pause_until":pause_until,"pause_reason":state.get("pause_reason"),"last_check":current.isoformat(),"last_signal":signal,"oi_sample":state.get("oi_sample")})
  print(json.dumps(m,indent=2))

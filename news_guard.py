@@ -30,6 +30,16 @@ RISK_TERMS = (
 )
 
 
+def broad_news_coverage_available(source_used):
+    """A broad independent news feed is required for macro/event coverage."""
+    return bool(source_used)
+
+
+def required_news_coverage_available(source_used, trump_feed_available):
+    """Both broad news and the requested Trump-post monitor must be reachable."""
+    return broad_news_coverage_available(source_used) and bool(trump_feed_available)
+
+
 def collect():
     now = datetime.now(timezone.utc)
     params = {"query": QUERY, "mode": "ArtList", "format": "json",
@@ -105,8 +115,13 @@ def collect():
     except Exception as exc:
         errors.append("Trump Truth Social archive: " + str(exc))
 
+    # A Trump-post archive is only a supplement. It cannot replace broad,
+    # independent market/news coverage; otherwise a Trump-only feed could
+    # incorrectly mark the entire event monitor healthy.
+    result["broad_news_available"] = broad_news_coverage_available(source_used)
+    result["trump_posts_available"] = bool(trump_feed_available)
+    result["available"] = required_news_coverage_available(source_used, trump_feed_available)
     if source_used or trump_feed_available:
-        result["available"] = True
         sources = ([source_used] if source_used else []) + (["Trump's Truth independent archive (unofficial)"] if trump_feed_available else [])
         result["source"] = " + ".join(sources)
         result["sources"] = sources
@@ -135,8 +150,11 @@ def collect():
                 "age_minutes": round(max(0, age) / 60, 1),
                 "matched_terms": matched[:8]
             })
-    else:
-        result["warnings"].append("News feeds unavailable: " + " | ".join(errors))
+    if not source_used:
+        result["warnings"].append(
+            "Broad market/news feed unavailable; Trump archive alone is insufficient "
+            "to mark the event monitor healthy. " + " | ".join(errors)
+        )
 
     fresh_until = None
     if result["matched_events"]:

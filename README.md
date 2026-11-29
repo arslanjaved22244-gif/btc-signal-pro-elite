@@ -69,3 +69,11 @@ The project can be used without a paid server:
 **Free-mode limitations:** GitHub Actions can only sample the liquidation WebSocket during each job; it cannot maintain a continuous WebSocket between jobs. Therefore continuous liquidation-feed health must remain PARTIAL/UNAVAILABLE in free mode. The browser's five-second price refresh works only while the dashboard is open and does not mean the backend AI is recalculated every five seconds. If public exchange APIs are blocked by the runner region (for example HTTP 403/451), the affected source must be shown unavailable and the bot must use a verified fallback or WAIT; never invent or silently reuse stale data.
 
 The AI quality gate must not be weakened to make the dashboard show LONG/SHORT. Until the model beats its majority baseline, meets the macro-F1 threshold, closes enough shadow forecasts, and produces a positive cost-aware holdout backtest, WAIT is the correct safe output. Free hosting does not change those validation requirements.
+
+
+## Current independent strategy validation (2026-11-28)
+
+The latest completed real Futures candle evaluation finished successfully as a workflow, but the strategy did **not** pass profitability validation. The evaluation used 17,999 5m, 5,999 15m, 1,499 1h and 599 4h OKX BTC-USDT-SWAP perpetual candles. The data-health audit was HEALTHY, but the three predeclared families all had negative calibration net expectancy after the configured 0.14% round-trip cost: breakout -0.16158% (33 trades), mean reversion -0.15769% (49 trades), and trend pullback -0.14515% (42 trades). No family was eligible, so the untouched OOS stage was not used to select a strategy and the only authorized output is **WAIT**.
+
+A successful GitHub Actions run means the evaluation completed; it does not mean a strategy is profitable. The OKX perpetual is a separate exchange reference, not Binance execution data. Funding over each simulated holding period, variable slippage, partial fills and liquidation effects are not fully modeled by this independent rule-strategy test. Do not enable directional signals or weaken gates based on this report. Re-run the evaluation on fresh data after a documented strategy change and retain a new untouched chronological holdout.
+
