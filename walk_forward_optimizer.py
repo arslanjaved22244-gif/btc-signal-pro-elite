@@ -125,7 +125,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
     momentum, atrs = rsi(closes, params["rsi_period"]), atr_series(candles, params["atr_period"])
     cost = (fee_bps + slippage_bps) / 10000.0
     equity, peak, max_dd = 1.0, 1.0, 0.0
-    trades, completed, position, regimes = [], [], None, {"TREND": 0, "RANGE": 0}
+    trades, completed, position, regimes = [], [], None, {"TREND": 0, "RANGE": 0, "PULLBACK": 0, "BREAKOUT": 0}
     for i in range(max(score_start, 1), len(candles) - 1):
         row = candles[i]
         if position:
@@ -209,6 +209,8 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
         "max_drawdown_pct": round(max_dd * 100, 4),
         "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (999.0 if gross_win else 0.0),
         "trend_entries": regimes["TREND"], "range_sweep_entries": regimes["RANGE"],
+        "pullback_entries": regimes["PULLBACK"], "breakout_entries": regimes["BREAKOUT"],
+        "strategy_entry_counts": regimes,
         "directional_attribution": side_stats
     }
 
