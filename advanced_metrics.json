@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-11-29T15:10:03.610134+00:00",
+  "generated_at": "2026-11-29T15:23:54.745195+00:00",
   "timeframe_indicators": {
     "5m": {
       "available": true,
-      "ema50": 59364.77,
-      "ema200": 59218.79,
-      "rsi14": 64.06,
+      "ema50": 59424.08,
+      "ema200": 59238.59,
+      "rsi14": 64.68,
       "macd": {
-        "macd": 202.5191,
-        "signal": 205.5809,
-        "histogram": -3.0618,
+        "macd": 179.2099,
+        "signal": 195.7167,
+        "histogram": -16.5068,
         "bullish": false,
         "cross_up": false,
-        "cross_down": true
+        "cross_down": false
       },
       "structure": {
         "trend": "UPTREND",
@@ -21,18 +21,18 @@
         "last_swing_low": 59536.2,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 152.39,
-      "atr_pct": 0.2546
+      "volatility_atr14": 149.35,
+      "atr_pct": 0.2492
     },
     "15m": {
       "available": true,
-      "ema50": 59200.88,
-      "ema200": 59579.14,
-      "rsi14": 66.86,
+      "ema50": 59226.12,
+      "ema200": 59595.73,
+      "rsi14": 64.97,
       "macd": {
-        "macd": 220.7786,
-        "signal": 98.7063,
-        "histogram": 122.0723,
+        "macd": 234.0419,
+        "signal": 125.7734,
+        "histogram": 108.2685,
         "bullish": true,
         "cross_up": false,
         "cross_down": false
@@ -44,8 +44,8 @@
         "last_swing_low": 58668.0,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 347.98,
-      "atr_pct": 0.5809
+      "volatility_atr14": 328.35,
+      "atr_pct": 0.5487
     },
     "1h": {
       "available": true,
@@ -119,19 +119,111 @@
   },
   "backtest_5m": {
     "status": "COMPLETED",
-    "method": "Chronological 60/20/20 split; reported trades only in final 20% holdout",
+    "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
     "total_candles": 2999,
-    "test_candles": 1200,
-    "test_start_time": 1795604700000,
-    "trades": 61,
-    "win_rate_pct": 14.75,
-    "net_return_pct": -12.4,
-    "profit_factor": 0.079,
-    "max_drawdown_pct": 12.54,
+    "training_candles": 1799,
+    "validation_candles": 600,
+    "test_candles": 600,
+    "test_start_index": 2399,
+    "test_start_time": 1795785600000,
+    "trades": 27,
+    "win_rate_pct": 11.11,
+    "net_return_compounded_pct": -5.373,
+    "profit_factor": 0.075,
+    "average_trade_pct": -0.2041,
+    "expectancy_pct": -0.2041,
+    "net_return_pct": -5.373,
+    "max_drawdown_pct": 5.37,
+    "long": {
+      "trades": 1,
+      "win_rate_pct": 0.0,
+      "net_return_compounded_pct": -0.038,
+      "profit_factor": 0.0,
+      "average_trade_pct": -0.0382,
+      "expectancy_pct": -0.0382
+    },
+    "short": {
+      "trades": 26,
+      "win_rate_pct": 11.54,
+      "net_return_compounded_pct": -5.337,
+      "profit_factor": 0.075,
+      "average_trade_pct": -0.2105,
+      "expectancy_pct": -0.2105
+    },
+    "by_exit_regime": {
+      "HIGH_VOLATILITY": {
+        "trades": 2,
+        "win_rate_pct": 0.0,
+        "net_return_compounded_pct": -1.05,
+        "profit_factor": 0.0,
+        "average_trade_pct": -0.5261,
+        "expectancy_pct": -0.5261
+      },
+      "RANGE": {
+        "trades": 24,
+        "win_rate_pct": 12.5,
+        "net_return_compounded_pct": -4.144,
+        "profit_factor": 0.096,
+        "average_trade_pct": -0.176,
+        "expectancy_pct": -0.176
+      },
+      "TRENDING_DOWN": {
+        "trades": 1,
+        "win_rate_pct": 0.0,
+        "net_return_compounded_pct": -0.235,
+        "profit_factor": 0.0,
+        "average_trade_pct": -0.2345,
+        "expectancy_pct": -0.2345
+      }
+    },
+    "profitability_gate": {
+      "status": "FAIL",
+      "minimum_trades": 30,
+      "minimum_profit_factor_exclusive": 1.0,
+      "minimum_net_return_pct_exclusive": 0,
+      "maximum_drawdown_pct_exclusive": 15,
+      "reason": "All thresholds must pass on the untouched holdout; insufficient trades or undefined profit factor is FAIL."
+    },
     "fee_per_side_pct": 0.05,
     "slippage_per_side_pct": 0.02,
     "round_trip_cost_pct": 0.13999999999999999,
-    "warning": "Illustrative OHLCV simulation; funding, partial fills, liquidation and intrabar stop execution are not modeled."
+    "warning": "Illustrative OHLCV simulation; funding, partial fills, liquidation, latency and intrabar stop execution are not modeled. This is not proof of future profitability."
+  },
+  "cost_stress_5m": {
+    "method": "Same frozen rules and holdout; no parameter retuning across cost scenarios",
+    "scenarios": [
+      {
+        "fee_per_side_bps": 5.0,
+        "slippage_per_side_bps": 2.0,
+        "round_trip_cost_bps": 14.0,
+        "trades": 27,
+        "net_return_pct": -5.373,
+        "profit_factor": 0.075,
+        "profitability_gate": "FAIL",
+        "status": "COMPLETED"
+      },
+      {
+        "fee_per_side_bps": 7.5,
+        "slippage_per_side_bps": 5.0,
+        "round_trip_cost_bps": 25.0,
+        "trades": 27,
+        "net_return_pct": -8.151,
+        "profit_factor": 0.019,
+        "profitability_gate": "FAIL",
+        "status": "COMPLETED"
+      },
+      {
+        "fee_per_side_bps": 10.0,
+        "slippage_per_side_bps": 10.0,
+        "round_trip_cost_bps": 40.0,
+        "trades": 27,
+        "net_return_pct": -11.816,
+        "profit_factor": 0.0,
+        "profitability_gate": "FAIL",
+        "status": "COMPLETED"
+      }
+    ],
+    "warning": "Higher-cost simulations are stress tests, not a forecast."
   },
   "risk_10x": {
     "status": "WAIT_OR_EQUITY_REQUIRED",
