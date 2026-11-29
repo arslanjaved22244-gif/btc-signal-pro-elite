@@ -96,6 +96,13 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         result = OPT.simulate(rows, params, fee_bps=5, slippage_bps=2, score_start=50)
         attribution = result["directional_attribution"]
         self.assertEqual(set(attribution), {"LONG", "SHORT"})
+        self.assertIn("strategy_family_attribution", result)
+        self.assertIn("setup_regime_attribution", result)
+        self.assertIn("unspecified", result["strategy_family_attribution"])
+        self.assertEqual(
+            sum(x["trades"] for x in result["strategy_family_attribution"].values()),
+            result["trades"]
+        )
         for side in attribution.values():
             self.assertIn("trades", side)
             self.assertIn("profit_factor", side)
