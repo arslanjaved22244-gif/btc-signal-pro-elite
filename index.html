@@ -308,6 +308,7 @@ button{background:#f5b942;color:#111;border:0;padding:12px 18px;border-radius:8p
 <div class="metric"><span>Safety locks</span><b id="hybridLocks">Checking...</b></div>
 <div class="metric"><span>Server signal freshness</span><b id="hybridUpdated">Checking...</b></div>
 <p class="note" id="hybridWarnings">Waiting for server hybrid signal.</p>
+<div class="metric"><span>Walk-forward research validation</span><b id="hybridWalkForward">Waiting for optimizer report</b></div>
 <button onclick="loadHybridSignal(true)">REFRESH HYBRID SIGNAL</button>
 </div>
 <div class="card" id="derivativesAiCard">
@@ -1607,6 +1608,8 @@ async function loadHybridSignal(force=false){
   const warnings=(d.warnings||[]).slice(0,4);
   const gateText=d.ml_context?.futures_source===true?"Futures ML source and validation confirmed":"ML confirmation blocked: Futures source or validation gate not passed";
   setText("hybridWarnings",(forcedWait?"FRONTEND SAFETY OVERRIDE: WAIT • ":"")+gateText+(warnings.length?" • "+warnings.join(" | "):"")+(forcedWait?" • No directional signal is displayed until all checks are fresh and clear.":""));
+  const wf=d.walk_forward_optimizer||{};const wfSummary=wf.summary||{};const wfStatus=wf.status||"NOT_RUN";
+  setText("hybridWalkForward",wfStatus+" • "+(wfSummary.positive_unseen_folds??0)+"/"+(wfSummary.scored_folds??0)+" positive folds • "+(wfSummary.aggregate_unseen_return_pct??"--")+"% aggregate unseen return"+(wf.authorization==="RESEARCH_ONLY_NOT_A_LIVE_SIGNAL"?" • research only":""));
   hybridSignalLast=Date.now();
  }catch(e){setText("hybridSignal","WAIT");setText("hybridWarnings","Hybrid signal unavailable: "+e.message);}
  finally{hybridSignalBusy=false;}
