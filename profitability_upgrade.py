@@ -68,11 +68,41 @@ def regime_at(rows, i, lookback=48):
     return "RANGE"
 
 
-def build_features(rows):
+def adaptive_regime_at(rows, i, lookback=48):
+    """Pre-registered causal alternative: volatility-scaled move threshold.
+
+    Uses only the current and preceding lookback bars. It relaxes the fixed
+    0.8% move threshold only when realized volatility implies a smaller
+    statistically meaningful move; efficiency still filters choppy paths.
+    """
+    w = rows[max(0,i-lookback+1):i+1]
+    if len(w) < 20:
+        return "UNKNOWN"
+    closes = [x["close"] for x in w]
+    returns = [b/a-1 for a,b in zip(closes[:-1],closes[1:]) if a]
+    if len(returns) < 10:
+        return "UNKNOWN"
+    mean = sum(returns)/len(returns)
+    vol = math.sqrt(sum((x-mean)**2 for x in returns)/len(returns))
+    path = sum(abs(b-a) for a,b in zip(closes[:-1],closes[1:]))
+    efficiency = abs(closes[-1]-closes[0])/path if path else 0.0
+    move = closes[-1]/closes[0]-1
+    if vol >= 0.003:
+        return "HIGH_VOLATILITY"
+    adaptive_move_floor = max(0.003, vol * math.sqrt(len(returns)) * 0.65)
+    if efficiency >= 0.32 and abs(move) >= adaptive_move_floor:
+        return "TRENDING_UP" if move > 0 else "TRENDING_DOWN"
+    return "RANGE"
+
+
+def build_features(rows, regime_mode="baseline"):
     closes = [x["close"] for x in rows]
     fast, slow = _ema(closes,12), _ema(closes,48)
     atr = _atr(rows)
-    regimes = [regime_at(rows,i) for i in range(len(rows))]
+    classifier = adaptive_regime_at if regime_mode == "adaptive" else regime_at
+    if regime_mode not in ("baseline", "adaptive"):
+        raise ValueError("Unknown regime_mode")
+    regimes = [classifier(rows,i) for i in range(len(rows))]
     vwap = [None]*len(rows)
     delta = [None]*len(rows)
     for i in range(len(rows)):
@@ -167,7 +197,7 @@ def stop_fill_price(row, side, stop):
 
 def _simulate(rows, start, end, params):
     # Features at index i use only candles through i. No holdout retuning.
-    f = build_features(rows[:end])
+    f = build_features(rows[:end], params.get("regime_mode", "baseline"))
     equity = peak = 1.0
     max_dd = 0.0
     trades, position = [], None
@@ -307,7 +337,20 @@ def research(rows, params=None):
                 result["profit_factor"]>1.2 and result["max_drawdown_pct"]<15)
         folds.append({"fold":number,"purge_embargo_bars":embargo,"test_start_index":test_start,
                       "test_end_index_exclusive":b,"result":result,"fold_gate":"PASS" if passed else "FAIL"})
-    # No hyperparameter tuning on holdout; this report evaluates a pre-registered configuration.
+    # Fixed-parameter alternative classifier comparison on identical chronological
+    # folds. This is a pre-registered experiment, not a search over holdout data.
+    adaptive_params = {**params, "regime_mode": "adaptive"}
+    adaptive_folds = []
+    for number,(a,b) in enumerate(bounds,1):
+        test_start=a+embargo
+        if b-test_start < 50:
+            continue
+        result=_simulate(rows,test_start,b,adaptive_params)
+        passed=(result["trades"]>=30 and result["net_return_pct"]>0 and
+                result["profit_factor"]>1.2 and result["max_drawdown_pct"]<15)
+        adaptive_folds.append({"fold":number,"result":result,
+                               "fold_gate":"PASS" if passed else "FAIL"})
+    adaptive_pass=(len(adaptive_folds)==3 and all(x["fold_gate"]=="PASS" for x in adaptive_folds))
     pass_gate=(len(folds)==3 and all(x["fold_gate"]=="PASS" for x in folds))
     return {"generated_at":datetime.now(timezone.utc).isoformat(),
         "engine":"Seven-Layer Adaptive Profitability Research Engine",
@@ -323,6 +366,13 @@ def research(rows, params=None):
           "7_risk_engine":"Daily loss lockout, consecutive-loss lockout and drawdown risk reduction"},
         "cost_assumptions":{k:params[k] for k in ("fee_bps","spread_bps","slippage_bps","funding_bps_per_8h","delay_bps","bar_minutes")},
         "folds":folds,
+        "regime_classifier_experiment":{
+          "purpose":"Compare fixed baseline thresholds with a volatility-scaled causal trend threshold",
+          "baseline":{"mode":"baseline","folds":[{"fold":x["fold"],"fold_gate":x["fold_gate"],"trades":x["result"]["trades"],"net_return_pct":x["result"]["net_return_pct"],"profit_factor":x["result"]["profit_factor"],"max_drawdown_pct":x["result"]["max_drawdown_pct"],"regime_bars":x["result"]["diagnostics"]["regime_bars"]} for x in folds]},
+          "adaptive":{"mode":"adaptive","rule":"trend efficiency >= 0.32 and absolute move >= max(0.30%, realized_volatility * sqrt(lookback_returns) * 0.65); high-volatility cutoff unchanged at 0.30% per bar","folds":[{"fold":x["fold"],"fold_gate":x["fold_gate"],"trades":x["result"]["trades"],"net_return_pct":x["result"]["net_return_pct"],"profit_factor":x["result"]["profit_factor"],"max_drawdown_pct":x["result"]["max_drawdown_pct"],"regime_bars":x["result"]["diagnostics"]["regime_bars"]} for x in adaptive_folds],
+                       "strict_all_folds_pass":adaptive_pass},
+          "selection_policy":"No holdout retuning; baseline remains the primary report. Adaptive is experimental and cannot authorize signals unless it independently passes the unchanged gate."
+        },
         "validation_design":"Three chronological unseen test folds; max-hold purge/embargo; fixed pre-registered parameters; no tuning on test folds",
         "risk_policy":{"daily_loss_limit_pct":params["daily_loss_limit_pct"],
                        "max_consecutive_losses":params["max_consecutive_losses"],
