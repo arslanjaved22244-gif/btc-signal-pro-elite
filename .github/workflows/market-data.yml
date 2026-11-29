@@ -101,7 +101,7 @@ jobs:
           # Keep this run's generated JSON, but base its commit on the newest main.
           # This avoids rebase conflicts when scheduled runs overlap with code deploys.
           git reset --mixed origin/main
-          git add ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json liquidation_data.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json
+          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json liquidation_data.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh Futures data and AI signal"
           fi
