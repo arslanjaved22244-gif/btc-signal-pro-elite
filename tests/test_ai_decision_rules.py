@@ -17,6 +17,16 @@ class ActionableDecisionRuleTests(unittest.TestCase):
         self.assertEqual(report["balanced_class_weights"]["SHORT"], 1.66667)
         self.assertEqual(report["balanced_class_weights"]["WAIT"], 0.55556)
 
+    def test_adaptive_label_threshold_floor_matches_reported_metadata(self):
+        candles = [
+            {"open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0}
+            for _ in range(20)
+        ]
+        threshold = AI.adaptive_move_threshold(candles, 19)
+        self.assertAlmostEqual(threshold * 100.0, AI.LABEL_MIN_EDGE_PCT, places=8)
+        self.assertEqual(AI.LABEL_ATR_PERIOD, 14)
+        self.assertEqual(AI.FUTURE_CANDLES, 3)
+
     def test_wait_probability_keeps_wait(self):
         self.assertEqual(AI.predict_actionable_class([0.35, 0.40, 0.25], 0.30), 1)
 

@@ -21,7 +21,10 @@ SYMBOL = "BTC/USDT"
 DATA_SOURCE = "Binance USD-M Futures public klines"
 INTERVALS = {"5m": 5, "15m": 15, "1h": 60, "4h": 240, "1d": 1440}
 FUTURE_CANDLES = 3
-MOVE_THRESHOLD = 0.0005
+MOVE_THRESHOLD = 0.0005  # Legacy/default threshold for feedback records only.
+LABEL_MIN_EDGE_PCT = 0.18
+LABEL_ATR_MULTIPLIER = 0.20
+LABEL_ATR_PERIOD = 14
 OUTPUT_FILE = "ai_result.json"
 MODEL_BUNDLE_FILE = "ai_model_bundle.json"
 CLASSES = ("SHORT", "WAIT", "LONG")
@@ -530,11 +533,11 @@ def adaptive_move_threshold(candles, index, horizon_candles=FUTURE_CANDLES):
     price = candles[index]["close"]
     if price <= 0:
         return 0.0018
-    atr_pct = candle_atr(candles, index, 14) / price
+    atr_pct = candle_atr(candles, index, LABEL_ATR_PERIOD) / price
     horizon_scale = math.sqrt(max(1, horizon_candles) / FUTURE_CANDLES)
     estimated_round_trip_cost = 0.0014
-    minimum_edge_buffer = 0.0004
-    volatility_band = atr_pct * 0.20 * horizon_scale
+    minimum_edge_buffer = LABEL_MIN_EDGE_PCT / 100.0 - estimated_round_trip_cost
+    volatility_band = atr_pct * LABEL_ATR_MULTIPLIER * horizon_scale
     return max(estimated_round_trip_cost + minimum_edge_buffer, volatility_band)
 
 
@@ -3373,7 +3376,15 @@ def main():
         "training_class_weights": {name: weight for name, weight in zip(CLASSES, class_weights)},
         "recency_weighting": {"method": "exponential", "half_life_training_samples": 1800},
         "future_horizon": f"{FUTURE_CANDLES} candles / 15 minutes",
-        "neutral_threshold_pct": MOVE_THRESHOLD * 100,
+        "neutral_threshold_pct": LABEL_MIN_EDGE_PCT,
+        "neutral_threshold_policy": {
+            "minimum_edge_pct": LABEL_MIN_EDGE_PCT,
+            "atr_multiplier": LABEL_ATR_MULTIPLIER,
+            "atr_period_candles": LABEL_ATR_PERIOD,
+            "horizon_candles": FUTURE_CANDLES,
+            "volatility_adaptive": True,
+            "lookahead_free": True
+        },
         "labeling_method": "volatility-adaptive ATR neutral band",
         "feature_engineering": {"version": "causal-context-v2", "added_features_per_timeframe": ["ATR percent", "20-candle range percent", "20-candle close location", "candle body/range", "upper wick/range", "lower wick/range", "12-candle realized volatility", "24-candle realized volatility", "recent-vs-baseline volume acceleration"], "lookahead_free": True},
         "label_threshold": {
