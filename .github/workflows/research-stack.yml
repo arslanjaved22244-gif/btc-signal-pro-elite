@@ -24,12 +24,18 @@ jobs:
         run: python -m pip install -r research_stack/requirements.txt
       - name: Compile research adapters
         run: python -m py_compile research_stack/external_research.py research_stack/freqtrade/user_data/strategies/EliteResearchStrategy.py
-      - name: Run CCXT, TA-Lib and VectorBT research (public data only)
+      - name: Run CCXT, TA-Lib and VectorBT research (OKX public data only)
         run: python research_stack/external_research.py
+      - name: Collect paginated OKX 5m perpetual history
+        run: python research_stack/okx_walkforward.py --target 1500 --output okx_5m_candles.json
+      - name: Run robust cost-stressed walk-forward optimizer on OKX research data
+        run: python walk_forward_optimizer.py okx_5m_candles.json --fee-bps 5 --slippage-bps 2 --output okx_walk_forward_report.json
       - name: Upload research report
         if: always() && hashFiles('external_research_report.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: external-quant-research-report
-          path: external_research_report.json
+          path: |
+            external_research_report.json
+            okx_walk_forward_report.json
           retention-days: 30
