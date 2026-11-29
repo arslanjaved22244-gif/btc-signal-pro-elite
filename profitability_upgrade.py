@@ -115,8 +115,17 @@ def _simulate(rows, start, end, params):
     equity = peak = 1.0
     max_dd = 0.0
     trades, position = [], None
+    consecutive_losses = 0
+    current_day = None
+    day_start_equity = equity
     for i in range(max(start,60),end-1):
         row = rows[i]
+        day = int(row["time"]) // 86400000
+        if day != current_day:
+            current_day = day
+            day_start_equity = equity
+        daily_loss_pct = max(0.0,(day_start_equity-equity)/day_start_equity*100) if day_start_equity else 100.0
+        controls = risk_controls(equity,peak,consecutive_losses,daily_loss_pct,params)
         reg = f["regime"][i]
         side = 0
         # Regime-aware strategy selection; high volatility is deliberately filtered.
@@ -153,10 +162,12 @@ def _simulate(rows, start, end, params):
                 if target_hit:
                     partial = position["side"]*(position["target"]/position["entry"]-1)
                     net = 0.5*partial + 0.5*net - cost*0.5
+                net *= position["risk_multiplier"]
                 trades.append({"net":net,"regime":position["regime"],"side":position["side"],"bars":held})
                 equity *= max(0.000001,1+net)
+                consecutive_losses = consecutive_losses + 1 if net < 0 else 0
                 position = None
-        if not position and side and f["atr"][i] and f["atr"][i] > 0:
+        if not position and side and controls["allowed"] and f["atr"][i] and f["atr"][i] > 0:
             entry = rows[i+1]["open"]
             risk = f["atr"][i]*params["stop_atr"]
             position = {"side":side,"entry":entry,"stop":entry-side*risk,
