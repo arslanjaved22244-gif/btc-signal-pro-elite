@@ -59,6 +59,7 @@ jobs:
           python -m py_compile whale_flow_analyzer.py
           python -m unittest tests.test_whale_flow_analyzer -v
           python whale_flow_analyzer.py
+      # Revalidate the latest exit-engine and diagnostic changes on current closed Futures candles.
       - name: Run seven-layer profitability research overlay
         run: |
           python -m py_compile profitability_upgrade.py
