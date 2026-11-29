@@ -209,7 +209,8 @@ def main():
         "scanner_rules":{"timeframe":INTERVAL,"closed_candles_only":True,
             "spot_min_quote_volume_usdt":SPOT_MIN_QUOTE_VOLUME,
             "usdtm_futures_min_quote_volume_usdt":FUTURES_MIN_QUOTE_VOLUME,
-            "signals":"EMA20/EMA50 + RSI14 + MACD histogram confluence; otherwise WAIT",\n            "large_trade_flow":"100 most recent aggregate trades sampled for every analyzed liquid USDT pair; >=100000 USDT trade threshold"}
+            "signals":"EMA20/EMA50 + RSI14 + MACD histogram confluence; otherwise WAIT",
+            "large_trade_flow":"100 most recent aggregate trades sampled for every analyzed liquid USDT pair; >=100000 USDT trade threshold"}
     }
     errors=[]
     for market in ("SPOT","USDT_M_FUTURES"):
