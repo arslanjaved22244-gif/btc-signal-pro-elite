@@ -216,7 +216,13 @@ def run_research(raw, fee_bps=5.0, slippage_bps=2.0, funding_bps_8h=1.0):
                         i = xi + 1
                     else:
                         i += 1
-                direction[side] = metrics(side_trades)
+                side_result = metrics(side_trades)
+                side_result["status"] = ("PASS_DIRECTIONAL_RESEARCH_ONLY"
+                    if side_result["trades"] >= 30 and side_result["avg_net_return_pct"] > 0
+                    and side_result["win_rate_pct"] >= 50 and side_result["profit_factor"] > 1
+                    and side_result["max_drawdown_pct"] <= 15
+                    else "FAIL_DIRECTIONAL_RESEARCH_GATE")
+                direction[side] = side_result
             # Gate is deliberately strict and is evidence-only, never production authorization.
             fold_returns = [f["base"]["avg_net_return_pct"] for f in folds if f["base"]["trades"]]
             fold_stress = [f["stress_1_5x"]["avg_net_return_pct"] for f in folds if f["stress_1_5x"]["trades"]]
