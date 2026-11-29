@@ -60,14 +60,14 @@ This layer is public-data research only. It does not place orders, and scenario 
 
 ## Walk-forward strategy research
 
-Run the separate optimizer against a JSON file containing at least 300 **chronological, closed BTC OHLCV candles**. Each candle must contain `time` (Unix milliseconds), `open`, `high`, `low`, `close` and `volume`.
+The scheduled market-data workflow now collects up to 1,500 closed 5m Binance USD-M Futures candles and runs the optimizer automatically on each successful market refresh. Manual runs require at least 500 **chronological, closed BTC OHLCV candles**. Each candle must contain `time` (Unix milliseconds), `open`, `high`, `low`, `close` and `volume`.
 
 ```bash
 python walk_forward_optimizer.py btc_5m_candles.json --fee-bps 5 --slippage-bps 2
 python -m unittest discover -s tests -v
 ```
 
-The optimizer uses expanding chronological training windows and scores each selected parameter set on the next unseen segment. It writes `walk_forward_report.json`. The signal output reads and displays this report as **research-only context**; it does not automatically alter live signal settings or override the institutional LONG/SHORT quality gate. A PASS is a historical research result, not proof of future profitability. Supply realistic fee and slippage assumptions for the intended venue.
+The optimizer uses expanding chronological training windows, warms indicators on prior candles, and scores each selected parameter set only on the next unseen segment. It writes `walk_forward_report.json`. The signal output reads and displays this report as **research-only context**; it does not automatically alter live signal settings or override the institutional LONG/SHORT quality gate. A PASS is a historical research result, not proof of future profitability. Supply realistic fee and slippage assumptions for the intended venue.
 
 ## Free operation mode (no VPS)
 
