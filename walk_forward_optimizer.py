@@ -123,7 +123,7 @@ def entry_setup(candles, i, fast, slow, momentum, atrs, params):
             return 1, "SQUEEZE_BREAKOUT", squeeze_reason
         if squeeze_side == -1 and fast[i] < slow[i] and momentum[i] <= 50:
             return -1, "SQUEEZE_BREAKOUT", squeeze_reason
-    if mode == "trend_pullback":
+    elif mode == "trend_pullback":
         # Enter only on a fresh reclaim/rejection of the fast EMA in the
         # direction of an established slow/fast EMA trend.
         if fast[i] > slow[i] and previous_close <= previous_fast and close > fast[i] and 45 <= momentum[i] <= params["trend_rsi_long"]:
