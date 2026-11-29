@@ -159,7 +159,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
     momentum, atrs = rsi(closes, params["rsi_period"]), atr_series(candles, params["atr_period"])
     cost = (fee_bps + slippage_bps) / 10000.0
     equity, peak, max_dd = 1.0, 1.0, 0.0
-    trades, completed, position, regimes = [], [], None, {"TREND": 0, "RANGE": 0, "PULLBACK": 0, "BREAKOUT": 0}
+    trades, completed, position, regimes = [], [], None, {"TREND": 0, "RANGE": 0, "PULLBACK": 0, "BREAKOUT": 0, "SQUEEZE_BREAKOUT": 0}
     for i in range(max(score_start, 1), len(candles) - 1):
         row = candles[i]
         if position:
