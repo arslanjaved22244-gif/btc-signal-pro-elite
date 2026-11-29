@@ -67,6 +67,11 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         self.assertEqual(report["authorization"], "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL")
         self.assertEqual(len(report["folds"]), 3)
         self.assertIn(report["status"], ("PASS_RESEARCH_GATE", "FAIL_RESEARCH_GATE"))
+        for fold in report["folds"]:
+            if fold["status"] == "NO_QUALIFIED_TRAINING_EDGE":
+                self.assertGreater(fold["training_candidates_tested"], 0)
+                self.assertIn("rejection_counts_not_mutually_exclusive", fold)
+                self.assertLessEqual(len(fold["best_rejected_candidates_diagnostic_only"]), 5)
 
 
     def test_simulator_counts_unrealized_drawdown_before_exit(self):
