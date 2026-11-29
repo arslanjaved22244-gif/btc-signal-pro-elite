@@ -60,7 +60,7 @@ def analyze_large_trade_flow(market, symbol, threshold_usdt=100_000.0):
     bases = SPOT_BASES if market == "SPOT" else FUTURES_BASES
     path = "/api/v3/aggTrades" if market == "SPOT" else "/fapi/v1/aggTrades"
     try:
-        rows = get_json(bases, path, {"symbol": symbol, "limit": 1000})
+        rows = get_json(bases, path, {"symbol": symbol, "limit": 100})
         buys = sells = 0.0
         buy_count = sell_count = 0
         largest = 0.0
@@ -180,10 +180,16 @@ def scan_market(market):
         for future in concurrent.futures.as_completed(futures):
             results.append(future.result())
     results.sort(key=lambda x:(x.get("direction")=="WAIT", -x.get("quote_volume_24h",0)))
-    # Limit additional public trade-flow calls to the 25 most liquid pairs per
-    # market; include XRP automatically whenever it is in that top-volume set.
-    for item in results[:25]:
-        item["large_trade_flow"] = analyze_large_trade_flow(market, item["symbol"])
+    # Collect a lightweight recent large-trade sample for every analyzed
+    # liquid USDT pair. A 100-trade sample keeps request weight controlled;
+    # it is a short-window proxy, not proof of whale ownership/accumulation.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        flow_jobs = {
+            pool.submit(analyze_large_trade_flow, market, item["symbol"]): item
+            for item in results
+        }
+        for future in concurrent.futures.as_completed(flow_jobs):
+            flow_jobs[future]["large_trade_flow"] = future.result()
     return {
         "eligible_usdt_pairs":universe_count,
         "pairs_above_liquidity_floor":len(symbols),
@@ -203,7 +209,7 @@ def main():
         "scanner_rules":{"timeframe":INTERVAL,"closed_candles_only":True,
             "spot_min_quote_volume_usdt":SPOT_MIN_QUOTE_VOLUME,
             "usdtm_futures_min_quote_volume_usdt":FUTURES_MIN_QUOTE_VOLUME,
-            "signals":"EMA20/EMA50 + RSI14 + MACD histogram confluence; otherwise WAIT"}
+            "signals":"EMA20/EMA50 + RSI14 + MACD histogram confluence; otherwise WAIT",\n            "large_trade_flow":"100 most recent aggregate trades sampled for every analyzed liquid USDT pair; >=100000 USDT trade threshold"}
     }
     errors=[]
     for market in ("SPOT","USDT_M_FUTURES"):
