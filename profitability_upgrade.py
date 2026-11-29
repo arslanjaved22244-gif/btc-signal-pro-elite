@@ -87,6 +87,35 @@ def build_features(rows):
     return {"fast":fast,"slow":slow,"atr":atr,"regime":regimes,"vwap":vwap,"taker_delta":delta}
 
 
+def select_strategy(regime, fast, slow, close, vwap, taker_delta):
+    """Select a strategy only from information available at the current closed bar."""
+    if regime == "TRENDING_UP" and fast > slow and close > vwap:
+        return 1, "TREND_VWAP_LONG"
+    if regime == "TRENDING_DOWN" and fast < slow and close < vwap:
+        return -1, "TREND_VWAP_SHORT"
+    if regime == "RANGE" and taker_delta is not None:
+        if close < vwap and taker_delta > 0.08:
+            return 1, "RANGE_FLOW_LONG"
+        if close > vwap and taker_delta < -0.08:
+            return -1, "RANGE_FLOW_SHORT"
+    return 0, "NO_TRADE_REGIME_FILTER"
+
+
+def attribution(trades, key, labels):
+    report = {}
+    for label in labels:
+        selected = [x["net"] for x in trades if x.get(key) == label]
+        wins = [x for x in selected if x > 0]
+        losses = [x for x in selected if x < 0]
+        report[label] = {
+            "trades": len(selected),
+            "win_rate_pct": round(100 * len(wins) / len(selected), 2) if selected else 0.0,
+            "net_return_pct_compounded": round((math.prod(1 + x for x in selected) - 1) * 100, 4) if selected else 0.0,
+            "profit_factor": round(sum(wins) / abs(sum(losses)), 4) if losses else (999.0 if wins else 0.0)
+        }
+    return report
+
+
 def cost_fraction(params, bars_held=1):
     """Round-trip taker fees, spread, slippage, funding and delay penalty."""
     fee = 2*params["fee_bps"]/10000
@@ -111,6 +140,7 @@ def risk_controls(equity, peak, consecutive_losses, daily_loss_pct, params):
 
 
 def _simulate(rows, start, end, params):
+    # Features at index i use only candles through i. No holdout retuning.
     f = build_features(rows[:end])
     equity = peak = 1.0
     max_dd = 0.0
@@ -127,28 +157,22 @@ def _simulate(rows, start, end, params):
         daily_loss_pct = max(0.0,(day_start_equity-equity)/day_start_equity*100) if day_start_equity else 100.0
         controls = risk_controls(equity,peak,consecutive_losses,daily_loss_pct,params)
         reg = f["regime"][i]
-        side = 0
-        # Regime-aware strategy selection; high volatility is deliberately filtered.
-        if reg == "TRENDING_UP" and f["fast"][i] > f["slow"][i] and row["close"] > f["vwap"][i]:
-            side = 1
-        elif reg == "TRENDING_DOWN" and f["fast"][i] < f["slow"][i] and row["close"] < f["vwap"][i]:
-            side = -1
-        elif reg == "RANGE" and f["taker_delta"][i] is not None:
-            if row["close"] < f["vwap"][i] and f["taker_delta"][i] > 0.08: side = 1
-            elif row["close"] > f["vwap"][i] and f["taker_delta"][i] < -0.08: side = -1
+        side, strategy = select_strategy(reg, f["fast"][i], f["slow"][i],
+            row["close"], f["vwap"][i], f["taker_delta"][i])
         if position:
             held = i-position["index"]
             px = row["close"]
-            # ATR stop, volatility-scaled trailing stop, partial exit accounting.
+            # Conservative trailing stop: use the prior bar's ATR and prior
+            # best price. Today's high cannot tighten a stop that today's low
+            # is then allowed to hit (unknown intrabar ordering).
+            prior_atr = f["atr"][i-1] if i > 0 else None
             if position["side"] == 1:
-                position["best"] = max(position["best"],row["high"])
-                trail = position["best"]-f["atr"][i]*params["trail_atr"] if f["atr"][i] else position["stop"]
+                trail = position["best"]-prior_atr*params["trail_atr"] if prior_atr else position["stop"]
                 stop = max(position["stop"],trail)
                 stop_hit = row["low"] <= stop
                 target_hit = row["high"] >= position["target"]
             else:
-                position["best"] = min(position["best"],row["low"])
-                trail = position["best"]+f["atr"][i]*params["trail_atr"] if f["atr"][i] else position["stop"]
+                trail = position["best"]+prior_atr*params["trail_atr"] if prior_atr else position["stop"]
                 stop = min(position["stop"],trail)
                 stop_hit = row["high"] >= stop
                 target_hit = row["low"] <= position["target"]
@@ -158,43 +182,49 @@ def _simulate(rows, start, end, params):
                 raw = position["side"]*(exit_px/position["entry"]-1)
                 cost = cost_fraction(params,held)
                 net = raw-cost
-                # Half position realizes at first target; remaining half follows the dynamic exit.
-                if target_hit:
+                if target_hit and not stop_hit:
                     partial = position["side"]*(position["target"]/position["entry"]-1)
                     net = 0.5*partial + 0.5*net - cost*0.5
                 net *= position["risk_multiplier"]
-                trades.append({"net":net,"regime":position["regime"],"side":position["side"],"bars":held})
+                trades.append({"net":net,"regime":position["regime"],"side":position["side"],
+                               "strategy":position["strategy"],"bars":held})
                 equity *= max(0.000001,1+net)
                 consecutive_losses = consecutive_losses + 1 if net < 0 else 0
                 position = None
+            else:
+                # Update the trailing reference only after this candle's exit
+                # checks, so it becomes usable from the next candle onward.
+                if position["side"] == 1:
+                    position["best"] = max(position["best"],row["high"])
+                else:
+                    position["best"] = min(position["best"],row["low"])
         if not position and side and controls["allowed"] and f["atr"][i] and f["atr"][i] > 0:
             entry = rows[i+1]["open"]
             risk = f["atr"][i]*params["stop_atr"]
             position = {"side":side,"entry":entry,"stop":entry-side*risk,
                         "target":entry+side*risk*params["reward_risk"],
-                        "best":entry,"index":i+1,"regime":reg,"risk_multiplier":controls["risk_multiplier"]}
+                        "best":entry,"index":i+1,"regime":reg,"strategy":strategy,
+                        "risk_multiplier":controls["risk_multiplier"]}
         peak=max(peak,equity)
         max_dd=max(max_dd,(peak-equity)/peak if peak else 0)
     if position:
+        held=end-1-position["index"]
         raw=position["side"]*(rows[end-1]["close"]/position["entry"]-1)
-        net=raw-cost_fraction(params,end-1-position["index"])
-        net *= position["risk_multiplier"]
-        trades.append({"net":net,"regime":position["regime"],"side":position["side"],"bars":end-1-position["index"]})
+        net=(raw-cost_fraction(params,held))*position["risk_multiplier"]
+        trades.append({"net":net,"regime":position["regime"],"side":position["side"],
+                       "strategy":position["strategy"],"bars":held})
         equity*=max(0.000001,1+net)
         peak=max(peak,equity); max_dd=max(max_dd,(peak-equity)/peak if peak else 0)
     wins=[x["net"] for x in trades if x["net"]>0]
     losses=[x["net"] for x in trades if x["net"]<0]
     pf=sum(wins)/abs(sum(losses)) if losses else (999.0 if wins else 0.0)
-    by_regime={}
-    for name in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN"):
-        vals=[x["net"] for x in trades if x["regime"]==name]
-        if vals:
-            ww=[x for x in vals if x>0]; ll=[x for x in vals if x<0]
-            by_regime[name]={"trades":len(vals),"net_return_pct":round((math.prod(1+x for x in vals)-1)*100,4),
-                             "profit_factor":round(sum(ww)/abs(sum(ll)),4) if ll else (999.0 if ww else 0.0)}
+    by_regime=attribution(trades,"regime",("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN"))
+    by_direction=attribution(trades,"side",(1,-1))
+    by_strategy=attribution(trades,"strategy",("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT"))
     return {"trades":len(trades),"net_return_pct":round((equity-1)*100,4),
             "profit_factor":round(pf,4),"max_drawdown_pct":round(max_dd*100,4),
-            "by_regime":by_regime,"long_trades":sum(x["side"]==1 for x in trades),
+            "by_regime":by_regime,"by_direction":{"LONG":by_direction[1],"SHORT":by_direction[-1]},
+            "by_strategy":by_strategy,"long_trades":sum(x["side"]==1 for x in trades),
             "short_trades":sum(x["side"]==-1 for x in trades)}
 
 
@@ -224,14 +254,14 @@ def research(rows, params=None):
         "authorization":"RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "upgrades":{
           "1_regime_detection":"Causal trend-up/trend-down/range/high-volatility classification",
-          "2_entry_engine":"EMA trend, rolling VWAP and optional taker-flow confirmation; high-volatility filter",
-          "3_exit_engine":"ATR initial stop, ATR trailing stop, partial target, time exit and reversal exit",
+          "2_entry_engine":"Regime-based selector: EMA/VWAP trend continuation or range VWAP/taker-flow fade; high-volatility and unknown regimes abstain",
+          "3_exit_engine":"ATR initial stop, prior-bar ATR trailing stop, partial target, time exit and reversal exit; conservative intrabar ordering",
           "4_execution_costs":"Round-trip fees, spread, slippage, funding accrual and delay penalty",
-          "5_optimizer":"Pre-registered configuration with regime/side attribution; no holdout retuning",
+          "5_optimizer":"Pre-registered configuration with separate LONG/SHORT, regime and strategy attribution; no holdout retuning",
           "6_validation":"Three chronological unseen folds with max-hold purge/embargo",
           "7_risk_engine":"Daily loss lockout, consecutive-loss lockout and drawdown risk reduction"},
         "cost_assumptions":{k:params[k] for k in ("fee_bps","spread_bps","slippage_bps","funding_bps_per_8h","delay_bps","bar_minutes")},
-        "folds":folds,
+        "folds":folds,\n        "validation_design":"Three chronological unseen test folds; max-hold purge/embargo; fixed pre-registered parameters; no tuning on test folds",
         "risk_policy":{"daily_loss_limit_pct":params["daily_loss_limit_pct"],
                        "max_consecutive_losses":params["max_consecutive_losses"],
                        "drawdown_reduce_pct":params["drawdown_reduce_pct"],
