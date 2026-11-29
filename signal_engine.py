@@ -238,7 +238,10 @@ def detect_recent_liquidity_sweep(market):
 def run():
     market, model, news = load(MARKET_FILE), load(MODEL_FILE), load(NEWS_FILE)
     institutional = load(INTELLIGENCE_FILE)
-    walk_forward_report = load(WALK_FORWARD_FILE)
+    try:
+        walk_forward_report = load(WALK_FORWARD_FILE)
+    except (KeyError, FileNotFoundError, OSError):
+        walk_forward_report = {}
     quality_gate = institutional.get("signal_quality_gate", {})
     quality = market.get("data_quality", {})
     analyses = {tf: timeframe_analysis(market.get("timeframes", {}).get(tf, {})) for tf in TIMEFRAMES}
