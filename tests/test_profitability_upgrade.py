@@ -41,6 +41,23 @@ class SevenLayerTests(unittest.TestCase):
         self.assertEqual(M.select_strategy("HIGH_VOLATILITY", 110, 100, 120, 115, 0)[0], 0)
         self.assertEqual(M.select_strategy("UNKNOWN", 110, 100, 120, 115, 0)[0], 0)
 
+    def test_range_price_action_fallback_without_taker_flow(self):
+        # Missing historical taker-flow must not disable every range setup.
+        self.assertEqual(
+            M.select_strategy("RANGE", 100, 100, 90, 95, None,
+                              atr=4, open_price=89, previous_close=89)[0:2],
+            (1, "RANGE_PRICE_LONG")
+        )
+        self.assertEqual(
+            M.select_strategy("RANGE", 100, 100, 100, 95, None,
+                              atr=4, open_price=101, previous_close=101)[0:2],
+            (-1, "RANGE_PRICE_SHORT")
+        )
+        self.assertEqual(
+            M.select_strategy("RANGE", 100, 100, 90, 95, None,
+                              atr=4, open_price=91, previous_close=89)[0],
+            0
+        )
     def test_directional_attribution_is_separate(self):
         trades = [
             {"net": 0.02, "side": 1, "regime": "TRENDING_UP"},
