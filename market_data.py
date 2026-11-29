@@ -401,6 +401,40 @@ def okx_feed(path, params=None):
                 "latency_ms":round((time.time()-started)*1000)}
 
 
+def align_taker_flow_to_candles(candles, taker_points):
+    """Attach timestamp-matched taker-buy quote estimates without inventing coverage.
+
+    OKX Rubik taker-volume is expressed in contract volume, while candle
+    quote_volume is quote currency. Preserve only the buy/sell fraction and
+    apply that fraction to the same candle's quote volume. This is a ratio
+    proxy, not a raw taker quote-volume measurement.
+    """
+    by_time = {}
+    for point in taker_points or []:
+        try:
+            stamp = int(point.get("timestamp"))
+            buy = float(point.get("buyVol", 0) or 0)
+            sell = float(point.get("sellVol", 0) or 0)
+            if stamp > 0 and buy >= 0 and sell >= 0 and buy + sell > 0:
+                by_time[stamp] = buy / (buy + sell)
+        except (TypeError, ValueError, AttributeError):
+            continue
+    matched = 0
+    for candle in candles:
+        candle.pop("taker_buy_quote", None)
+        ratio = by_time.get(int(candle["time"]))
+        if ratio is None:
+            continue
+        quote_volume = float(candle.get("quote_volume", candle["close"] * candle["volume"]))
+        if quote_volume < 0:
+            continue
+        candle["taker_buy_quote"] = quote_volume * ratio
+        matched += 1
+    return {"matched_candles": matched, "available_points": len(by_time),
+            "coverage_pct": round(100.0 * matched / len(candles), 2) if candles else 0.0,
+            "method": "exact 5m timestamp join; OKX taker contract buy fraction applied to candle quote_volume; ratio proxy"}
+ 
+ 
 def okx_candles(interval, limit=300):
     bar={"5m":"5m","15m":"15m","1h":"1H","4h":"4H","1d":"1D"}[interval]
     # The 5m backtest needs more than one OKX history page. Walk backward
@@ -516,6 +550,21 @@ def collect_okx():
         if not taker["data"]:
             taker={"ok":False,"error":"OKX returned no 5m taker-volume points."}
     result["feeds"]["taker_flow_5m"]=taker
+    if taker.get("ok"):
+        alignment = align_taker_flow_to_candles(
+            result["timeframes"].get("5m", {}).get("candles", []),
+            taker.get("data", [])
+        )
+        result["feeds"]["taker_flow_5m"]["candle_alignment"] = alignment
+        result["feeds"]["taker_flow_5m"]["note"] = (
+            "Recent OKX taker-volume points are joined only on exact candle timestamps. "
+            "Coverage is limited to returned history; unmatched candles remain missing. "
+            + alignment["method"]
+        )
+    else:
+        result["feeds"]["taker_flow_5m"]["candle_alignment"] = {
+            "matched_candles": 0, "available_points": 0, "coverage_pct": 0.0
+        }
 
     book=okx_feed("/api/v5/market/books",{"instId":"BTC-USDT-SWAP","sz":"50"})
     if book["ok"]:
