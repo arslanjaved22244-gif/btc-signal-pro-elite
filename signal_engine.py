@@ -279,7 +279,11 @@ def microstructure_radar(market, funding_pct=None, oi_change_pct=None, taker_rat
 
 def run():
     market, model, news = load(MARKET_FILE), load(MODEL_FILE), load(NEWS_FILE)
-    liquidation_clusters = load(LIQUIDATION_CLUSTER_FILE)
+    try:
+        liquidation_clusters = load(LIQUIDATION_CLUSTER_FILE)
+    except (KeyError, OSError, ValueError):
+        # Keep legacy/mocked snapshots compatible when the optional report is absent.
+        liquidation_clusters = {}
     institutional = load(INTELLIGENCE_FILE)
     try:
         walk_forward_report = load(WALK_FORWARD_FILE)
