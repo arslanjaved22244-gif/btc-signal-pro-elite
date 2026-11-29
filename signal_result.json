@@ -1,7 +1,7 @@
 {
   "system": "BTC Signal Pro Elite Hybrid Confluence Engine",
   "version": "4.3-hybrid-sweep-validated-futures",
-  "generated_at": "2026-11-29T17:03:43.241910+00:00",
+  "generated_at": "2026-11-29T17:17:53.078267+00:00",
   "symbol": "BTCUSDT",
   "market_type": "OKX_BTC_USDT_SWAP",
   "market_exchange": "OKX",
@@ -10,20 +10,20 @@
   "execution_price_note": "Use this exchange feed as the analysis reference only; verify the live Binance Futures execution price and spread before any manual entry.",
   "signal": "WAIT",
   "experimental_signal": {
-    "direction": "WAIT",
-    "status": "NO_SETUP_OR_SAFETY_BLOCKED",
-    "reason": "No sufficiently strong technical direction.",
-    "confidence_score": 41.3,
+    "direction": "SHORT",
+    "status": "EXPERIMENTAL_ONLY_NOT_VALIDATED",
+    "reason": "Technical confluence only; AI/global research gate not passed. Paper/manual observation only.",
+    "confidence_score": 52.17,
     "evidence_scores": {
       "LONG": 1.0,
-      "SHORT": 4.75
+      "SHORT": 6.0
     },
     "risk_levels": {
-      "entry_reference": 60084.0,
-      "stop_loss": null,
-      "take_profit_1": null,
-      "take_profit_2": null,
-      "method": "Unavailable"
+      "entry_reference": 60094.4,
+      "stop_loss": 60239.96,
+      "take_profit_1": 59876.06,
+      "take_profit_2": 59730.5,
+      "method": "1.5x ATR stop; targets 1.5R and 2.5R"
     },
     "authorization": "PAPER_AND_OBSERVATION_ONLY_NO_LIVE_APPROVAL"
   },
@@ -37,43 +37,43 @@
     "momentum_margin": 2.0,
     "note": "Early setup is a watchlist hint only, not an entry signal. Confirm the main signal and manual risk levels before any trade."
   },
-  "confidence_score": 41.3,
+  "confidence_score": 52.17,
   "scores": {
     "LONG": 1.0,
-    "SHORT": 4.75
+    "SHORT": 6.0
   },
   "timeframe_analysis": {
     "5m": {
       "available": true,
       "bias": "BULLISH",
       "momentum_bias": "NEUTRAL",
-      "price": 60084.0,
-      "ema50": 59733.4,
-      "ema200": 59372.84,
-      "rsi14": 64.12,
-      "atr14": 89.06,
+      "price": 60094.4,
+      "ema50": 59770.56,
+      "ema200": 59393.2,
+      "rsi14": 62.65,
+      "atr14": 97.04,
       "macd": {
-        "line": 85.20001,
-        "signal": 94.58077,
-        "histogram": -9.38076
+        "line": 78.67624,
+        "signal": 87.39175,
+        "histogram": -8.7155
       },
-      "age_seconds": 141
+      "age_seconds": 89
     },
     "15m": {
       "available": true,
       "bias": "NEUTRAL",
       "momentum_bias": "BULLISH",
-      "price": 60084.0,
-      "ema50": 59409.44,
-      "ema200": 59612.95,
-      "rsi14": 66.62,
-      "atr14": 230.69,
+      "price": 60094.4,
+      "ema50": 59436.3,
+      "ema200": 59618.37,
+      "rsi14": 66.84,
+      "atr14": 207.13,
       "macd": {
-        "line": 265.13108,
-        "signal": 233.36242,
-        "histogram": 31.76867
+        "line": 265.28969,
+        "signal": 239.74787,
+        "histogram": 25.54181
       },
-      "age_seconds": 141
+      "age_seconds": 90
     },
     "1h": {
       "available": true,
@@ -89,7 +89,7 @@
         "signal": -97.3434,
         "histogram": 142.15628
       },
-      "age_seconds": 141
+      "age_seconds": 990
     },
     "4h": {
       "available": true,
@@ -105,7 +105,7 @@
         "signal": -253.41903,
         "histogram": -37.01879
       },
-      "age_seconds": 3742
+      "age_seconds": 4590
     },
     "1d": {
       "available": true,
@@ -121,34 +121,41 @@
         "signal": -4430.88522,
         "histogram": 207.29211
       },
-      "age_seconds": 3742
+      "age_seconds": 4591
     }
   },
   "liquidity_sweep": {
-    "direction": "NONE",
-    "status": "NO_CONFIRMED_SWEEP"
+    "direction": "SHORT",
+    "status": "CONFIRMED_BEARISH_SWEEP",
+    "level": 60186.0,
+    "wick_extreme": 60244.9,
+    "close": 60094.4,
+    "time": 1795971600000,
+    "bars_ago": 0,
+    "note": "15m wick swept above the prior 20-bar high and closed back below it."
   },
   "microstructure_radar": {
     "status": "ANALYZED",
-    "price_impulse_pct": 0.22653,
-    "cvd_base": -229.62,
-    "taker_buy_sell_ratio": 0.9513685981208655,
-    "open_interest_change_pct": -0.016474895363360886,
-    "funding_rate_pct": 0.00496416797548,
+    "price_impulse_pct": 0.39158,
+    "cvd_base": -543.25,
+    "taker_buy_sell_ratio": 0.8918184158096849,
+    "open_interest_change_pct": -0.6543070537919693,
+    "funding_rate_pct": 0.00470278077431,
     "divergence": "BEARISH_FLOW_DIVERGENCE",
     "signals": [
-      "Price rose while executed-flow proxy leaned toward sellers; possible absorption or weakening impulse."
+      "Price rose while executed-flow proxy leaned toward sellers; possible absorption or weakening impulse.",
+      "Open interest contracted; position reduction or liquidation may be contributing to the move."
     ],
     "authorization": "OBSERVATIONAL_ONLY_NO_SIGNAL_OVERRIDE"
   },
   "order_flow": {
-    "cvd_base": -229.62,
-    "order_book_imbalance": -0.761348,
+    "cvd_base": -543.25,
+    "order_book_imbalance": -0.65367,
     "order_book_imbalance_method": "Top-20 visible levels; quote-notional (price \u00d7 quantity); (bid-ask)/(bid+ask)",
-    "funding_rate_pct": 0.004964,
+    "funding_rate_pct": 0.004703,
     "funding_crowding": "NEUTRAL",
-    "open_interest_change_30m_pct": -0.0165,
-    "taker_buy_sell_ratio": 0.9513685981208655
+    "open_interest_change_30m_pct": -0.6543,
+    "taker_buy_sell_ratio": 0.8918184158096849
   },
   "ml_context": {
     "model_version": "4.7-live-inference-bundle",
@@ -170,7 +177,7 @@
     "signal": "WAIT"
   },
   "risk_levels": {
-    "entry_reference": 60084.0,
+    "entry_reference": 60094.4,
     "stop_loss": null,
     "take_profit_1": null,
     "take_profit_2": null,
@@ -190,33 +197,33 @@
     "timeframe_freshness": {
       "5m": {
         "fresh": true,
-        "age_seconds": 141,
+        "age_seconds": 89,
         "max_age_seconds": 600
       },
       "15m": {
         "fresh": true,
-        "age_seconds": 141,
+        "age_seconds": 90,
         "max_age_seconds": 1800
       },
       "1h": {
         "fresh": true,
-        "age_seconds": 141,
+        "age_seconds": 990,
         "max_age_seconds": 7200
       },
       "4h": {
         "fresh": true,
-        "age_seconds": 3742,
+        "age_seconds": 4590,
         "max_age_seconds": 28800
       },
       "1d": {
         "fresh": true,
-        "age_seconds": 3742,
+        "age_seconds": 4591,
         "max_age_seconds": 172800
       }
     }
   },
   "news_guard": {
-    "generated_at": "2026-11-29T17:03:14.232632+00:00",
+    "generated_at": "2026-11-29T17:17:24.421923+00:00",
     "source": "Google News RSS public fallback + Trump's Truth independent archive (unofficial)",
     "available": true,
     "block": false,
@@ -230,7 +237,7 @@
   },
   "volatility_guard": {
     "blocked": false,
-    "atr_5m_pct": 0.1482,
+    "atr_5m_pct": 0.1615,
     "atr_threshold_pct": 0.45,
     "range_spike": false
   },
@@ -265,6 +272,7 @@
   "warnings": [
     "OKX BTC-USDT-SWAP is a separate exchange perpetual reference; confirm execution venue price and liquidity.",
     "Selected a separate exchange Futures perpetual because it supplied better verified derivatives coverage; confirm execution venue price and liquidity.",
+    "Directional entries blocked: AI must use verified perpetual Futures data AND pass the global walk-forward validation gate. Spot, unknown-source or failed-validation ML cannot authorize a Futures trade.",
     "Institutional quality gate blocked: directional entries remain disabled until AI baseline, macro-F1, 30+ shadow forecasts and positive 300+ candle cost-aware backtest all pass."
   ],
   "execution": "MANUAL_ONLY_NO_ORDERS"
