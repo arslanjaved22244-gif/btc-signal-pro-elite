@@ -126,6 +126,22 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         self.assertEqual(side, 1)
         self.assertIn("squeeze release", reason)
 
+    def test_parameter_grid_includes_directional_variants(self):
+        grid = list(OPT.parameter_grid())
+        modes = {p["direction_mode"] for p in grid}
+        self.assertEqual(modes, {"both", "long_only", "short_only"})
+        self.assertEqual(len(grid), 864)
+
+    def test_direction_filter_blocks_opposite_side(self):
+        rows = candles(120)
+        params = {"fast": 8, "slow": 40, "rsi_period": 14, "atr_period": 14,
+                  "trend_atr_spread": 0.0, "trend_rsi_long": 100, "trend_rsi_short": 0,
+                  "range_rsi_low": 0, "range_rsi_high": 100, "volume_multiple": 0.0,
+                  "stop_atr": 100.0, "reward_risk": 10.0, "max_hold_bars": 8,
+                  "direction_mode": "long_only"}
+        result = OPT.simulate(rows, params, fee_bps=0, slippage_bps=0, score_start=50)
+        self.assertEqual(result["directional_attribution"]["SHORT"]["trades"], 0)
+
     def test_costs_cannot_be_negative(self):
         with self.assertRaises(ValueError):
             OPT.walk_forward(candles(), fee_bps=-1)
