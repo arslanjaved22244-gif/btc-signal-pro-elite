@@ -46,7 +46,8 @@ def build_report(payload):
                 "large_buy_usdt": round(buy, 2),
                 "large_sell_usdt": round(sell, 2),
                 "buy_dominance_ratio": round(ratio, 4),
-                "directional_signal": item.get("direction", "WAIT"),
+                "directional_signal": ("LONG" if label == "LARGE_BUY_PRESSURE" else
+                                     "SHORT" if label == "LARGE_SELL_PRESSURE" else "WAIT"),
                 "warning": "Large aggressive-trade proxy only; not verified whale identity or proof of accumulation."
             })
     ranked.sort(key=lambda x: (x["flow_signal"] != "LARGE_BUY_PRESSURE",
