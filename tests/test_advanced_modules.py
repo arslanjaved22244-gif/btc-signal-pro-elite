@@ -44,10 +44,28 @@ class AdvancedModulesTests(unittest.TestCase):
     def test_backtest_reports_holdout_and_transaction_costs(self):
         result = ADV.backtest(make_candles(500))
         self.assertEqual(result["status"], "COMPLETED")
-        self.assertEqual(result["test_candles"], 200)
+        self.assertEqual(result["training_candles"], 300)
+        self.assertEqual(result["validation_candles"], 100)
+        self.assertEqual(result["test_candles"], 100)
+        self.assertEqual(result["test_start_index"], 400)
         self.assertIn("final 20%", result["method"])
         self.assertGreater(result["round_trip_cost_pct"], 0)
         self.assertIn("funding", result["warning"])
+        self.assertIn("profitability_gate", result)
+        self.assertIn("long", result)
+        self.assertIn("short", result)
+        self.assertIn("by_exit_regime", result)
+
+    def test_cost_stress_uses_three_fixed_cost_scenarios(self):
+        result = ADV.cost_stress_test(make_candles(500))
+        self.assertEqual(len(result["scenarios"]), 3)
+        costs = [x["round_trip_cost_bps"] for x in result["scenarios"]]
+        self.assertEqual(costs, sorted(costs))
+        self.assertTrue(all(x["status"] == "COMPLETED" for x in result["scenarios"]))
+
+    def test_market_regime_is_classified_from_available_history(self):
+        rows = make_candles(100)
+        self.assertIn(ADV.market_regime(rows, 80), {"TRENDING_UP", "TRENDING_DOWN", "RANGE", "HIGH_VOLATILITY", "UNKNOWN"})
 
     def test_risk_calculator_never_assumes_account_equity(self):
         result = ADV.risk_calc({"signal": "LONG", "risk_levels": {
