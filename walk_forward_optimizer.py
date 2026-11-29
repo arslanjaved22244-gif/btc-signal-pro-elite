@@ -199,12 +199,29 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
         candidates = []
         for params in parameter_grid():
             result = simulate(train, params, fee_bps, slippage_bps, score_start=200)
-            if result["trades"] >= 5:
+            # Never select a strategy merely because it is the least bad.
+            # Require a minimum positive in-sample edge after costs before it
+            # is allowed to face the unseen fold.
+            if (result["trades"] >= 10
+                    and result["net_return_pct"] > 0
+                    and result["profit_factor"] > 1.0
+                    and result["max_drawdown_pct"] <= 15.0):
                 objective = (result["net_return_pct"] - 0.75 * result["max_drawdown_pct"]
                              + min(result["profit_factor"], 3.0) * 0.5)
                 candidates.append((objective, params, result))
         if not candidates:
-            folds.append({"fold": fold_no, "status": "INSUFFICIENT_TRAINING_TRADES"})
+            folds.append({
+                "fold": fold_no,
+                "status": "NO_QUALIFIED_TRAINING_EDGE",
+                "training_candidates_tested": 144,
+                "qualification": {
+                    "minimum_trades": 10,
+                    "net_return_pct": "> 0 after costs",
+                    "profit_factor": "> 1.0",
+                    "max_drawdown_pct": "<= 15.0"
+                },
+                "action": "NO_TRADE; do not forward an unprofitable training candidate"
+            })
             continue
         _, best_params, train_result = max(candidates, key=lambda x: x[0])
         test_result = simulate(train[-200:] + test, best_params, fee_bps, slippage_bps, score_start=200)
