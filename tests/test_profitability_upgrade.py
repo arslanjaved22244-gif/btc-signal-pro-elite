@@ -51,6 +51,25 @@ class SevenLayerTests(unittest.TestCase):
         self.assertEqual(long[1]["trades"], 2)
         self.assertEqual(long[-1]["trades"], 1)
 
+    def test_stop_fill_accounts_for_gap_through_stop(self):
+        # Long stop at 100: a gap opening at 98 must fill at 98, not 100.
+        self.assertEqual(M.stop_fill_price({"open":98,"low":97,"high":103},1,100),98)
+        # Short stop at 100: a gap opening at 102 must fill at 102.
+        self.assertEqual(M.stop_fill_price({"open":102,"low":97,"high":103},-1,100),102)
+        self.assertIsNone(M.stop_fill_price({"open":101,"low":100.5,"high":103},1,100))
+
+    def test_simulator_reports_signal_and_regime_diagnostics(self):
+        rows=M.validate(sample())
+        p={"fee_bps":5.0,"spread_bps":1.0,"slippage_bps":2.0,
+           "funding_bps_per_8h":1.0,"delay_bps":0.5,"bar_minutes":5,
+           "stop_atr":1.5,"trail_atr":2.0,"reward_risk":1.8,"max_hold_bars":24,
+           "daily_loss_limit_pct":3.0,"max_consecutive_losses":4,"drawdown_reduce_pct":8.0}
+        result=M._simulate(rows,100,700,p)
+        self.assertIn("regime_bars",result["diagnostics"])
+        self.assertIn("signal_bars",result["diagnostics"])
+        self.assertEqual(sum(result["diagnostics"]["regime_bars"].values()),
+                         result["diagnostics"]["no_signal_bars"] + sum(result["diagnostics"]["signal_bars"].values()))
+
     def test_trailing_stop_uses_prior_bar_atr_and_peak(self):
         rows = sample()
         p = {"fee_bps":5.0,"spread_bps":1.0,"slippage_bps":2.0,
