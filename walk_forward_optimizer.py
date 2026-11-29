@@ -111,12 +111,26 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
         row = candles[i]
         if position:
             side = position["side"]
+            # Mark open risk every bar; closed-trade-only drawdown materially
+            # understates risk during adverse excursions before a stop is hit.
+            unrealized = side * (row["close"] / position["entry"] - 1.0) - cost
+            marked_equity = equity * max(0.0, 1.0 + unrealized)
+            peak = max(peak, marked_equity)
+            if peak:
+                max_dd = max(max_dd, (peak - marked_equity) / peak)
+
+            # Model stop gaps at the worse opening price. Profit targets remain
+            # conservative limit fills at the target, even when price gaps past.
+            stop_gap = (row["open"] <= position["stop"]) if side == 1 else (row["open"] >= position["stop"])
+            target_gap = (row["open"] >= position["target"]) if side == 1 else (row["open"] <= position["target"])
             stop_hit = row["low"] <= position["stop"] if side == 1 else row["high"] >= position["stop"]
             target_hit = row["high"] >= position["target"] if side == 1 else row["low"] <= position["target"]
             exit_price = None
-            if stop_hit:  # conservative if both stop and target trade within one candle
+            if stop_gap:
+                exit_price = row["open"]  # adverse gap-through-stop slippage
+            elif stop_hit:  # conservative if stop and target both trade within one candle
                 exit_price = position["stop"]
-            elif target_hit:
+            elif target_gap or target_hit:
                 exit_price = position["target"]
             elif i - position["entry_index"] >= params["max_hold_bars"]:
                 exit_price = row["close"]
@@ -212,7 +226,7 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
         "folds": folds,
         "summary": {"scored_folds": len(scored), "positive_unseen_folds": len(positive),
                     "aggregate_unseen_return_pct": round(sum(f["unseen_test"]["net_return_pct"] for f in scored), 4)},
-        "warning": "Historical walk-forward results do not guarantee future profit. This module does not authorize LONG/SHORT signals or place orders."
+        "risk_model_notes": ["Open positions are marked to market each candle for drawdown measurement.", "Stop gaps fill at the adverse candle open; same-candle stop/target ambiguity is resolved stop-first.", "Profit targets use conservative target-price fills; fees and slippage apply on both sides."],\n        "warning": "Historical walk-forward results do not guarantee future profit. This module does not authorize LONG/SHORT signals or place orders."
     }
 
 
