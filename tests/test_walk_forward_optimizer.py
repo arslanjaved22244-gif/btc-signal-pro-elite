@@ -87,6 +87,20 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         result = OPT.simulate(rows, params, fee_bps=0, slippage_bps=0, score_start=50)
         self.assertGreater(result["max_drawdown_pct"], 0.0)
 
+    def test_simulator_reports_long_short_attribution_without_changing_gate(self):
+        rows = candles(120)
+        params = {"fast": 8, "slow": 40, "rsi_period": 14, "atr_period": 14,
+                  "trend_atr_spread": 0.0, "trend_rsi_long": 100, "trend_rsi_short": 0,
+                  "range_rsi_low": 0, "range_rsi_high": 100, "volume_multiple": 0.0,
+                  "stop_atr": 100.0, "reward_risk": 10.0, "max_hold_bars": 8}
+        result = OPT.simulate(rows, params, fee_bps=5, slippage_bps=2, score_start=50)
+        attribution = result["directional_attribution"]
+        self.assertEqual(set(attribution), {"LONG", "SHORT"})
+        for side in attribution.values():
+            self.assertIn("trades", side)
+            self.assertIn("profit_factor", side)
+            self.assertIn("net_return_pct_compounded", side)
+
     def test_costs_cannot_be_negative(self):
         with self.assertRaises(ValueError):
             OPT.walk_forward(candles(), fee_bps=-1)
