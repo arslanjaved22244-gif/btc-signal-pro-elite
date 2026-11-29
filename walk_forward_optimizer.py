@@ -214,8 +214,13 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
 
 
 def parameter_grid():
-    for fast, slow, spread, stop, rr, vol in itertools.product(
-        (8, 12, 18), (40, 60, 80), (0.25, 0.45), (1.25, 1.75), (1.5, 2.0), (1.0, 1.2)
+    # Keep the three strategy families in one chronological optimizer run.
+    # 3 families x 3 fast EMAs x 3 slow EMAs x 2 spreads x 2 stops
+    # x 2 reward/risk values x 2 volume filters = 432 combinations
+    for mode, fast, slow, spread, stop, rr, vol in itertools.product(
+        ("trend_range", "trend_pullback", "breakout"),
+        (8, 12, 18), (40, 60, 80), (0.25, 0.45),
+        (1.25, 1.75), (1.5, 2.0), (1.0, 1.2)
     ):
         if fast < slow:
             yield {"strategy_mode": mode, "fast": fast, "slow": slow, "rsi_period": 14, "atr_period": 14,
