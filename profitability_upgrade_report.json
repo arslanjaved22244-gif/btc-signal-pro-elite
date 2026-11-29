@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-11-29T18:40:43.170142+00:00",
+  "generated_at": "2026-11-29T18:45:19.654748+00:00",
   "engine": "Seven-Layer Adaptive Profitability Research Engine",
   "status": "FAIL_RESEARCH_GATE",
   "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
   "upgrades": {
     "1_regime_detection": "Causal trend-up/trend-down/range/high-volatility classification",
-    "2_entry_engine": "Regime-based selector: EMA/VWAP trend continuation or range VWAP/taker-flow fade; high-volatility and unknown regimes abstain",
+    "2_entry_engine": "EMA/VWAP trend continuation; range uses taker-flow fade when verified, otherwise VWAP-deviation plus bullish/bearish candle reversal; high-volatility and unknown regimes abstain",
     "3_exit_engine": "ATR initial stop, prior-bar ATR trailing stop, partial target, time exit and reversal exit; conservative intrabar ordering",
     "4_execution_costs": "Round-trip fees, spread, slippage, funding accrual and delay penalty",
     "5_optimizer": "Pre-registered configuration with separate LONG/SHORT, regime and strategy attribution; no holdout retuning",
@@ -27,10 +27,10 @@
       "test_start_index": 1523,
       "test_end_index_exclusive": 2009,
       "result": {
-        "trades": 0,
-        "net_return_pct": 0.0,
-        "profit_factor": 0.0,
-        "max_drawdown_pct": 0.0,
+        "trades": 6,
+        "net_return_pct": -2.5167,
+        "profit_factor": 0.0573,
+        "max_drawdown_pct": 2.5167,
         "by_regime": {
           "TRENDING_UP": {
             "trades": 0,
@@ -45,10 +45,10 @@
             "profit_factor": 0.0
           },
           "RANGE": {
-            "trades": 0,
-            "win_rate_pct": 0.0,
-            "net_return_pct_compounded": 0.0,
-            "profit_factor": 0.0
+            "trades": 6,
+            "win_rate_pct": 16.67,
+            "net_return_pct_compounded": -2.5167,
+            "profit_factor": 0.0573
           },
           "HIGH_VOLATILITY": {
             "trades": 0,
@@ -65,15 +65,15 @@
         },
         "by_direction": {
           "LONG": {
-            "trades": 0,
-            "win_rate_pct": 0.0,
-            "net_return_pct_compounded": 0.0,
-            "profit_factor": 0.0
+            "trades": 4,
+            "win_rate_pct": 25.0,
+            "net_return_pct_compounded": -1.3675,
+            "profit_factor": 0.1011
           },
           "SHORT": {
-            "trades": 0,
+            "trades": 2,
             "win_rate_pct": 0.0,
-            "net_return_pct_compounded": 0.0,
+            "net_return_pct_compounded": -1.1651,
             "profit_factor": 0.0
           }
         },
@@ -101,10 +101,22 @@
             "win_rate_pct": 0.0,
             "net_return_pct_compounded": 0.0,
             "profit_factor": 0.0
+          },
+          "RANGE_PRICE_LONG": {
+            "trades": 4,
+            "win_rate_pct": 25.0,
+            "net_return_pct_compounded": -1.3675,
+            "profit_factor": 0.1011
+          },
+          "RANGE_PRICE_SHORT": {
+            "trades": 2,
+            "win_rate_pct": 0.0,
+            "net_return_pct_compounded": -1.1651,
+            "profit_factor": 0.0
           }
         },
-        "long_trades": 0,
-        "short_trades": 0,
+        "long_trades": 4,
+        "short_trades": 2,
         "diagnostics": {
           "regime_bars": {
             "TRENDING_UP": 0,
@@ -117,9 +129,11 @@
             "TREND_VWAP_LONG": 0,
             "TREND_VWAP_SHORT": 0,
             "RANGE_FLOW_LONG": 0,
-            "RANGE_FLOW_SHORT": 0
+            "RANGE_FLOW_SHORT": 0,
+            "RANGE_PRICE_LONG": 73,
+            "RANGE_PRICE_SHORT": 70
           },
-          "no_signal_bars": 485,
+          "no_signal_bars": 342,
           "taker_flow_available_bars": 0,
           "partial_target_trades": 0
         }
@@ -132,10 +146,10 @@
       "test_start_index": 2033,
       "test_end_index_exclusive": 2489,
       "result": {
-        "trades": 1,
-        "net_return_pct": -0.2032,
-        "profit_factor": 0.0,
-        "max_drawdown_pct": 0.2032,
+        "trades": 22,
+        "net_return_pct": -3.1664,
+        "profit_factor": 0.2996,
+        "max_drawdown_pct": 3.1664,
         "by_regime": {
           "TRENDING_UP": {
             "trades": 0,
@@ -144,16 +158,16 @@
             "profit_factor": 0.0
           },
           "TRENDING_DOWN": {
-            "trades": 1,
-            "win_rate_pct": 0.0,
-            "net_return_pct_compounded": -0.2032,
-            "profit_factor": 0.0
-          },
-          "RANGE": {
             "trades": 0,
             "win_rate_pct": 0.0,
             "net_return_pct_compounded": 0.0,
             "profit_factor": 0.0
+          },
+          "RANGE": {
+            "trades": 22,
+            "win_rate_pct": 36.36,
+            "net_return_pct_compounded": -3.1664,
+            "profit_factor": 0.2996
           },
           "HIGH_VOLATILITY": {
             "trades": 0,
@@ -170,16 +184,16 @@
         },
         "by_direction": {
           "LONG": {
-            "trades": 0,
-            "win_rate_pct": 0.0,
-            "net_return_pct_compounded": 0.0,
-            "profit_factor": 0.0
+            "trades": 8,
+            "win_rate_pct": 50.0,
+            "net_return_pct_compounded": -0.3563,
+            "profit_factor": 0.7102
           },
           "SHORT": {
-            "trades": 1,
-            "win_rate_pct": 0.0,
-            "net_return_pct_compounded": -0.2032,
-            "profit_factor": 0.0
+            "trades": 14,
+            "win_rate_pct": 28.57,
+            "net_return_pct_compounded": -2.8202,
+            "profit_factor": 0.1507
           }
         },
         "by_strategy": {
@@ -190,9 +204,9 @@
             "profit_factor": 0.0
           },
           "TREND_VWAP_SHORT": {
-            "trades": 1,
+            "trades": 0,
             "win_rate_pct": 0.0,
-            "net_return_pct_compounded": -0.2032,
+            "net_return_pct_compounded": 0.0,
             "profit_factor": 0.0
           },
           "RANGE_FLOW_LONG": {
@@ -206,10 +220,22 @@
             "win_rate_pct": 0.0,
             "net_return_pct_compounded": 0.0,
             "profit_factor": 0.0
+          },
+          "RANGE_PRICE_LONG": {
+            "trades": 8,
+            "win_rate_pct": 50.0,
+            "net_return_pct_compounded": -0.3563,
+            "profit_factor": 0.7102
+          },
+          "RANGE_PRICE_SHORT": {
+            "trades": 14,
+            "win_rate_pct": 28.57,
+            "net_return_pct_compounded": -2.8202,
+            "profit_factor": 0.1507
           }
         },
-        "long_trades": 0,
-        "short_trades": 1,
+        "long_trades": 8,
+        "short_trades": 14,
         "diagnostics": {
           "regime_bars": {
             "TRENDING_UP": 0,
@@ -222,11 +248,13 @@
             "TREND_VWAP_LONG": 0,
             "TREND_VWAP_SHORT": 5,
             "RANGE_FLOW_LONG": 0,
-            "RANGE_FLOW_SHORT": 0
+            "RANGE_FLOW_SHORT": 0,
+            "RANGE_PRICE_LONG": 51,
+            "RANGE_PRICE_SHORT": 59
           },
-          "no_signal_bars": 450,
+          "no_signal_bars": 340,
           "taker_flow_available_bars": 0,
-          "partial_target_trades": 0
+          "partial_target_trades": 3
         }
       },
       "fold_gate": "FAIL"
@@ -237,10 +265,10 @@
       "test_start_index": 2513,
       "test_end_index_exclusive": 2999,
       "result": {
-        "trades": 2,
-        "net_return_pct": -0.7262,
-        "profit_factor": 0.0,
-        "max_drawdown_pct": 0.7262,
+        "trades": 5,
+        "net_return_pct": -0.5309,
+        "profit_factor": 0.2694,
+        "max_drawdown_pct": 0.7253,
         "by_regime": {
           "TRENDING_UP": {
             "trades": 0,
@@ -249,16 +277,16 @@
             "profit_factor": 0.0
           },
           "TRENDING_DOWN": {
-            "trades": 2,
-            "win_rate_pct": 0.0,
-            "net_return_pct_compounded": -0.7262,
-            "profit_factor": 0.0
-          },
-          "RANGE": {
             "trades": 0,
             "win_rate_pct": 0.0,
             "net_return_pct_compounded": 0.0,
             "profit_factor": 0.0
+          },
+          "RANGE": {
+            "trades": 5,
+            "win_rate_pct": 20.0,
+            "net_return_pct_compounded": -0.5309,
+            "profit_factor": 0.2694
           },
           "HIGH_VOLATILITY": {
             "trades": 0,
@@ -275,16 +303,16 @@
         },
         "by_direction": {
           "LONG": {
-            "trades": 0,
+            "trades": 3,
             "win_rate_pct": 0.0,
-            "net_return_pct_compounded": 0.0,
+            "net_return_pct_compounded": -0.572,
             "profit_factor": 0.0
           },
           "SHORT": {
             "trades": 2,
-            "win_rate_pct": 0.0,
-            "net_return_pct_compounded": -0.7262,
-            "profit_factor": 0.0
+            "win_rate_pct": 50.0,
+            "net_return_pct_compounded": 0.0414,
+            "profit_factor": 1.2703
           }
         },
         "by_strategy": {
@@ -295,9 +323,9 @@
             "profit_factor": 0.0
           },
           "TREND_VWAP_SHORT": {
-            "trades": 2,
+            "trades": 0,
             "win_rate_pct": 0.0,
-            "net_return_pct_compounded": -0.7262,
+            "net_return_pct_compounded": 0.0,
             "profit_factor": 0.0
           },
           "RANGE_FLOW_LONG": {
@@ -311,9 +339,21 @@
             "win_rate_pct": 0.0,
             "net_return_pct_compounded": 0.0,
             "profit_factor": 0.0
+          },
+          "RANGE_PRICE_LONG": {
+            "trades": 3,
+            "win_rate_pct": 0.0,
+            "net_return_pct_compounded": -0.572,
+            "profit_factor": 0.0
+          },
+          "RANGE_PRICE_SHORT": {
+            "trades": 2,
+            "win_rate_pct": 50.0,
+            "net_return_pct_compounded": 0.0414,
+            "profit_factor": 1.2703
           }
         },
-        "long_trades": 0,
+        "long_trades": 3,
         "short_trades": 2,
         "diagnostics": {
           "regime_bars": {
@@ -327,11 +367,13 @@
             "TREND_VWAP_LONG": 0,
             "TREND_VWAP_SHORT": 6,
             "RANGE_FLOW_LONG": 0,
-            "RANGE_FLOW_SHORT": 0
+            "RANGE_FLOW_SHORT": 0,
+            "RANGE_PRICE_LONG": 79,
+            "RANGE_PRICE_SHORT": 80
           },
-          "no_signal_bars": 479,
+          "no_signal_bars": 320,
           "taker_flow_available_bars": 0,
-          "partial_target_trades": 0
+          "partial_target_trades": 1
         }
       },
       "fold_gate": "FAIL"
