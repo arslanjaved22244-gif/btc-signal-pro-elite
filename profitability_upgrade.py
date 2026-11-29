@@ -170,6 +170,7 @@ def _simulate(rows, start, end, params):
 
     for i in range(max(start,60),end-1):
         row = rows[i]
+        closed_this_bar = False
         day = int(row["time"]) // 86400000
         if day != current_day:
             current_day = day
@@ -212,6 +213,7 @@ def _simulate(rows, start, end, params):
                 equity *= max(0.000001,1+net)
                 consecutive_losses = consecutive_losses + 1 if net < 0 else 0
                 position = None
+                closed_this_bar = True
             elif target_hit:
                 # Take half off at the target; protect the runner at break-even.
                 position["partial_raw"] += 0.5*position["side"]*(position["target"]/position["entry"]-1)
@@ -231,13 +233,14 @@ def _simulate(rows, start, end, params):
                 equity *= max(0.000001,1+net)
                 consecutive_losses = consecutive_losses + 1 if net < 0 else 0
                 position = None
+                closed_this_bar = True
             else:
                 if position["side"] == 1:
                     position["best"] = max(position["best"],float(row["high"]))
                 else:
                     position["best"] = min(position["best"],float(row["low"]))
 
-        if not position and side and controls["allowed"] and f["atr"][i] and f["atr"][i] > 0:
+        if not position and not closed_this_bar and side and controls["allowed"] and f["atr"][i] and f["atr"][i] > 0:
             entry = float(rows[i+1]["open"])
             risk = f["atr"][i]*params["stop_atr"]
             position = {"side":side,"entry":entry,"stop":entry-side*risk,
