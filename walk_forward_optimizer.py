@@ -106,7 +106,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
     momentum, atrs = rsi(closes, params["rsi_period"]), atr_series(candles, params["atr_period"])
     cost = (fee_bps + slippage_bps) / 10000.0
     equity, peak, max_dd = 1.0, 1.0, 0.0
-    trades, position, regimes = [], None, {"TREND": 0, "RANGE": 0}
+    trades, completed, position, regimes = [], [], None, {"TREND": 0, "RANGE": 0}
     for i in range(max(score_start, 1), len(candles) - 1):
         row = candles[i]
         if position:
@@ -138,6 +138,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
                 fill = exit_price * (1.0 - side * cost)
                 net = side * (fill / position["entry"] - 1.0)
                 trades.append(net)
+                completed.append({"side": side, "net": net})
                 equity *= max(0.0, 1.0 + net)
                 position = None
         if not position:
@@ -158,18 +159,38 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
         last = candles[-1]["close"] * (1.0 - position["side"] * cost)
         net = position["side"] * (last / position["entry"] - 1.0)
         trades.append(net)
+        completed.append({"side": position["side"], "net": net})
         equity *= max(0.0, 1.0 + net)
         peak = max(peak, equity)
         if peak:
             max_dd = max(max_dd, (peak - equity) / peak)
     wins = sum(x > 0 for x in trades)
     gross_win, gross_loss = sum(x for x in trades if x > 0), abs(sum(x for x in trades if x < 0))
+
+    # Side-level attribution identifies whether LONG or SHORT trades are
+    # responsible for a negative edge. Keep it diagnostic; it never changes
+    # candidate selection or relaxes the profitability gate.
+    side_stats = {}
+    for side_name, side_value in (("LONG", 1), ("SHORT", -1)):
+        values = [x["net"] for x in completed if x["side"] == side_value]
+        side_wins = [x for x in values if x > 0]
+        side_losses = [x for x in values if x < 0]
+        gross_side_loss = abs(sum(side_losses))
+        side_stats[side_name] = {
+            "trades": len(values),
+            "win_rate_pct": round(100 * len(side_wins) / len(values), 2) if values else 0.0,
+            "net_return_pct_compounded": round((math.prod(1.0 + x for x in values) - 1.0) * 100, 4) if values else 0.0,
+            "profit_factor": round(sum(side_wins) / gross_side_loss, 4) if gross_side_loss else (999.0 if side_wins else 0.0),
+            "average_win_pct": round(sum(side_wins) / len(side_wins) * 100, 4) if side_wins else 0.0,
+            "average_loss_pct": round(sum(side_losses) / len(side_losses) * 100, 4) if side_losses else 0.0
+        }
     return {
         "trades": len(trades), "win_rate_pct": round(100 * wins / len(trades), 2) if trades else 0.0,
         "net_return_pct": round((equity - 1.0) * 100, 4),
         "max_drawdown_pct": round(max_dd * 100, 4),
         "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (999.0 if gross_win else 0.0),
-        "trend_entries": regimes["TREND"], "range_sweep_entries": regimes["RANGE"]
+        "trend_entries": regimes["TREND"], "range_sweep_entries": regimes["RANGE"],
+        "directional_attribution": side_stats
     }
 
 
