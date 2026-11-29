@@ -57,7 +57,11 @@ jobs:
           python -m py_compile whale_flow_analyzer.py
           python -m unittest tests.test_whale_flow_analyzer -v
           python whale_flow_analyzer.py
-      - name: Run seven-layer profitability research overlay\n        run: |\n          python -m py_compile profitability_upgrade.py\n          python -m unittest tests.test_profitability_upgrade -v\n          python profitability_upgrade.py\n      - name: Run cost-aware walk-forward optimizer on closed 5m Futures candles
+      - name: Run seven-layer profitability research overlay
+        run: |
+          python -m py_compile profitability_upgrade.py
+          python -m unittest tests.test_profitability_upgrade -v
+          python profitability_upgrade.py
         run: |
           python - <<'PY'
           import json
