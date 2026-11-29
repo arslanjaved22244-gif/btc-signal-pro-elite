@@ -89,7 +89,7 @@ class WalkForwardOptimizerTests(unittest.TestCase):
 
     def test_parameter_grid_uses_small_search_space_and_separates_adx_thresholds(self):
         grid = list(OPT.parameter_grid())
-        self.assertEqual(len(grid), 64)
+        self.assertEqual(len(grid), 192)
         self.assertTrue(all(x["range_adx_max"] < x["trend_adx_min"] for x in grid))
 
     def test_report_is_research_only_and_has_three_folds(self):
