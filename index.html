@@ -302,6 +302,10 @@ button{background:#f5b942;color:#111;border:0;padding:12px 18px;border-radius:8p
 <h3>Server Hybrid Confluence Signal</h3>
 <div class="note">Combines multi-timeframe structure, validated AI source gate, liquidity sweeps, news and volatility safety checks. Separate from the browser setup; no orders are placed.</div>
 <div class="price yellow" id="hybridSignal">WAIT</div>
+<div class="metric"><span>Experimental technical setup (not validated)</span><b id="hybridExperimental">WAIT</b></div>
+<div class="metric"><span>Experimental entry / stop</span><b id="hybridExperimentalRisk">--</b></div>
+<div class="metric"><span>Experimental targets</span><b id="hybridExperimentalTargets">--</b></div>
+<p class="note" id="hybridExperimentalNote">Research-only setup. Not approved for live trading.</p>
 <div class="metric"><span>Confidence score (not win probability)</span><b id="hybridConfidence">--</b></div>
 <div class="metric"><span>Long / short evidence score</span><b id="hybridScores">--</b></div>
 <div class="metric"><span>Liquidity sweep input</span><b id="hybridSweep">--</b></div>
@@ -1601,6 +1605,14 @@ async function loadHybridSignal(force=false){
   setText("hybridConfidence",forcedWait?"0.0/100":(d.confidence_score==null?"--":Number(d.confidence_score).toFixed(1)+"/100"));
   const scores=forcedWait?{}:(d.scores||{});
   setText("hybridScores",Number(scores.LONG||0).toFixed(2)+" / "+Number(scores.SHORT||0).toFixed(2));
+  const ex=d.experimental_signal||{};
+  const exSide=ex.direction||"WAIT";
+  setText("hybridExperimental",exSide+(exSide!=="WAIT"?" • PAPER ONLY":""));
+  const exEl=$("hybridExperimental");if(exEl)exEl.className=exSide==="LONG"?"green":exSide==="SHORT"?"red":"yellow";
+  const exRisk=ex.risk_levels||{};
+  setText("hybridExperimentalRisk",exRisk.entry_reference!=null&&exRisk.stop_loss!=null?"$"+fmt(exRisk.entry_reference)+" / $"+fmt(exRisk.stop_loss):"--");
+  setText("hybridExperimentalTargets",exRisk.take_profit_1!=null?"$"+fmt(exRisk.take_profit_1)+" / $"+fmt(exRisk.take_profit_2):"--");
+  setText("hybridExperimentalNote",ex.reason||"No experimental setup available. "+(ex.authorization||""));
   const sw=d.liquidity_sweep||{};
   setText("hybridSweep",sw.status==="CONFIRMED_BULLISH_SWEEP"?"BULLISH • "+(sw.level!=null?"$"+fmt(sw.level):"level n/a"):sw.status==="CONFIRMED_BEARISH_SWEEP"?"BEARISH • "+(sw.level!=null?"$"+fmt(sw.level):"level n/a"):(sw.status||"NO CONFIRMED SWEEP"));
   setText("hybridLocks",locks.join(" • ")||"No active hard lock");
