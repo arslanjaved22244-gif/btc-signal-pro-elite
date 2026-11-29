@@ -10,6 +10,7 @@ MODEL_FILE = "ai_result.json"
 OUTPUT_FILE = "signal_result.json"
 NEWS_FILE = "event_guard.json"
 INTELLIGENCE_FILE = "institutional_intelligence.json"
+WALK_FORWARD_FILE = "walk_forward_report.json"
 TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
 
 
@@ -237,6 +238,7 @@ def detect_recent_liquidity_sweep(market):
 def run():
     market, model, news = load(MARKET_FILE), load(MODEL_FILE), load(NEWS_FILE)
     institutional = load(INTELLIGENCE_FILE)
+    walk_forward_report = load(WALK_FORWARD_FILE)
     quality_gate = institutional.get("signal_quality_gate", {})
     quality = market.get("data_quality", {})
     analyses = {tf: timeframe_analysis(market.get("timeframes", {}).get(tf, {})) for tf in TIMEFRAMES}
@@ -471,6 +473,12 @@ def run():
         "news_guard": news,
         "volatility_guard": {"blocked": volatility_block, "atr_5m_pct": round(atr_pct, 4), "atr_threshold_pct": 0.45, "range_spike": range_spike},
         "institutional_quality_gate": quality_gate,
+        "walk_forward_optimizer": {
+            "status": walk_forward_report.get("status", "NOT_RUN"),
+            "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
+            "summary": walk_forward_report.get("summary", {}),
+            "warning": walk_forward_report.get("warning", "Run walk_forward_optimizer.py with closed BTC OHLCV candles to generate a report.")
+        },
         "warnings": warnings,
         "execution": "MANUAL_ONLY_NO_ORDERS"
     }
