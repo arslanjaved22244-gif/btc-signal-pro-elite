@@ -15,22 +15,39 @@ SPOT_MIN_QUOTE_VOLUME = 1_000_000.0
 FUTURES_MIN_QUOTE_VOLUME = 5_000_000.0
 INTERVAL = "15m"
 CANDLE_LIMIT = 250
-WORKERS = 10
+WORKERS = 6
 OUTPUT = "scanner_results.json"
 
 
-def get_json(bases, path, params=None, timeout=12):
+def get_json(bases, path, params=None, timeout=18):
     query = urllib.parse.urlencode(params or {})
-    last = None
+    errors = []
+    # Retry each public endpoint with backoff. This helps when one Binance
+    # market API briefly returns an empty/HTML rate-limit response.
     for base in bases:
         url = base + path + (("?" + query) if query else "")
-        req = urllib.request.Request(url, headers={"User-Agent": "BTC-Signal-Pro-Elite-Multi-Market-Scanner/1.0"})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as response:
-                return json.loads(response.read().decode("utf-8"))
-        except Exception as exc:
-            last = exc
-    raise RuntimeError(str(last) if last else "No Binance endpoint available")
+        for attempt in range(3):
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "BTC-Signal-Pro-Elite-Multi-Market-Scanner/1.1",
+                "Accept": "application/json",
+                "Cache-Control": "no-cache",
+                "Connection": "close",
+            })
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as response:
+                    raw = response.read()
+                if not raw or not raw.strip():
+                    raise ValueError(f"Empty response from {base}{path}")
+                try:
+                    return json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    preview = raw[:160].decode("utf-8", errors="replace")
+                    raise ValueError(f"Non-JSON response from {base}{path}: {preview!r}") from exc
+            except Exception as exc:
+                errors.append(f"{base}: {type(exc).__name__}: {str(exc)[:180]}")
+                if attempt < 2:
+                    time.sleep(0.5 * (attempt + 1))
+    raise RuntimeError("All Binance endpoints failed: " + " | ".join(errors[-8:]))
 
 
 def ema(values, period):
@@ -215,6 +232,9 @@ def main():
     errors=[]
     for market in ("SPOT","USDT_M_FUTURES"):
         try:
+            # Separate the Spot and Futures requests to reduce burst pressure.
+            if market == "USDT_M_FUTURES":
+                time.sleep(2.0)
             payload["markets"][market]=scan_market(market)
         except Exception as exc:
             payload["markets"][market]={"error":str(exc),"eligible_usdt_pairs":0,"pairs_above_liquidity_floor":0,"analyzed":0,"results":[]}
