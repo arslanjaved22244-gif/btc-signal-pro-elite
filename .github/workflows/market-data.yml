@@ -9,6 +9,7 @@ on:
   push:
     paths:
       - "market_data.py"
+      - "multi_market_scanner.py"
       - "institutional_intelligence.py"
       - "paper_trader.py"
       - "exchange_compare.py"
@@ -43,7 +44,7 @@ jobs:
         run: python -m py_compile market_data.py signal_engine.py institutional_intelligence.py paper_trader.py advanced_modules.py
       - name: Collect public Futures data
         run: python market_data.py
-      - name: Run cost-aware walk-forward optimizer on closed 5m Futures candles
+      - name: Scan all liquid active Binance Spot and USD-M Futures USDT pairs (research only)\n        run: python multi_market_scanner.py\n      - name: Run cost-aware walk-forward optimizer on closed 5m Futures candles
         run: |
           python - <<'PY'
           import json
