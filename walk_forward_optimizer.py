@@ -226,7 +226,8 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
         "folds": folds,
         "summary": {"scored_folds": len(scored), "positive_unseen_folds": len(positive),
                     "aggregate_unseen_return_pct": round(sum(f["unseen_test"]["net_return_pct"] for f in scored), 4)},
-        "risk_model_notes": ["Open positions are marked to market each candle for drawdown measurement.", "Stop gaps fill at the adverse candle open; same-candle stop/target ambiguity is resolved stop-first.", "Profit targets use conservative target-price fills; fees and slippage apply on both sides."],\n        "warning": "Historical walk-forward results do not guarantee future profit. This module does not authorize LONG/SHORT signals or place orders."
+        "risk_model_notes": ["Open positions are marked to market each candle for drawdown measurement.", "Stop gaps fill at the adverse candle open; same-candle stop/target ambiguity is resolved stop-first.", "Profit targets use conservative target-price fills; fees and slippage apply on both sides."],
+        "warning": "Historical walk-forward results do not guarantee future profit. This module does not authorize LONG/SHORT signals or place orders."
     }
 
 
