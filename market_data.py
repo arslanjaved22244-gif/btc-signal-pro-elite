@@ -53,7 +53,10 @@ def safe_fetch(name, path, params=None):
         return {"ok": False, "error": str(exc), "latency_ms": round((time.time() - started) * 1000)}
 
 
-def candles(interval, limit=300):
+def candles(interval, limit=None):
+    # Longer 5m history is required for meaningful chronological walk-forward folds.
+    if limit is None:
+        limit = 1500 if interval == "5m" else 300
     raw = request_json("/fapi/v1/klines", {"symbol": SYMBOL, "interval": interval, "limit": limit})
     now_ms = int(time.time() * 1000)
     rows = []
