@@ -24,6 +24,8 @@ on:
       - "ai_model_bundle.json"
       - "advanced_modules.py"
       - "liquidation_monitor.py"
+      - "liquidation_cluster_analyzer.py"
+      - "tests/test_liquidation_cluster_analyzer.py"
       - "telegram_alerts.py"
       - ".github/workflows/market-data.yml"
   schedule:
@@ -87,6 +89,11 @@ jobs:
         run: python -m pip install websocket-client
       - name: Sample Binance liquidation stream
         run: python liquidation_monitor.py
+      - name: Build observed liquidation-price clusters (sampled data only)
+        run: |
+          python -m py_compile liquidation_cluster_analyzer.py
+          python -m unittest tests.test_liquidation_cluster_analyzer -v
+          python liquidation_cluster_analyzer.py
       - name: Compare Binance, Bybit and OKX perpetual prices
         run: python exchange_compare.py
       # First pass creates the paper-trading and backtest evidence used by the quality gate.
@@ -117,7 +124,7 @@ jobs:
           # Keep this run's generated JSON, but base its commit on the newest main.
           # This avoids rebase conflicts when scheduled runs overlap with code deploys.
           git reset --mixed origin/main
-          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json profitability_upgrade_report.json liquidation_data.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json whale_flow_report.json
+          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json profitability_upgrade_report.json liquidation_data.json liquidation_cluster_report.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json whale_flow_report.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh Futures data and AI signal"
           fi
