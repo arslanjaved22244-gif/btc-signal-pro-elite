@@ -196,6 +196,11 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
                 position = None
         if not position:
             side, regime, _ = entry_setup(candles, i, fast, slow, momentum, atrs, params)
+            direction_mode = params.get("direction_mode", "both")
+            if direction_mode == "long_only" and side < 0:
+                side = 0
+            elif direction_mode == "short_only" and side > 0:
+                side = 0
             if side:
                 next_open = candles[i + 1]["open"]
                 entry = next_open * (1.0 + side * cost)
@@ -279,15 +284,16 @@ def parameter_grid():
     # Keep the three strategy families in one chronological optimizer run.
     # 4 families x 3 fast EMAs x 3 slow EMAs x 2 spreads x 2 stops
     # x 2 reward/risk values x 2 volume filters = 576 combinations
-    for mode, fast, slow, spread, stop, rr, vol in itertools.product(
+    for mode, direction, fast, slow, spread, stop, rr in itertools.product(
         ("trend_range", "trend_pullback", "breakout", "squeeze_breakout"),
+        ("both", "long_only", "short_only"),
         (8, 12, 18), (40, 60, 80), (0.25, 0.45),
-        (1.25, 1.75), (1.5, 2.0), (1.0, 1.2)
+        (1.25, 1.75), (1.5, 2.0)
     ):
         if fast < slow:
-            yield {"strategy_mode": mode, "fast": fast, "slow": slow, "rsi_period": 14, "atr_period": 14,
+            yield {"strategy_mode": mode, "direction_mode": direction, "fast": fast, "slow": slow, "rsi_period": 14, "atr_period": 14,
                    "trend_atr_spread": spread, "trend_rsi_long": 68, "trend_rsi_short": 32,
-                   "range_rsi_low": 35, "range_rsi_high": 65, "volume_multiple": vol,
+                   "range_rsi_low": 35, "range_rsi_high": 65, "volume_multiple": 1.0,
                    "stop_atr": stop, "reward_risk": rr, "max_hold_bars": 24}
 
 
@@ -367,6 +373,8 @@ def walk_forward(candles, fee_bps=5.0, slippage_bps=2.0):
         "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "data_candles": n, "fee_bps_per_side": fee_bps, "slippage_bps_per_side": slippage_bps,
         "strategy_families_tested": ["trend_range", "trend_pullback", "breakout", "squeeze_breakout"],
+        "direction_modes_tested": ["both", "long_only", "short_only"],
+        "candidate_grid_size": 864,
         "strategy_components": ["trend/range regime separation", "trend EMA pullback reclaim/rejection", "20-bar close breakout with volume confirmation", "20-bar liquidity sweep and reclaim with volume confirmation", "ATR-compression then ATR-expansion squeeze breakout with range/volume confirmation",
                                 "ATR stop-loss and risk/reward take-profit", "maximum holding period", "conservative stop-first intrabar assumption"],
         "folds": folds,
