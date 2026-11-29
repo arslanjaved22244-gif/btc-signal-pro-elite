@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CCXT + TA-Lib + VectorBT research adapter. Research-only; never places orders."""
+"""Public-perpetual-market research adapter. Research-only; never places orders."""
 import json
 import math
 from datetime import datetime, timezone
@@ -10,6 +10,8 @@ import pandas as pd
 import talib
 import vectorbt as vbt
 
+# Use OKX public swap candles: GitHub-hosted runners can be geo-blocked by Binance.
+EXCHANGE_ID = "okx"
 SYMBOL = "BTC/USDT:USDT"
 TIMEFRAME = "15m"
 LIMIT = 1000
@@ -26,11 +28,20 @@ def finite(value):
 
 
 def main():
-    exchange = ccxt.binanceusdm({"enableRateLimit": True, "timeout": 20000})
-    exchange.load_markets()
-    if SYMBOL not in exchange.markets:
-        raise RuntimeError(f"{SYMBOL} is not available from the configured Binance USD-M market")
-    raw = exchange.fetch_ohlcv(SYMBOL, timeframe=TIMEFRAME, limit=LIMIT)
+    exchange_class = getattr(ccxt, EXCHANGE_ID)
+    exchange = exchange_class({"enableRateLimit": True, "timeout": 20000})
+    try:
+        exchange.load_markets()
+        if SYMBOL not in exchange.markets:
+            raise RuntimeError(f"{SYMBOL} is not available from {EXCHANGE_ID}")
+        raw = exchange.fetch_ohlcv(SYMBOL, timeframe=TIMEFRAME, limit=LIMIT)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Public {EXCHANGE_ID} market-data request failed for {SYMBOL}; "
+            "research is blocked rather than silently switching instruments. "
+            f"Original error: {type(exc).__name__}: {exc}"
+        ) from exc
+
     if len(raw) < 250:
         raise RuntimeError(f"Only {len(raw)} candles received; at least 250 required")
 
@@ -91,7 +102,7 @@ def main():
         "status": "RESEARCH_ONLY_NOT_VALIDATED",
         "authorization": "NO_LIVE_APPROVAL_NO_ORDERS",
         "engine": "CCXT + TA-Lib + VectorBT",
-        "exchange": "Binance USD-M public market data",
+        "exchange": "OKX public perpetual market data",
         "symbol": SYMBOL,
         "timeframe": TIMEFRAME,
         "completed_candles": int(len(frame)),
@@ -103,18 +114,26 @@ def main():
         "latest_ema50": finite(ema50.iloc[-1]),
         "latest_rsi14": finite(rsi14.iloc[-1]),
         "latest_atr14": finite(atr14.iloc[-1]),
-        "assumptions": {"fee_per_side": FEE_RATE, "slippage_per_side": SLIPPAGE_RATE,
-                        "initial_cash_usdt": 1000.0,
-                        "note": "Assumptions must be replaced with the user's actual fee tier and realistic slippage."},
+        "assumptions": {
+            "fee_per_side": FEE_RATE,
+            "slippage_per_side": SLIPPAGE_RATE,
+            "initial_cash_usdt": 1000.0,
+            "note": "Assumptions must be replaced with the user's actual fee tier and realistic slippage."
+        },
         "vectorbt_metrics": stats_json,
         "strategy": "EMA20/EMA50 trend + RSI14 + 5% relative volume confirmation; exit on EMA20 loss or RSI reversal.",
-        "warning": "One-symbol research run. Historical metrics are not proof of future profitability and do not affect the validated production signal."
+        "warning": "OKX data is a research proxy, not Binance execution data. Historical metrics are not proof of future profitability and do not affect the validated production signal."
     }
     with open("external_research_report.json", "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2, allow_nan=False)
-    print(json.dumps({"status": report["status"], "symbol": SYMBOL, "candles": len(frame),
-                      "latest_candidate": latest_direction,
-                      "metrics": {k: stats_json.get(k) for k in ("Total Trades", "Win Rate [%]", "Total Return [%]", "Max Drawdown [%]", "Profit Factor")}}, indent=2))
+    print(json.dumps({
+        "status": report["status"],
+        "exchange": EXCHANGE_ID,
+        "symbol": SYMBOL,
+        "candles": len(frame),
+        "latest_candidate": latest_direction,
+        "metrics": {k: stats_json.get(k) for k in ("Total Trades", "Win Rate [%]", "Total Return [%]", "Max Drawdown [%]", "Profit Factor")}
+    }, indent=2))
 
 
 if __name__ == "__main__":
