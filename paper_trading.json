@@ -4,12 +4,12 @@
   "source": "OKX public Futures 5m candles",
   "horizon_minutes": 15,
   "estimated_round_trip_cost_pct": 0.14,
-  "updated_at": "2026-11-29T00:28:59.648788+00:00",
+  "updated_at": "2026-11-29T00:32:00.602251+00:00",
   "current_signal": "WAIT",
   "current_signal_reason": null,
   "closed_trades": 0,
   "pending_trades": 0,
-  "wait_abstentions": 72,
+  "wait_abstentions": 73,
   "wins": 0,
   "losses": 0,
   "win_rate_pct": null,
@@ -17,11 +17,11 @@
   "max_drawdown_pct": 0.0,
   "shadow_evaluation": {
     "mode": "NON_ACTIONABLE_RAW_MODEL_FORECASTS",
-    "closed_forecasts": 34,
-    "evaluated_forecasts": 34,
-    "classification_accuracy_pct": 76.47,
-    "classification_correct": 26,
-    "majority_class_baseline_pct": 88.24,
+    "closed_forecasts": 35,
+    "evaluated_forecasts": 35,
+    "classification_accuracy_pct": 77.14,
+    "classification_correct": 27,
+    "majority_class_baseline_pct": 88.57,
     "beats_majority_baseline": false,
     "class_recall": {
       "SHORT": {
@@ -29,8 +29,8 @@
         "recall_pct": 0.0
       },
       "WAIT": {
-        "actual_samples": 30,
-        "recall_pct": 83.33
+        "actual_samples": 31,
+        "recall_pct": 83.87
       },
       "LONG": {
         "actual_samples": 2,
@@ -38,7 +38,7 @@
       }
     },
     "pending_forecasts": 0,
-    "abstentions": 32,
+    "abstentions": 33,
     "wins": 1,
     "losses": 5,
     "directional_accuracy_pct": 33.33,
@@ -47,7 +47,7 @@
     "average_net_return_pct": -0.15159,
     "net_return_pct_compounded": -0.9064,
     "validation_gate_passed_now": false,
-    "latest_model_timestamp": "2026-11-29T00:28:33.569559+00:00",
+    "latest_model_timestamp": "2026-11-29T00:31:30.899078+00:00",
     "latest_model_fresh": true,
     "latest_venue_alignment": {
       "compatible": true,
@@ -851,6 +851,17 @@
       "exchange": "OKX",
       "side": "WAIT",
       "entry": 59202.4,
+      "status": "ABSTAINED",
+      "exit": null,
+      "gross_return_pct": null,
+      "net_return_pct": null
+    },
+    {
+      "entry_candle_time": 1795911900000,
+      "recorded_at": "2026-11-29T00:31:59.704726+00:00",
+      "exchange": "OKX",
+      "side": "WAIT",
+      "entry": 59176.7,
       "status": "ABSTAINED",
       "exit": null,
       "gross_return_pct": null,
@@ -1850,7 +1861,13 @@
         "max_candle_skew_minutes": 15,
         "reason": "Same-venue or cross-venue BTC perpetual prices and 5m candle times are aligned."
       },
-      "note": "Shadow-only raw ML forecast. Not a trading signal; validation gate may have failed. Cross-venue records are accepted only when both perpetual Futures feeds pass price-basis and candle-time checks."
+      "note": "Shadow-only raw ML forecast. Not a trading signal; validation gate may have failed. Cross-venue records are accepted only when both perpetual Futures feeds pass price-basis and candle-time checks.",
+      "classification_status": "EVALUATED",
+      "actual_class": "WAIT",
+      "classification_correct": true,
+      "realized_move_pct": -0.13703,
+      "label_threshold_pct": 0.18,
+      "classification_exit_candle_time": 1795911900000
     },
     {
       "entry_candle_time": 1795911300000,
@@ -1884,6 +1901,31 @@
       "exchange": "OKX",
       "side": "WAIT",
       "entry": 59202.4,
+      "status": "ABSTAINED",
+      "actionable": false,
+      "validation_gate_passed": false,
+      "model_version": "4.7-live-inference-bundle",
+      "model_source": "OKX live perpetual Futures inference",
+      "venue_alignment": {
+        "compatible": true,
+        "type": "SAME_VENUE",
+        "ai_venue": "OKX live perpetual Futures inference",
+        "market_venue": "OKX",
+        "basis_pct": 0.0,
+        "candle_skew_minutes": 0.0,
+        "max_basis_pct": 0.25,
+        "max_candle_skew_minutes": 15,
+        "reason": "Same-venue or cross-venue BTC perpetual prices and 5m candle times are aligned."
+      },
+      "note": "Shadow-only raw ML forecast. Not a trading signal; validation gate may have failed. Cross-venue records are accepted only when both perpetual Futures feeds pass price-basis and candle-time checks."
+    },
+    {
+      "entry_candle_time": 1795911900000,
+      "model_generated_at": "2026-11-29T00:31:30.899078+00:00",
+      "recorded_at": "2026-11-29T00:31:59.704761+00:00",
+      "exchange": "OKX",
+      "side": "WAIT",
+      "entry": 59176.7,
       "status": "ABSTAINED",
       "actionable": false,
       "validation_gate_passed": false,
