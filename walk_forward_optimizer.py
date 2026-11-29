@@ -191,7 +191,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
                 fill = exit_price * (1.0 - side * cost)
                 net = side * (fill / position["entry"] - 1.0)
                 trades.append(net)
-                completed.append({"side": side, "net": net})
+                completed.append({"side": side, "net": net, "strategy_family": position["strategy_family"], "setup_regime": position["setup_regime"]})
                 equity *= max(0.0, 1.0 + net)
                 position = None
         if not position:
@@ -203,7 +203,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
                 position = {"side": side, "entry": entry,
                             "stop": next_open - side * risk,
                             "target": next_open + side * risk * params["reward_risk"],
-                            "entry_index": i + 1}
+                            "entry_index": i + 1, "strategy_family": params["strategy_mode"], "setup_regime": regime}
                 regimes[regime] += 1
         peak = max(peak, equity)
         if peak:
@@ -212,7 +212,7 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
         last = candles[-1]["close"] * (1.0 - position["side"] * cost)
         net = position["side"] * (last / position["entry"] - 1.0)
         trades.append(net)
-        completed.append({"side": position["side"], "net": net})
+        completed.append({"side": position["side"], "net": net, "strategy_family": position["strategy_family"], "setup_regime": position["setup_regime"]})
         equity *= max(0.0, 1.0 + net)
         peak = max(peak, equity)
         if peak:
@@ -237,6 +237,29 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
             "average_win_pct": round(sum(side_wins) / len(side_wins) * 100, 4) if side_wins else 0.0,
             "average_loss_pct": round(sum(side_losses) / len(side_losses) * 100, 4) if side_losses else 0.0
         }
+    # Attribute realized net results to the strategy family and setup regime.
+    # These are diagnostics only; they do not alter optimizer selection or gates.
+    def grouped_attribution(field, labels):
+        output = {}
+        for label in labels:
+            values = [x["net"] for x in completed if x.get(field) == label]
+            wins_for_group = [x for x in values if x > 0]
+            losses_for_group = [x for x in values if x < 0]
+            gross_loss_for_group = abs(sum(losses_for_group))
+            output[label] = {
+                "trades": len(values),
+                "net_return_pct_compounded": round((math.prod(1.0 + x for x in values) - 1.0) * 100, 4) if values else 0.0,
+                "profit_factor": round(sum(wins_for_group) / gross_loss_for_group, 4) if gross_loss_for_group else (999.0 if wins_for_group else 0.0),
+                "win_rate_pct": round(100.0 * len(wins_for_group) / len(values), 2) if values else 0.0
+            }
+        return output
+
+    family_stats = grouped_attribution(
+        "strategy_family", ("trend_range", "trend_pullback", "breakout", "squeeze_breakout")
+    )
+    setup_stats = grouped_attribution(
+        "setup_regime", ("TREND", "RANGE", "PULLBACK", "BREAKOUT", "SQUEEZE_BREAKOUT")
+    )
     return {
         "trades": len(trades), "win_rate_pct": round(100 * wins / len(trades), 2) if trades else 0.0,
         "net_return_pct": round((equity - 1.0) * 100, 4),
@@ -246,7 +269,9 @@ def simulate(candles, params, fee_bps=5.0, slippage_bps=2.0, score_start=0):
         "pullback_entries": regimes["PULLBACK"], "breakout_entries": regimes["BREAKOUT"],
         "squeeze_breakout_entries": regimes["SQUEEZE_BREAKOUT"],
         "strategy_entry_counts": regimes,
-        "directional_attribution": side_stats
+        "directional_attribution": side_stats,
+        "strategy_family_attribution": family_stats,
+        "setup_regime_attribution": setup_stats
     }
 
 
