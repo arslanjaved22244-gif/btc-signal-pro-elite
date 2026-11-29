@@ -9,21 +9,14 @@ SPEC.loader.exec_module(OPT)
 
 
 def candles(count=900):
-    rows = []
-    price = 30000.0
+    rows, price = [], 30000.0
     for i in range(count):
-        # Deterministic, alternating trend data; used only to test mechanics.
         drift = 8.0 if (i // 120) % 2 == 0 else -6.0
         open_price = price
         price += drift
-        rows.append({
-            "time": 1700000000000 + i * 300000,
-            "open": open_price,
-            "high": max(open_price, price) + 15,
-            "low": min(open_price, price) - 15,
-            "close": price,
-            "volume": 100.0
-        })
+        rows.append({"time": 1700000000000 + i * 300000, "open": open_price,
+                     "high": max(open_price, price) + 15, "low": min(open_price, price) - 15,
+                     "close": price, "volume": 100.0})
     return rows
 
 
@@ -43,6 +36,31 @@ class WalkForwardOptimizerTests(unittest.TestCase):
         rows[10]["high"] = rows[10]["low"] - 1
         with self.assertRaises(ValueError):
             OPT.validate_candles(rows)
+
+    def test_atr_series_warmup_and_values(self):
+        rows = candles(30)
+        values = OPT.atr_series(rows, 14)
+        self.assertIsNone(values[12])
+        self.assertIsNotNone(values[13])
+        self.assertGreater(values[13], 0)
+
+    def test_range_setup_requires_sweep_and_volume(self):
+        rows = candles(60)
+        closes = [x["close"] for x in rows]
+        fast, slow = OPT.ema(closes, 8), OPT.ema(closes, 40)
+        momentum = [30.0] * len(rows)
+        atrs = OPT.atr_series(rows)
+        rows[-1]["low"] = min(x["low"] for x in rows[-21:-1]) - 50
+        rows[-1]["close"] = min(x["low"] for x in rows[-21:-1]) + 10
+        rows[-1]["volume"] = 200
+        side, regime, reason = OPT.entry_setup(rows, 59, fast, slow, momentum, atrs,
+                                               {"slow": 40, "trend_atr_spread": 100,
+                                                "volume_multiple": 1.2, "range_rsi_low": 35,
+                                                "range_rsi_high": 65, "trend_rsi_long": 68,
+                                                "trend_rsi_short": 32})
+        self.assertEqual(side, 1)
+        self.assertEqual(regime, "RANGE")
+        self.assertIn("sweep", reason)
 
     def test_report_is_research_only_and_has_three_folds(self):
         report = OPT.walk_forward(candles())
