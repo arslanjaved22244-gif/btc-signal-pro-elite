@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fetch real public BTC perpetual Futures candles and run the fixed OOS gate."""
+# Fresh OOS validation run requested; keep this evaluator deterministic and fail-closed.
 import json
 from datetime import datetime, timezone
 from pathlib import Path
