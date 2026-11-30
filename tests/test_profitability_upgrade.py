@@ -104,7 +104,7 @@ class SevenLayerTests(unittest.TestCase):
     def test_trailing_stop_uses_prior_bar_atr_and_peak(self):
         rows = sample()
         p = {"fee_bps":5.0,"spread_bps":1.0,"slippage_bps":2.0,
-             "funding_bps_per_8h":1.0,"delay_bps":0.5,"bar_minutes":5,
+             "funding_bps_per_8h":1.0,"delay_bps":0.5,"bar_minutes":15,
              "stop_atr":1.5,"trail_atr":2.0,"reward_risk":1.8,"max_hold_bars":24,
              "daily_loss_limit_pct":3.0,"max_consecutive_losses":4,"drawdown_reduce_pct":8.0}
         r = M._simulate(M.validate(rows), 100, 700, p)
