@@ -14,7 +14,7 @@ def candles(count=900):
         drift = 8.0 if (i // 120) % 2 == 0 else -6.0
         open_price = price
         price += drift
-        rows.append({"time": 1700000000000 + i * 300000, "open": open_price,
+        rows.append({"time": 1700000000000 + i * 900000, "open": open_price,
                      "high": max(open_price, price) + 15, "low": min(open_price, price) - 15,
                      "close": price, "volume": 100.0})
     return rows
@@ -117,7 +117,7 @@ class WalkForwardOptimizerTests(unittest.TestCase):
                          "open": price, "high": price + width,
                          "low": price - width, "close": price,
                          "volume": 100.0})
-        rows.append({"time": 1700000000000 + 105 * 300000,
+        rows.append({"time": 1700000000000 + 105 * 900000,
                      "open": price, "high": price + 30,
                      "low": price - 1, "close": price + 25,
                      "volume": 200.0})
