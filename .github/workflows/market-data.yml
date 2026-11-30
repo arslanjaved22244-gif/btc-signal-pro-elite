@@ -103,6 +103,7 @@ jobs:
       - name: Apply final quality gate to published signal
         run: python signal_engine.py
       - name: Publish market and signal snapshots
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
