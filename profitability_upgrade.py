@@ -500,9 +500,11 @@ def research(rows, params=None):
     ]
     expanded_candidates = []
     for candidate in candidate_configs:
-        for profile in exit_profiles:
-            expanded_candidates.append({**candidate, **profile,
-                "strategy": f'{candidate["strategy"]}__{profile["exit_profile"]}'})
+        for regime_mode in ("baseline", "adaptive"):
+            for profile in exit_profiles:
+                expanded_candidates.append({**candidate, **profile,
+                    "regime_mode":regime_mode,
+                    "strategy": f'{candidate["strategy"]}__{regime_mode}__{profile["exit_profile"]}'})
     for candidate in expanded_candidates:
         candidate_params = {**params, **candidate}
         train = _simulate(rows, 60, training_end, candidate_params)
@@ -519,7 +521,8 @@ def research(rows, params=None):
                                     "stop_atr": candidate["stop_atr"],
                                     "trail_atr": candidate["trail_atr"],
                                     "reward_risk": candidate["reward_risk"],
-                                    "max_hold_bars": candidate["max_hold_bars"]})
+                                    "max_hold_bars": candidate["max_hold_bars"],
+                                    "regime_mode":candidate["regime_mode"]})
     eligible_candidates = [x for x in strategy_candidates if x["eligible_for_oos"]]
     selected_strategy = (max(eligible_candidates,
         key=lambda x: (x["training"]["profit_factor"],
@@ -534,7 +537,8 @@ def research(rows, params=None):
                            "stop_atr": selected_candidate["stop_atr"],
                            "trail_atr": selected_candidate["trail_atr"],
                            "reward_risk": selected_candidate["reward_risk"],
-                           "max_hold_bars": selected_candidate["max_hold_bars"]}
+                           "max_hold_bars": selected_candidate["max_hold_bars"],
+                           "regime_mode":selected_candidate["regime_mode"]}
         if selected_candidate.get("range_deviation_atr") is not None:
             selected_params["range_deviation_atr"] = selected_candidate["range_deviation_atr"]
         for key in ("rsi_oversold", "rsi_overbought"):
@@ -577,10 +581,11 @@ def research(rows, params=None):
           "candidates":strategy_candidates,
           "selected_strategy":selected_strategy,
           "selected_exit_profile": (selected_candidate.get("exit_profile") if selected_strategy is not None else None),
+          "selected_regime_mode": (selected_candidate.get("regime_mode") if selected_strategy is not None else None),
           "selected_parameters": ({k:selected_candidate[k] for k in ("stop_atr","trail_atr","reward_risk","max_hold_bars")} if selected_strategy is not None else None),
           "out_of_sample_folds":selected_strategy_folds,
           "strict_all_folds_pass":selected_strategy_pass,
-          "policy":"Each coin independently ranks trend, mean-reversion, breakout, HTF trend, strict-range and RSI-reversal strategy candidates crossed with four pre-registered exit profiles on the first 50% training segment; the selected strategy and exit profile are evaluated on all three untouched OOS folds. Adaptive regime classification is separately compared against baseline on identical folds. Training profitability is not assumed and the unchanged strict OOS gate is never relaxed. No holdout retuning or forced PASS."
+          "policy":"Each coin independently ranks trend, mean-reversion, breakout, HTF trend, strict-range and RSI-reversal strategy candidates crossed with baseline/adaptive causal regime classifiers and four pre-registered exit profiles on the first 50% training segment; the selected strategy and exit profile are evaluated on all three untouched OOS folds. Adaptive regime classification is separately compared against baseline on identical folds. Training profitability is not assumed and the unchanged strict OOS gate is never relaxed. No holdout retuning or forced PASS."
         },
         "regime_classifier_experiment":{
           "purpose":"Compare fixed baseline thresholds with a volatility-scaled causal trend threshold",
