@@ -13,7 +13,7 @@ def sample(n=900):
     for i in range(n):
         drift=8 if (i//100)%2==0 else -7
         o=p; p+=drift
-        out.append({"time":1700000000000+i*900000,"open":o,"high":max(o,p)+12,
+        out.append({"time":1699999200000+i*900000,"open":o,"high":max(o,p)+12,
           "low":min(o,p)-12,"close":p,"volume":100+i%7,
           "quote_volume":(100+i%7)*p,"taker_buy_quote":(100+i%7)*p*(0.55 if drift>0 else 0.45)})
     return out
@@ -21,6 +21,16 @@ def sample(n=900):
 class SevenLayerTests(unittest.TestCase):
     def test_rejects_short_history(self):
         with self.assertRaises(ValueError): M.validate(sample(499))
+    def test_rejects_non_15m_or_gapped_candles(self):
+        x=sample()
+        x[10]["time"] += 300000
+        with self.assertRaisesRegex(ValueError, "UTC-aligned|900000ms"):
+            M.validate(x)
+        x=sample()
+        x[10]["time"] += 900000
+        with self.assertRaisesRegex(ValueError, "900000ms"):
+            M.validate(x)
+
     def test_rejects_bad_order(self):
         x=sample(); x[20]["time"]=x[19]["time"]
         with self.assertRaises(ValueError): M.validate(x)
