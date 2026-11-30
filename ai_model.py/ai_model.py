@@ -3423,8 +3423,7 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as exc:
-        print("AI MODEL ERROR:", str(exc))
-        raise
+    raise SystemExit(
+        "Legacy AI model retired: it uses 5m base candles. "
+        "Do not run until the replacement is retrained and validated on 15m, 4H and 1D only."
+    )
