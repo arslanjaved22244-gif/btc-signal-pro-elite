@@ -1,17 +1,189 @@
 {
-  "status": "AWAITING_15M_SNAPSHOT",
-  "execution": "MANUAL_ONLY_NO_ORDERS",
-  "strategy_timeframes": [
-    "15m",
-    "4h",
-    "1d"
-  ],
-  "timeframe_indicators": {},
+  "generated_at": "2026-11-30T12:03:59.099913+00:00",
+  "timeframe_indicators": {
+    "15m": {
+      "available": true,
+      "ema50": 59709.76,
+      "ema200": 59672.02,
+      "rsi14": 54.56,
+      "macd": {
+        "macd": -111.1764,
+        "signal": -102.9382,
+        "histogram": -8.2382,
+        "bullish": false,
+        "cross_up": false,
+        "cross_down": false
+      },
+      "structure": {
+        "trend": "RANGE",
+        "event": "NONE",
+        "last_swing_high": 60985.0,
+        "last_swing_low": 58738.6,
+        "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
+      },
+      "volatility_atr14": 332.32,
+      "atr_pct": 0.554
+    },
+    "4h": {
+      "available": true,
+      "ema50": 60603.43,
+      "ema200": 67582.16,
+      "rsi14": 49.95,
+      "macd": {
+        "macd": -172.6616,
+        "signal": -229.3443,
+        "histogram": 56.6827,
+        "bullish": true,
+        "cross_up": false,
+        "cross_down": false
+      },
+      "structure": {
+        "trend": "RANGE",
+        "event": "NONE",
+        "last_swing_high": 62206.9,
+        "last_swing_low": 58200.1,
+        "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
+      },
+      "volatility_atr14": 808.22,
+      "atr_pct": 1.3474
+    },
+    "1d": {
+      "available": true,
+      "ema50": 70198.45,
+      "ema200": 73527.3,
+      "rsi14": 28.78,
+      "macd": {
+        "macd": -4156.0666,
+        "signal": -4376.2099,
+        "histogram": 220.1433,
+        "bullish": true,
+        "cross_up": false,
+        "cross_down": false
+      },
+      "structure": {
+        "trend": "RANGE",
+        "event": "NONE",
+        "last_swing_high": 64572.8,
+        "last_swing_low": 57256.5,
+        "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
+      },
+      "volatility_atr14": 3033.16,
+      "atr_pct": 5.0566
+    }
+  },
   "backtest_15m": {
-    "status": "NOT_RUN"
+    "status": "COMPLETED",
+    "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
+    "total_candles": 21120,
+    "training_candles": 12672,
+    "validation_candles": 4224,
+    "test_candles": 4224,
+    "test_start_index": 16896,
+    "test_start_time": 1792195200000,
+    "trades": 195,
+    "win_rate_pct": 19.49,
+    "net_return_compounded_pct": -26.576,
+    "profit_factor": 0.495,
+    "average_trade_pct": -0.1562,
+    "expectancy_pct": -0.1562,
+    "net_return_pct": -26.576,
+    "max_drawdown_pct": 27.71,
+    "long": {
+      "trades": 41,
+      "win_rate_pct": 21.95,
+      "net_return_compounded_pct": -7.986,
+      "profit_factor": 0.39,
+      "average_trade_pct": -0.2012,
+      "expectancy_pct": -0.2012
+    },
+    "short": {
+      "trades": 154,
+      "win_rate_pct": 18.83,
+      "net_return_compounded_pct": -20.204,
+      "profit_factor": 0.525,
+      "average_trade_pct": -0.1442,
+      "expectancy_pct": -0.1442
+    },
+    "by_exit_regime": {
+      "HIGH_VOLATILITY": {
+        "trades": 41,
+        "win_rate_pct": 34.15,
+        "net_return_compounded_pct": -3.024,
+        "profit_factor": 0.84,
+        "average_trade_pct": -0.0688,
+        "expectancy_pct": -0.0688
+      },
+      "RANGE": {
+        "trades": 153,
+        "win_rate_pct": 15.69,
+        "net_return_compounded_pct": -24.231,
+        "profit_factor": 0.352,
+        "average_trade_pct": -0.1801,
+        "expectancy_pct": -0.1801
+      },
+      "TRENDING_DOWN": {
+        "trades": 1,
+        "win_rate_pct": 0.0,
+        "net_return_compounded_pct": -0.074,
+        "profit_factor": 0.0,
+        "average_trade_pct": -0.0739,
+        "expectancy_pct": -0.0739
+      }
+    },
+    "profitability_gate": {
+      "status": "FAIL",
+      "minimum_trades": 30,
+      "minimum_profit_factor_exclusive": 1.0,
+      "minimum_net_return_pct_exclusive": 0,
+      "maximum_drawdown_pct_exclusive": 15,
+      "reason": "All thresholds must pass on the untouched holdout; insufficient trades or undefined profit factor is FAIL."
+    },
+    "fee_per_side_pct": 0.05,
+    "slippage_per_side_pct": 0.02,
+    "round_trip_cost_pct": 0.13999999999999999,
+    "warning": "Illustrative OHLCV simulation; funding, partial fills, liquidation, latency and intrabar stop execution are not modeled. This is not proof of future profitability."
   },
   "cost_stress_15m": {
-    "status": "NOT_RUN"
+    "method": "Same frozen rules and holdout; no parameter retuning across cost scenarios",
+    "scenarios": [
+      {
+        "fee_per_side_bps": 5.0,
+        "slippage_per_side_bps": 2.0,
+        "round_trip_cost_bps": 14.0,
+        "trades": 195,
+        "net_return_pct": -26.576,
+        "profit_factor": 0.495,
+        "profitability_gate": "FAIL",
+        "status": "COMPLETED"
+      },
+      {
+        "fee_per_side_bps": 7.5,
+        "slippage_per_side_bps": 5.0,
+        "round_trip_cost_bps": 25.0,
+        "trades": 195,
+        "net_return_pct": -40.781,
+        "profit_factor": 0.333,
+        "profitability_gate": "FAIL",
+        "status": "COMPLETED"
+      },
+      {
+        "fee_per_side_bps": 10.0,
+        "slippage_per_side_bps": 10.0,
+        "round_trip_cost_bps": 40.0,
+        "trades": 195,
+        "net_return_pct": -55.851,
+        "profit_factor": 0.209,
+        "profitability_gate": "FAIL",
+        "status": "COMPLETED"
+      }
+    ],
+    "warning": "Higher-cost simulations are stress tests, not a forecast."
   },
-  "note": "Legacy 5m metrics retired. New metrics will be generated from fresh 15m candles and UTC 4H/1D aggregates."
+  "risk_10x": {
+    "status": "WAIT_OR_EQUITY_REQUIRED",
+    "leverage_cap": 10,
+    "equity_usdt": null,
+    "note": "Set GitHub secret RISK_EQUITY_USDT for account-specific sizing. No balance is assumed."
+  },
+  "execution": "MANUAL_ONLY_NO_ORDERS"
 }

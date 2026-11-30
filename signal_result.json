@@ -1,28 +1,258 @@
 {
   "system": "BTC Signal Pro Elite Hybrid Confluence Engine",
-  "version": "6.0-five-coin-15m-only",
-  "status": "WAIT_MARKET_DATA_MIGRATION",
+  "version": "4.3-hybrid-sweep-validated-futures",
+  "generated_at": "2026-11-30T12:04:00.913354+00:00",
+  "symbol": "BTCUSDT",
+  "market_type": "BINANCE_USDM_FUTURES",
+  "market_exchange": "Binance",
+  "market_instrument": "BTCUSDT",
+  "market_source": "Binance USD-M Futures native 15m; official Binance Vision archive fallback",
+  "execution_price_note": "Use this exchange feed as the analysis reference only; verify the live Binance Futures execution price and spread before any manual entry.",
   "signal": "WAIT",
-  "authorization": "NO_LIVE_ORDERS",
+  "experimental_signal": {
+    "direction": "WAIT",
+    "status": "NO_SETUP_OR_SAFETY_BLOCKED",
+    "reason": "No sufficiently strong technical direction.",
+    "confidence_score": 35.29,
+    "evidence_scores": {
+      "LONG": 2.75,
+      "SHORT": 3.0
+    },
+    "risk_levels": {
+      "entry_reference": 59983.7,
+      "stop_loss": null,
+      "take_profit_1": null,
+      "take_profit_2": null,
+      "method": "Unavailable"
+    },
+    "authorization": "PAPER_AND_OBSERVATION_ONLY_NO_LIVE_APPROVAL"
+  },
+  "early_setup": {
+    "direction": "WAIT",
+    "status": "NO_CLEAR_EARLY_SETUP",
+    "momentum_scores": {
+      "LONG": 0.0,
+      "SHORT": 0.0
+    },
+    "momentum_margin": 0.0,
+    "note": "Early setup is a watchlist hint only, not an entry signal. Confirm the main signal and manual risk levels before any trade."
+  },
+  "confidence_score": 35.29,
+  "scores": {
+    "LONG": 2.75,
+    "SHORT": 3.0
+  },
   "timeframe_analysis": {
     "15m": {
-      "available": false,
-      "reason": "Waiting for a fresh verified Binance USD-M 15m snapshot."
+      "available": true,
+      "bias": "BULLISH",
+      "momentum_bias": "NEUTRAL",
+      "price": 59983.7,
+      "ema50": 59709.76,
+      "ema200": 59672.02,
+      "rsi14": 54.56,
+      "atr14": 332.32,
+      "macd": {
+        "line": -111.17638,
+        "signal": -102.93821,
+        "histogram": -8.23816
+      },
+      "age_seconds": 44027
     },
     "4h": {
-      "available": false,
-      "reason": "Must be aggregated from 16 complete UTC-aligned 15m candles."
+      "available": true,
+      "bias": "BEARISH",
+      "momentum_bias": "NEUTRAL",
+      "price": 59983.7,
+      "ema50": 60603.43,
+      "ema200": 67582.16,
+      "rsi14": 49.95,
+      "atr14": 808.22,
+      "macd": {
+        "line": -172.66155,
+        "signal": -229.3443,
+        "histogram": 56.68274
+      },
+      "age_seconds": 57527
     },
     "1d": {
-      "available": false,
-      "reason": "Must be aggregated from 96 complete UTC-aligned 15m candles."
+      "available": true,
+      "bias": "BEARISH",
+      "momentum_bias": "NEUTRAL",
+      "price": 59983.7,
+      "ema50": 70198.45,
+      "ema200": 73527.3,
+      "rsi14": 28.78,
+      "atr14": 3033.16,
+      "macd": {
+        "line": -4156.06662,
+        "signal": -4376.20994,
+        "histogram": 220.14333
+      },
+      "age_seconds": 129527
     }
   },
+  "liquidity_sweep": {
+    "direction": "LONG",
+    "status": "CONFIRMED_BULLISH_SWEEP",
+    "level": 59200.0,
+    "wick_extreme": 59159.8,
+    "close": 59285.1,
+    "time": 1795989600000,
+    "bars_ago": 7,
+    "note": "15m wick swept below the prior 20-bar low and closed back above it."
+  },
+  "observed_liquidation_clusters": {
+    "status": "NO_EVENTS_OBSERVED",
+    "source": "Binance USD-M forceOrder WebSocket",
+    "generated_at": "2026-11-30T12:03:52.633169+00:00",
+    "sample_window_seconds": 10,
+    "continuous": false,
+    "events_analyzed": 0,
+    "clusters": [],
+    "method": {
+      "price_bucket_width_pct": 0.15,
+      "minimum_events": 2,
+      "minimum_cluster_notional_usdt": 25000.0
+    },
+    "note": "Only sampled observed liquidation prints. No events does not mean no liquidation liquidity; this is not continuous coverage or a forecast."
+  },
+  "microstructure_radar": {
+    "status": "ANALYZED",
+    "price_impulse_pct": -0.38197,
+    "cvd_base": null,
+    "taker_buy_sell_ratio": null,
+    "open_interest_change_pct": null,
+    "funding_rate_pct": 0.0,
+    "divergence": "NO_CLEAR_PRICE_FLOW_DIVERGENCE",
+    "signals": [],
+    "authorization": "OBSERVATIONAL_ONLY_NO_SIGNAL_OVERRIDE"
+  },
+  "order_flow": {
+    "cvd_base": null,
+    "order_book_imbalance": null,
+    "order_book_imbalance_method": null,
+    "funding_rate_pct": 0.0,
+    "funding_crowding": "NEUTRAL",
+    "open_interest_change_30m_pct": null,
+    "taker_buy_sell_ratio": null
+  },
+  "ml_context": {
+    "model_version": null,
+    "data_source": "Retired legacy model",
+    "source_is_futures": false,
+    "validation_passed": false,
+    "futures_source": false,
+    "market_alignment": {
+      "passed": false,
+      "type": "BLOCKED",
+      "reason": "Both model 15m input and live market must be verified perpetual Futures."
+    },
+    "signal": "WAIT"
+  },
   "risk_levels": {
-    "entry_reference": null,
+    "entry_reference": 59983.7,
     "stop_loss": null,
     "take_profit_1": null,
-    "take_profit_2": null
+    "take_profit_2": null,
+    "risk_reward": "1:1.5 and 1:2.5",
+    "method": "No levels while signal is WAIT or ATR unavailable"
   },
-  "warning": "Legacy 5m signal snapshot retired. Directional signals remain WAIT until fresh data and the new model pass all gates."
+  "data_quality": {
+    "core_timeframes_ok": true,
+    "history_coverage_ok": true,
+    "all_symbols_fresh": false,
+    "futures_only": true,
+    "status": "DEGRADED",
+    "required_symbols": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "BNBUSDT",
+      "SOLUSDT",
+      "XRPUSDT"
+    ],
+    "symbol_freshness": {
+      "BTCUSDT": false,
+      "ETHUSDT": false,
+      "BNBUSDT": false,
+      "SOLUSDT": false,
+      "XRPUSDT": false
+    },
+    "timeframes_used": [
+      "15m",
+      "4h",
+      "1d"
+    ],
+    "candle_strategy_inputs": [
+      "15m",
+      "4h",
+      "1d"
+    ],
+    "warnings": [
+      "One or more required coins/timeframes are missing or not live-fresh.",
+      "mark_price_funding feed unavailable.",
+      "open_interest_current feed unavailable.",
+      "open_interest_history_15m feed unavailable.",
+      "taker_flow_15m feed unavailable.",
+      "order_book feed unavailable.",
+      "recent_agg_trades feed unavailable.",
+      "funding_history feed unavailable."
+    ]
+  },
+  "news_guard": {
+    "generated_at": "2026-11-30T12:03:26.364737+00:00",
+    "source": "Google News RSS public fallback + Trump's Truth independent archive (unofficial)",
+    "available": true,
+    "block": false,
+    "block_until": null,
+    "matched_events": [],
+    "warnings": [],
+    "sources": [
+      "Google News RSS public fallback",
+      "Trump's Truth independent archive (unofficial)"
+    ]
+  },
+  "volatility_guard": {
+    "blocked": true,
+    "atr_15m_pct": 0.554,
+    "atr_threshold_pct": 0.45,
+    "range_spike": false
+  },
+  "institutional_quality_gate": {
+    "status": "BLOCKED",
+    "passed": false,
+    "checks": {
+      "ai_validation_passed": false,
+      "model_beats_majority_baseline": false,
+      "macro_f1_at_least_30": false,
+      "shadow_sample_at_least_30": false,
+      "shadow_beats_majority_baseline": false,
+      "shadow_validation_passed": false,
+      "cost_aware_backtest_completed": true,
+      "cost_aware_backtest_positive": false
+    },
+    "passed_checks": 1,
+    "total_checks": 8,
+    "policy": "Directional signals remain blocked until AI validation beats the majority baseline, macro-F1 is >=30, shadow sample >=30, beats its own majority-class baseline and passes its validation, and a >=300-candle cost-aware holdout backtest is positive.",
+    "note": "This is a conservative evidence gate, not proof of future profitability."
+  },
+  "walk_forward_optimizer": {
+    "status": "RETIRED_LEGACY_5M_REPORT",
+    "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
+    "summary": {},
+    "warning": "Run walk_forward_optimizer.py with closed BTC OHLCV candles to generate a report."
+  },
+  "warnings": [
+    "One or more required coins/timeframes are missing or not live-fresh.",
+    "mark_price_funding feed unavailable.",
+    "open_interest_current feed unavailable.",
+    "open_interest_history_15m feed unavailable.",
+    "taker_flow_15m feed unavailable.",
+    "order_book feed unavailable.",
+    "recent_agg_trades feed unavailable.",
+    "funding_history feed unavailable.",
+    "Volatility circuit breaker active: 15m ATR or candle range exceeded safety threshold.",
+    "Institutional quality gate blocked: directional entries remain disabled until AI baseline, macro-F1, 30+ shadow forecasts and positive 300+ candle cost-aware backtest all pass."
+  ],
+  "execution": "MANUAL_ONLY_NO_ORDERS"
 }
