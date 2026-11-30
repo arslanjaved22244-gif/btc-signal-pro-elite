@@ -11,7 +11,7 @@ def sample(n=900):
     for i in range(n):
         drift=8 if (i//100)%2==0 else -7
         o=p; p+=drift
-        out.append({"time":1700000000000+i*300000,"open":o,"high":max(o,p)+12,
+        out.append({"time":1700000000000+i*900000,"open":o,"high":max(o,p)+12,
           "low":min(o,p)-12,"close":p,"volume":100+i%7,
           "quote_volume":(100+i%7)*p,"taker_buy_quote":(100+i%7)*p*(0.55 if drift>0 else 0.45)})
     return out
@@ -39,7 +39,7 @@ class SevenLayerTests(unittest.TestCase):
 
     def test_costs_include_all_components(self):
         p={"fee_bps":5,"spread_bps":1,"slippage_bps":2,"funding_bps_per_8h":1,
-           "delay_bps":0.5,"bar_minutes":5}
+           "delay_bps":0.5,"bar_minutes":15}
         self.assertGreater(M.cost_fraction(p,24),M.cost_fraction(p,1))
     def test_risk_lockouts(self):
         p={"daily_loss_limit_pct":3,"max_consecutive_losses":4,"drawdown_reduce_pct":8}
