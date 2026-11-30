@@ -11,7 +11,7 @@ BASES = ["https://fapi.binance.com", "https://fapi1.binance.com", "https://fapi2
 BASE = BASES[0]
 SYMBOL = "BTCUSDT"
 OUT = "market_data.json"
-TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
+TIMEFRAMES = ("15m", "4h", "1d")
 
 
 def request_json(path, params=None, timeout=15):
@@ -56,7 +56,7 @@ def safe_fetch(name, path, params=None):
 def candles(interval, limit=None):
     # Longer 5m history is required for meaningful chronological walk-forward folds.
     if limit is None:
-        limit = 1500 if interval == "5m" else 300
+        limit = 300
     raw = request_json("/fapi/v1/klines", {"symbol": SYMBOL, "interval": interval, "limit": limit})
     now_ms = int(time.time() * 1000)
     rows = []
@@ -75,123 +75,173 @@ def candles(interval, limit=None):
     return rows
 
 
-def collect_binance():
-    generated = datetime.now(timezone.utc).isoformat()
-    result = {
-        "system": "BTC Signal Pro Elite Futures Data Engine",
-        "version": "4.0-market-data-foundation",
-        "symbol": SYMBOL, "market_type": "BINANCE_USDM_FUTURES",
-        "generated_at": generated, "source": BASE,
-        "timeframes": {}, "feeds": {}, "data_quality": {}
+def _historical_15m(symbol, start_ms, end_ms):
+    """Download closed native Binance USD-M 15m candles with deterministic pagination."""
+    rows, cursor = [], start_ms
+    while cursor < end_ms:
+        raw = request_json("/fapi/v1/klines", {
+            "symbol": symbol, "interval": "15m", "startTime": cursor,
+            "endTime": end_ms - 1, "limit": 1500
+        })
+        if not isinstance(raw, list) or not raw:
+            break
+        for r in raw:
+            stamp = int(r[0])
+            if start_ms <= stamp < end_ms and int(r[6]) < end_ms:
+                rows.append({
+                    "time": stamp, "open": float(r[1]), "high": float(r[2]),
+                    "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
+                    "quote_volume": float(r[7]), "trades": int(r[8]),
+                    "taker_buy_base": float(r[9]), "taker_buy_quote": float(r[10])
+                })
+        next_cursor = int(raw[-1][0]) + 15 * 60 * 1000
+        if next_cursor <= cursor:
+            raise RuntimeError(symbol + ": 15m pagination did not advance")
+        cursor = next_cursor
+        time.sleep(0.06)
+    unique = {x["time"]: x for x in rows}
+    return [unique[k] for k in sorted(unique)]
+
+
+def _aggregate_utc_15m(rows, count, timeframe):
+    """Aggregate only complete UTC-aligned groups of native 15m candles."""
+    result = []
+    for offset in range(0, len(rows), count):
+        group = rows[offset:offset + count]
+        if len(group) != count:
+            continue
+        first = group[0]["time"]
+        if first % (count * 15 * 60 * 1000):
+            continue
+        if any(group[i]["time"] != first + i * 15 * 60 * 1000 for i in range(count)):
+            continue
+        result.append({
+            "time": first, "open": group[0]["open"],
+            "high": max(x["high"] for x in group),
+            "low": min(x["low"] for x in group), "close": group[-1]["close"],
+            "volume": sum(x["volume"] for x in group),
+            "quote_volume": sum(x["quote_volume"] for x in group),
+            "trades": sum(x["trades"] for x in group),
+            "taker_buy_base": sum(x["taker_buy_base"] for x in group),
+            "taker_buy_quote": sum(x["taker_buy_quote"] for x in group),
+            "source_candles": count, "timeframe": timeframe
+        })
+    return result
+
+
+def _collect_symbol_history(symbol, start_ms, end_ms):
+    native = _historical_15m(symbol, start_ms, end_ms)
+    expected = list(range(start_ms, end_ms, 15 * 60 * 1000))
+    actual = [x["time"] for x in native]
+    if actual != expected:
+        raise ValueError(symbol + ": incomplete 15m history; expected " +
+                         str(len(expected)) + " got " + str(len(actual)))
+    four_hour = _aggregate_utc_15m(native, 16, "4h")
+    daily = _aggregate_utc_15m(native, 96, "1d")
+    return {
+        "symbol": symbol, "market_type": "BINANCE_USDM_FUTURES",
+        "timeframes": {
+            "15m": {"ok": True, "candles": native, "age_seconds": max(0, int(time.time()*1000-native[-1]["time"])//1000)},
+            "4h": {"ok": True, "candles": four_hour, "age_seconds": max(0, int(time.time()*1000-four_hour[-1]["time"])//1000)},
+            "1d": {"ok": True, "candles": daily, "age_seconds": max(0, int(time.time()*1000-daily[-1]["time"])//1000)}
+        },
+        "counts": {"15m": len(native), "4h": len(four_hour), "1d": len(daily)}
     }
 
-    # Futures OHLCV across all requested timeframes. No spot fallback is mixed in.
-    for tf in TIMEFRAMES:
+
+def collect_binance():
+    """Collect five USD-M perpetuals; 4H/1D are strictly UTC aggregates of 15m."""
+    from datetime import timedelta
+    generated = datetime.now(timezone.utc)
+    end_day = generated.date()
+    start_day = end_day - timedelta(days=220)
+    start_ms = int(datetime(start_day.year, start_day.month, start_day.day,
+                            tzinfo=timezone.utc).timestamp() * 1000)
+    end_ms = int(datetime(end_day.year, end_day.month, end_day.day,
+                          tzinfo=timezone.utc).timestamp() * 1000)
+    symbols = ("BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT")
+    collected, errors = {}, {}
+    for symbol in symbols:
         try:
-            rows = candles(tf)
-            result["timeframes"][tf] = {
-                "ok": True, "candles": rows,
-                "last_closed_candle_time": rows[-1]["time"],
-                "age_seconds": max(0, int(time.time() * 1000 - rows[-1]["time"]) // 1000)
-            }
+            collected[symbol] = _collect_symbol_history(symbol, start_ms, end_ms)
         except Exception as exc:
-            result["timeframes"][tf] = {"ok": False, "error": str(exc)}
-
+            errors[symbol] = str(exc)
+    primary = collected.get("BTCUSDT")
+    if primary is None:
+        raise RuntimeError("BTCUSDT primary history unavailable: " + errors.get("BTCUSDT", "unknown"))
+    result = {
+        "system": "BTC Signal Pro Elite Five Coin Futures Data Engine",
+        "version": "6.0-five-coin-15m-native-utc-aggregates",
+        "symbol": "BTCUSDT", "market_type": "BINANCE_USDM_FUTURES",
+        "exchange": "Binance", "generated_at": generated.isoformat(),
+        "source": BASE, "symbols": collected, "symbol_errors": errors,
+        "timeframes": primary["timeframes"], "feeds": {}, "data_quality": {}
+    }
     result["feeds"]["mark_price_funding"] = safe_fetch(
-        "mark_price_funding", "/fapi/v1/premiumIndex", {"symbol": SYMBOL})
+        "mark_price_funding", "/fapi/v1/premiumIndex", {"symbol": "BTCUSDT"})
     result["feeds"]["open_interest_current"] = safe_fetch(
-        "open_interest_current", "/fapi/v1/openInterest", {"symbol": SYMBOL})
-    result["feeds"]["open_interest_history_5m"] = safe_fetch(
-        "open_interest_history_5m", "/futures/data/openInterestHist",
-        {"symbol": SYMBOL, "period": "5m", "limit": 30})
-    result["feeds"]["taker_flow_5m"] = safe_fetch(
-        "taker_flow_5m", "/futures/data/takerlongshortRatio",
-        {"symbol": SYMBOL, "period": "5m", "limit": 30})
+        "open_interest_current", "/fapi/v1/openInterest", {"symbol": "BTCUSDT"})
+    result["feeds"]["open_interest_history_15m"] = safe_fetch(
+        "open_interest_history_15m", "/futures/data/openInterestHist",
+        {"symbol": "BTCUSDT", "period": "15m", "limit": 30})
+    result["feeds"]["taker_flow_15m"] = safe_fetch(
+        "taker_flow_15m", "/futures/data/takerlongshortRatio",
+        {"symbol": "BTCUSDT", "period": "15m", "limit": 30})
     result["feeds"]["order_book"] = safe_fetch(
-        "order_book", "/fapi/v1/depth", {"symbol": SYMBOL, "limit": 100})
+        "order_book", "/fapi/v1/depth", {"symbol": "BTCUSDT", "limit": 100})
     result["feeds"]["recent_agg_trades"] = safe_fetch(
-        "recent_agg_trades", "/fapi/v1/aggTrades", {"symbol": SYMBOL, "limit": 1000})
+        "recent_agg_trades", "/fapi/v1/aggTrades", {"symbol": "BTCUSDT", "limit": 1000})
     result["feeds"]["funding_history"] = safe_fetch(
-        "funding_history", "/fapi/v1/fundingRate", {"symbol": SYMBOL, "limit": 10})
-
-    # Derive signed taker flow from Binance aggregate trades. m=true means
-    # buyer was maker, therefore the aggressive side was the seller.
+        "funding_history", "/fapi/v1/fundingRate", {"symbol": "BTCUSDT", "limit": 10})
     trades = result["feeds"]["recent_agg_trades"]
     if trades["ok"] and isinstance(trades["data"], list):
         buy_qty = sell_qty = 0.0
         for trade in trades["data"]:
             qty = float(trade.get("q", 0))
-            if trade.get("m") is True:
-                sell_qty += qty
-            else:
-                buy_qty += qty
+            if trade.get("m") is True: sell_qty += qty
+            else: buy_qty += qty
         result["derived"] = {
-            "cvd_base": round(buy_qty - sell_qty, 8),
+            "cvd_base": round(buy_qty-sell_qty, 8),
             "aggressive_buy_base": round(buy_qty, 8),
             "aggressive_sell_base": round(sell_qty, 8),
             "trade_count": len(trades["data"]),
-            "cvd_note": "CVD is derived from the latest 1000 aggregate trades; it is a rolling snapshot, not exchange-wide historical CVD."
+            "cvd_note": "Rolling snapshot from latest 1000 aggregate trades."
         }
     else:
-        result["derived"] = {"cvd_base": None, "note": "CVD unavailable because aggregate-trade data failed."}
-
-    # Order-book imbalance from visible top-100 levels, not full-market depth.
+        result["derived"] = {"cvd_base": None, "note": "Aggregate trade feed unavailable."}
     book = result["feeds"]["order_book"]
     if book["ok"] and isinstance(book["data"], dict):
-        bids = book["data"].get("bids", [])
-        asks = book["data"].get("asks", [])
-        bid_notional = sum(float(level[0]) * float(level[1]) for level in bids[:20])
-        ask_notional = sum(float(level[0]) * float(level[1]) for level in asks[:20])
-        result["derived"]["visible_depth_bid_notional_usdt"] = round(bid_notional, 2)
-        result["derived"]["visible_depth_ask_notional_usdt"] = round(ask_notional, 2)
+        bids, asks = book["data"].get("bids", []), book["data"].get("asks", [])
         result["derived"]["order_book_imbalance"] = normalized_order_book_imbalance(bids, asks, depth=20)
-        result["derived"]["order_book_imbalance_method"] = "Top-20 visible levels; quote-notional (price × quantity); (bid-ask)/(bid+ask)"
-        result["derived"]["order_book_note"] = "Top-20 visible quote-notional depth; rapidly changing snapshot, not full-market liquidity."
-
-    # Public REST does not provide a dependable historical liquidation tape.
-    # Do not fabricate liquidation totals from unrelated endpoints.
     result["feeds"]["liquidations"] = {
-        "ok": False,
-        "status": "not_collected",
-        "reason": "No dependable public historical liquidation REST feed is used. A live force-order WebSocket collector is a separate service."
+        "ok": False, "status": "not_collected",
+        "reason": "Live force-order WebSocket collector is separate."
     }
-
-    core_ok = all(result["timeframes"].get(tf, {}).get("ok") for tf in ("5m", "15m", "1h", "4h", "1d"))
-    fresh_5m = result["timeframes"].get("5m", {}).get("age_seconds", 999999) <= 600
+    age_limits = {"15m": 1800, "4h": 28800, "1d": 172800}
+    fresh = {}
+    for symbol in symbols:
+        item = collected.get(symbol)
+        fresh[symbol] = bool(item and all(
+            item["timeframes"][tf]["ok"] and
+            item["timeframes"][tf]["age_seconds"] <= age_limits[tf]
+            for tf in ("15m", "4h", "1d")))
+    all_symbols_ok = len(collected) == len(symbols) and all(fresh.values())
     result["data_quality"] = {
-        "core_timeframes_ok": core_ok,
-        "five_minute_data_fresh": fresh_5m,
-        "futures_only": True,
-        "status": "HEALTHY" if core_ok and fresh_5m else "DEGRADED",
+        "core_timeframes_ok": all_symbols_ok, "futures_only": True,
+        "status": "HEALTHY" if all_symbols_ok else "DEGRADED",
+        "required_symbols": list(symbols), "symbol_freshness": fresh,
+        "timeframes_used": ["15m", "4h", "1d"],
+        "candle_strategy_inputs": ["15m", "4h", "1d"],
         "warnings": []
     }
-    if not core_ok:
-        result["data_quality"]["warnings"].append("One or more Futures candle timeframes failed.")
-    if not fresh_5m:
-        result["data_quality"]["warnings"].append("5m Futures candle data is stale.")
+    if errors:
+        result["data_quality"]["warnings"].append("Incomplete coin coverage: " + json.dumps(errors))
+    if not all_symbols_ok:
+        result["data_quality"]["warnings"].append("One or more required coins/timeframes are missing or stale.")
     for key, feed in result["feeds"].items():
         if key != "liquidations" and not feed.get("ok"):
-            result["data_quality"]["warnings"].append(key + " feed unavailable: " + feed.get("error", "unknown"))
-    if result["feeds"]["liquidations"]["status"] == "not_collected":
-        result["data_quality"]["warnings"].append("Liquidation feed is not connected yet.")
+            result["data_quality"]["warnings"].append(key + " feed unavailable.")
     return result
-
-
-def main():
-    payload = collect()
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2)
-    summary = {
-        "status": payload["data_quality"]["status"],
-        "timeframes": {k: v.get("ok", False) for k, v in payload["timeframes"].items()},
-        "feeds": {k: v.get("ok", False) for k, v in payload["feeds"].items()},
-        "generated_at": payload["generated_at"]
-    }
-    print(json.dumps(summary, indent=2))
-    if not payload["data_quality"]["core_timeframes_ok"]:
-        print("WARNING: Core Binance USD-M Futures data unavailable. Downstream engine must publish WAIT; no Spot fallback is permitted.")
-
-
 
 def normalize_bybit_account_ratio(rows):
     """Normalize Bybit long/short account positioning without calling it taker flow."""
