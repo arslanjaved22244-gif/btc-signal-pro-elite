@@ -793,15 +793,15 @@ let a=+prev.sumOpenInterest,b=+last.sumOpenInterest;
 if(a>0&&b>0&&gap>=4*60000&&gap<=10*60000&&age>=-60000&&age<=10*60000){
 let ch=(b-a)/a*100;
 M.oiChange=ch;
-setText("oiChange","5M Binance OI change: "+(ch>=0?"+":"")+ch.toFixed(3)+"% • historical data");
+setText("oiChange","15M Binance OI change: "+(ch>=0?"+":"")+ch.toFixed(3)+"% • historical data");
 }else{
-setText("oiChange","5M OI history stale or incomplete — excluded from signal scoring");
+setText("oiChange","15M OI history stale or incomplete — excluded from signal scoring");
 }
 }else{
-setText("oiChange","5M OI history unavailable — excluded from signal scoring");
+setText("oiChange","15M OI history unavailable — excluded from signal scoring");
 }
 }catch(e){
-setText("oiChange","5M OI history unavailable — excluded from signal scoring");
+setText("oiChange","15M OI history unavailable — excluded from signal scoring");
 }
 }
 
@@ -1170,7 +1170,7 @@ else risks.push(msg);
 };
 
 /* Six timeframe weighted trend evidence */
-let weights={"1M":1,"5M":2,"15M":3,"1H":3,"4H":3,"1D":2};
+let weights={"15M":3,"4H":3,"1D":2};
 
 for(let x of f){
 if(x.trend==="BULLISH")add("B",weights[x.name],x.name+" trend bullish");
@@ -1300,7 +1300,7 @@ risks.push("Live CVD and price movement do not show strong agreement");
 
 setText("flowReaction",flow);
 
-let oiText=!Number.isFinite(M.oiChange)?"5M DATA UNAVAILABLE":
+let oiText=!Number.isFinite(M.oiChange)?"15M DATA UNAVAILABLE":
 M.oiChange>.05?"RISING":
 M.oiChange<-.05?"FALLING":"FLAT";
 
