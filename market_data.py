@@ -259,12 +259,15 @@ def _collect_symbol_history(symbol, start_ms, end_ms):
 def collect():
     """Collect five USD-M perpetuals; 4H/1D are strictly UTC aggregates of 15m."""
     generated = datetime.now(timezone.utc)
-    end_day = generated.date()  # current UTC day is incomplete and is excluded
+    # Stop at the opening time of the currently forming 15m candle. This keeps
+    # every candle in the dataset closed while still collecting today's live
+    # completed candles; UTC 4H/1D aggregates discard incomplete groups below.
+    now_ms = int(generated.timestamp() * 1000)
+    end_ms = (now_ms // FIFTEEN_MINUTES_MS) * FIFTEEN_MINUTES_MS
+    end_day = datetime.fromtimestamp(end_ms / 1000, timezone.utc).date()
     start_day = end_day - timedelta(days=220)
     start_ms = int(datetime(start_day.year, start_day.month, start_day.day,
                             tzinfo=timezone.utc).timestamp() * 1000)
-    end_ms = int(datetime(end_day.year, end_day.month, end_day.day,
-                          tzinfo=timezone.utc).timestamp() * 1000)
     collected, errors = {}, {}
     for symbol in SYMBOLS:
         try:
