@@ -109,6 +109,9 @@ def build_features(rows, regime_mode="baseline"):
     regimes = [classifier(rows,i) for i in range(len(rows))]
     vwap = [None]*len(rows)
     delta = [None]*len(rows)
+    channel_high = [None]*len(rows)
+    channel_low = [None]*len(rows)
+    volume_ratio = [None]*len(rows)
     for i in range(len(rows)):
         w = rows[max(0,i-19):i+1]
         q = [x.get("quote_volume",x["close"]*x["volume"]) for x in w]
@@ -118,31 +121,46 @@ def build_features(rows, regime_mode="baseline"):
             total = sum(q)
             buy = sum(x["taker_buy_quote"] for x in w)
             delta[i] = (2*buy-total)/total if total else 0.0
-    return {"fast":fast,"slow":slow,"atr":atr,"regime":regimes,"vwap":vwap,"taker_delta":delta}
+        prior = rows[max(0,i-20):i]
+        if len(prior) >= 20:
+            channel_high[i] = max(float(x["high"]) for x in prior)
+            channel_low[i] = min(float(x["low"]) for x in prior)
+            avg_volume = sum(float(x["volume"]) for x in prior) / len(prior)
+            volume_ratio[i] = float(rows[i]["volume"]) / avg_volume if avg_volume > 0 else 0.0
+    return {"fast":fast,"slow":slow,"atr":atr,"regime":regimes,"vwap":vwap,
+            "taker_delta":delta,"channel_high":channel_high,"channel_low":channel_low,
+            "volume_ratio":volume_ratio}
 
 
 def select_strategy(regime, fast, slow, close, vwap, taker_delta,
-                    atr=None, open_price=None, previous_close=None):
-    """Select a causal strategy; range fallback uses candle price action, never fabricated flow."""
-    if regime == "TRENDING_UP" and fast > slow and close > vwap:
-        return 1, "TREND_VWAP_LONG"
-    if regime == "TRENDING_DOWN" and fast < slow and close < vwap:
-        return -1, "TREND_VWAP_SHORT"
-    if regime == "RANGE":
+                    atr=None, open_price=None, previous_close=None,
+                    strategy_mode="ensemble", breakout_high=None, breakout_low=None,
+                    volume_ratio=None):
+    """Causal strategy variants; entries are evaluated at close and filled next open."""
+    if strategy_mode not in ("ensemble", "trend", "mean_reversion", "breakout"):
+        raise ValueError("Unknown strategy_mode")
+    if strategy_mode in ("ensemble", "trend"):
+        if regime == "TRENDING_UP" and fast > slow and close > vwap:
+            return 1, "TREND_VWAP_LONG"
+        if regime == "TRENDING_DOWN" and fast < slow and close < vwap:
+            return -1, "TREND_VWAP_SHORT"
+    if strategy_mode in ("ensemble", "mean_reversion") and regime == "RANGE":
         if taker_delta is not None:
             if close < vwap and taker_delta > 0.08:
                 return 1, "RANGE_FLOW_LONG"
             if close > vwap and taker_delta < -0.08:
                 return -1, "RANGE_FLOW_SHORT"
-        # Exchange fallbacks such as OKX/Bybit do not expose historical
-        # candle-level taker-buy volume. Use a separate, explicitly labelled
-        # VWAP-deviation + reversal setup instead of fabricating taker flow.
         if atr is not None and atr > 0 and open_price is not None and previous_close is not None:
-            deviation = 0.25 * atr
+            deviation = (0.50 if strategy_mode == "mean_reversion" else 0.25) * atr
             if close < vwap - deviation and close > open_price and close > previous_close:
                 return 1, "RANGE_PRICE_LONG"
             if close > vwap + deviation and close < open_price and close < previous_close:
                 return -1, "RANGE_PRICE_SHORT"
+    if strategy_mode in ("ensemble", "breakout") and regime not in ("HIGH_VOLATILITY", "UNKNOWN"):
+        if breakout_high is not None and close > breakout_high and (volume_ratio or 0) >= 1.20:
+            return 1, "BREAKOUT_VOLUME_LONG"
+        if breakout_low is not None and close < breakout_low and (volume_ratio or 0) >= 1.20:
+            return -1, "BREAKOUT_VOLUME_SHORT"
     return 0, "NO_TRADE_REGIME_FILTER"
 
 
@@ -229,7 +247,10 @@ def _simulate(rows, start, end, params):
         side, strategy = select_strategy(reg, f["fast"][i], f["slow"][i],
             row["close"], f["vwap"][i], f["taker_delta"][i],
             atr=f["atr"][i], open_price=row["open"],
-            previous_close=rows[i-1]["close"] if i > 0 else None)
+            previous_close=rows[i-1]["close"] if i > 0 else None,
+            strategy_mode=params.get("strategy_mode", "ensemble"),
+            breakout_high=f["channel_high"][i], breakout_low=f["channel_low"][i],
+            volume_ratio=f["volume_ratio"][i])
         if side:
             signal_counts[strategy] = signal_counts.get(strategy, 0) + 1
         else:
@@ -356,6 +377,36 @@ def research(rows, params=None):
                                "fold_gate":"PASS" if passed else "FAIL"})
     adaptive_pass=(len(adaptive_folds)==3 and all(x["fold_gate"]=="PASS" for x in adaptive_folds))
     pass_gate=(len(folds)==3 and all(x["fold_gate"]=="PASS" for x in folds))
+
+    # Choose a strategy family on the first 50% training segment only.
+    training_end = int(n * 0.50)
+    strategy_candidates = []
+    for mode in ("trend", "mean_reversion", "breakout"):
+        train = _simulate(rows, 60, training_end, {**params, "strategy_mode": mode})
+        eligible = (train["trades"] >= 30 and train["net_return_pct"] > 0
+                    and train["profit_factor"] > 1.0)
+        strategy_candidates.append({"strategy": mode, "training": train,
+                                    "eligible_for_oos": eligible})
+    eligible_candidates = [x for x in strategy_candidates if x["eligible_for_oos"]]
+    selected_strategy = (max(eligible_candidates,
+        key=lambda x: (x["profit_factor"], x["net_return_pct"]))["strategy"]
+        if eligible_candidates else None)
+    selected_strategy_folds = []
+    if selected_strategy is not None:
+        selected_params = {**params, "strategy_mode": selected_strategy}
+        for number, (a, b) in enumerate(bounds, 1):
+            test_start = a + embargo
+            if b - test_start < 50:
+                continue
+            result = _simulate(rows, test_start, b, selected_params)
+            passed = (result["trades"] >= 30 and result["net_return_pct"] > 0
+                      and result["profit_factor"] > 1.2
+                      and result["max_drawdown_pct"] < 15)
+            selected_strategy_folds.append({"fold": number, "result": result,
+                                            "fold_gate": "PASS" if passed else "FAIL"})
+    selected_strategy_pass = (selected_strategy is not None
+        and len(selected_strategy_folds) == 3
+        and all(x["fold_gate"] == "PASS" for x in selected_strategy_folds))
     return {"generated_at":datetime.now(timezone.utc).isoformat(),
         "engine":"Seven-Layer Adaptive Profitability Research Engine",
         "data_timeframe":"15m",
@@ -371,6 +422,14 @@ def research(rows, params=None):
           "7_risk_engine":"Daily loss lockout, consecutive-loss lockout and drawdown risk reduction"},
         "cost_assumptions":{k:params[k] for k in ("fee_bps","spread_bps","slippage_bps","funding_bps_per_8h","delay_bps","bar_minutes")},
         "folds":folds,
+        "strategy_selection_experiment":{
+          "selection_data":"First 50% chronological training segment only; later folds are untouched out-of-sample tests.",
+          "candidates":strategy_candidates,
+          "selected_strategy":selected_strategy,
+          "out_of_sample_folds":selected_strategy_folds,
+          "strict_all_folds_pass":selected_strategy_pass,
+          "policy":"No candidate is selected unless training eligibility is met. No holdout retuning or forced PASS."
+        },
         "regime_classifier_experiment":{
           "purpose":"Compare fixed baseline thresholds with a volatility-scaled causal trend threshold",
           "baseline":{"mode":"baseline","folds":[{"fold":x["fold"],"fold_gate":x["fold_gate"],"trades":x["result"]["trades"],"net_return_pct":x["result"]["net_return_pct"],"profit_factor":x["result"]["profit_factor"],"max_drawdown_pct":x["result"]["max_drawdown_pct"],"regime_bars":x["result"]["diagnostics"]["regime_bars"]} for x in folds]},
