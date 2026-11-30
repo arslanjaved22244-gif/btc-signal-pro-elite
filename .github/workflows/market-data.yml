@@ -23,7 +23,6 @@ on:
       - "tests/test_profitability_upgrade.py"
       - "tests/test_five_coin_profitability.py"
       - "live_inference.py"
-      - "ai_model_bundle.json"
       - "advanced_modules.py"
       - "liquidation_monitor.py"
       - "liquidation_cluster_analyzer.py"
@@ -72,9 +71,9 @@ jobs:
           python -m py_compile five_coin_profitability.py
           python -m unittest tests.test_five_coin_profitability -v
           python five_coin_profitability.py
-      - name: Disable legacy 5m AI inference
+      - name: Keep unvalidated ML confirmation disabled
         run: |
-          echo "Legacy 5m-trained model disabled. Directional ML confirmation remains unavailable until retrained on 15m/4H/1D only."
+          echo "No legacy model is loaded. Directional ML confirmation remains disabled until an independently validated 15m/UTC-4H/UTC-1D model exists."
       - name: Scan public news and event risk
         run: python news_guard.py
       - name: Install liquidation WebSocket dependency
