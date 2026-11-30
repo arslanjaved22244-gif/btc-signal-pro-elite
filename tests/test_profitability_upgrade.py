@@ -1,5 +1,7 @@
 import importlib.util
 import unittest
+import json
+from unittest.mock import patch
 from pathlib import Path
 
 P=Path(__file__).resolve().parents[1]/"profitability_upgrade.py"
@@ -110,6 +112,18 @@ class SevenLayerTests(unittest.TestCase):
         self.assertIn("LONG", r["by_direction"])
         self.assertIn("SHORT", r["by_direction"])
         self.assertIn("by_strategy", r)
+
+    def test_runner_uses_15m_market_data_not_legacy_5m(self):
+        market = {"timeframes": {
+            "15m": {"ok": True, "candles": sample()},
+            "5m": {"ok": True, "candles": []}
+        }}
+        written = {}
+        with patch.object(M.Path, "read_text", return_value=json.dumps(market)), \
+             patch.object(M.Path, "write_text", side_effect=lambda value, **kwargs: written.update(report=json.loads(value))):
+            M.main()
+        self.assertEqual(written["report"]["data_timeframe"], "15m")
+        self.assertEqual(written["report"]["authorization"], "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL")
 
     def test_research_report_is_not_live_authorized(self):
         r=M.research(sample())
