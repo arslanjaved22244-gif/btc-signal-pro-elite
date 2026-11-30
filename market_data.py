@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Five-symbol Binance USD-M Futures collector: native 15m, UTC 4H and UTC 1D only.
 
-No 1m, 5m or 1h candle data is fetched or published. 4H and 1D are
+Only native 15m candle data is fetched or published. 4H and 1D are
 aggregated only from complete, gap-free native 15m candles.
 """
 import json
