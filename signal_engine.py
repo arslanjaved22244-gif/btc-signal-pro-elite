@@ -144,8 +144,7 @@ MAX_MODEL_CANDLE_SKEW_MINUTES = 15
 
 def validate_model_market_alignment(model, market):
     """Require a 15m perpetual model and market price/time alignment."""
-    model_source = str(model.get("data_source_by_timeframe", {}).get("15m")
-                       or model.get("data_source", ""))
+    model_source = str(model.get("data_source_by_timeframe", {}).get("15m") or "")
     market_exchange = str(market.get("exchange", ""))
     model_source_lower = model_source.lower()
     market_exchange_lower = market_exchange.lower()
