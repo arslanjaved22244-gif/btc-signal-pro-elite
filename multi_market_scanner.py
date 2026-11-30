@@ -201,7 +201,7 @@ def scan_market(market):
     # Analyze every liquid pair's closed 15m candles, but sample large-trade
     # flow only for the 100 highest-volume pairs per market. Sampling flow for
     # every listed pair can exceed GitHub Actions' time/rate limits.
-    flow_sample = results[:MAX_LARGE_TRADE_FLOW_SYMBOLS]
+    flow_sample = sorted(results, key=lambda x: x.get("quote_volume_24h", 0), reverse=True)[:MAX_LARGE_TRADE_FLOW_SYMBOLS]
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
         flow_jobs = {
             pool.submit(analyze_large_trade_flow, market, item["symbol"]): item
