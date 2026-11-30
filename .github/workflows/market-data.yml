@@ -60,8 +60,8 @@ jobs:
           python -m py_compile whale_flow_analyzer.py
           python -m unittest tests.test_whale_flow_analyzer -v
           python whale_flow_analyzer.py
-      # Legacy 5m-trained model and optimizer are intentionally disabled.
-      # Their outputs are not compatible with the 15m / 4H / 1D strategy.
+      # Legacy model and optimizer are removed; no model is eligible for inference.
+      # A replacement must pass the 15m / 4H / 1D validation contract.
       - name: Run profitability unit tests (research only)
         run: |
           python -m py_compile profitability_upgrade.py
