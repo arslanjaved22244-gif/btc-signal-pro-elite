@@ -58,8 +58,11 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
         self.assertEqual(result["data_quality"]["status"], "DEGRADED")
         self.assertTrue(any("previous UTC midnight" in x
                             for x in result["data_quality"]["warnings"]))
-        fallback_ends = {end for _, end in calls[5:]}
+        full_end = int(datetime(2026, 11, 30, 14, 45, tzinfo=timezone.utc).timestamp() * 1000)
+        fallback_calls = [(symbol, end) for symbol, end in calls if end != full_end]
+        fallback_ends = {end for _, end in fallback_calls}
         self.assertEqual(len(fallback_ends), 1)
+        self.assertEqual({symbol for symbol, _ in fallback_calls}, set(MODULE.SYMBOLS))
         self.assertEqual(len(calls), 10)
 
     def test_strategy_timeframes_exclude_5m_and_1h(self):
