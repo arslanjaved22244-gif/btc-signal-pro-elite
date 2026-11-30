@@ -66,9 +66,9 @@ class SevenLayerTests(unittest.TestCase):
            "daily_loss_limit_pct":50.0,"max_consecutive_losses":4,"drawdown_reduce_pct":8.0}
         # Force a stop on every opened trade. A permanent fold-wide lockout
         # would stop after four losses; a daily circuit breaker must resume.
-        with patch.object(M, "select_strategy", return_value=(1, "TREND_VWAP_LONG")), \\
-             patch.object(M, "stop_fill_price", side_effect=lambda row, side, stop: stop):
-            result=M._simulate(rows,100,899,p)
+        with patch.object(M, "select_strategy", return_value=(1, "TREND_VWAP_LONG")) as selector:
+            with patch.object(M, "stop_fill_price", side_effect=lambda row, side, stop: stop):
+                result=M._simulate(rows,100,899,p)
         self.assertGreater(result["trades"],4)
 
     def test_strategy_selector_uses_distinct_regime_rules(self):
