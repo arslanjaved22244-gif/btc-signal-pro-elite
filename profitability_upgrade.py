@@ -491,9 +491,10 @@ def research(rows, params=None):
     for candidate in candidate_configs:
         candidate_params = {**params, **candidate}
         train = _simulate(rows, 60, training_end, candidate_params)
-        eligible = (train["trades"] >= 30 and train["net_return_pct"] > 0
-                    and train["profit_factor"] > 1.0
-                    and train["max_drawdown_pct"] < 15)
+        # Training is used only to rank candidates, not to demand a profitable
+        # result before an untouched OOS evaluation. The strict profitability
+        # gate remains unchanged on every OOS fold.
+        eligible = train["trades"] >= 30
         strategy_candidates.append({"strategy": candidate["strategy"], "strategy_mode": candidate["strategy_mode"],
                                     "training": train, "eligible_for_oos": eligible,
                                     "range_deviation_atr": candidate.get("range_deviation_atr"),
@@ -501,7 +502,9 @@ def research(rows, params=None):
                                     "rsi_overbought": candidate.get("rsi_overbought")})
     eligible_candidates = [x for x in strategy_candidates if x["eligible_for_oos"]]
     selected_strategy = (max(eligible_candidates,
-        key=lambda x: (x["profit_factor"], x["net_return_pct"]))["strategy"]
+        key=lambda x: (x["training"]["profit_factor"],
+                       x["training"]["net_return_pct"],
+                       -x["training"]["max_drawdown_pct"]))["strategy"]
         if eligible_candidates else None)
     selected_strategy_folds = []
     if selected_strategy is not None:
@@ -545,12 +548,12 @@ def research(rows, params=None):
         "cost_assumptions":{k:params[k] for k in ("fee_bps","spread_bps","slippage_bps","funding_bps_per_8h","delay_bps","bar_minutes")},
         "folds":folds,
         "strategy_selection_experiment":{
-          "selection_data":"First 50% chronological training segment only; later folds are untouched out-of-sample tests.",
+          "selection_data":"First 50% chronological training segment only; candidates need at least 30 training trades and are ranked by training profit factor, net return and drawdown. Positive training return is not a precondition; later folds are untouched OOS tests and retain the strict profitability gate.",
           "candidates":strategy_candidates,
           "selected_strategy":selected_strategy,
           "out_of_sample_folds":selected_strategy_folds,
           "strict_all_folds_pass":selected_strategy_pass,
-          "policy":"Trend, mean-reversion, breakout, HTF trend, strict-range and RSI-reversal candidates are selected only on the first 50% training segment; each selected candidate is evaluated on all three untouched OOS folds. No holdout retuning or forced PASS."
+          "policy":"Trend, mean-reversion, breakout, HTF trend, strict-range and RSI-reversal candidates with at least 30 training trades are ranked on the first 50% training segment by profit factor, net return and drawdown; the top candidate is evaluated on all three untouched OOS folds. Training profitability is not assumed and the unchanged strict OOS gate is never relaxed. No holdout retuning or forced PASS."
         },
         "regime_classifier_experiment":{
           "purpose":"Compare fixed baseline thresholds with a volatility-scaled causal trend threshold",
