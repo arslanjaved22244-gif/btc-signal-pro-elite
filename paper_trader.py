@@ -24,7 +24,11 @@ def assess_venue_alignment(ai, market, market_price, market_candle_time):
     market_text = (exchange + " " + str(market.get("market_type", "")) + " " +
                    str(market.get("source", ""))).lower()
     same_venue = bool(exchange) and exchange.lower() in ai_source_lower
-    ai_is_futures = "futures" in ai_source_lower and "spot" not in ai_source_lower
+    ai_is_futures = (
+        "futures" in ai_source_lower and "spot" not in ai_source_lower
+        and ai.get("base_interval") == "15m"
+        and set(ai.get("feature_timeframes", [])) == {"15m", "4h", "1d"}
+    )
     market_is_futures = market.get("data_quality", {}).get("futures_only") is True
     if not (ai_is_futures and market_is_futures):
         return {"compatible": False, "type": "BLOCKED",
