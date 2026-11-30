@@ -12,7 +12,7 @@ NEWS_FILE = "event_guard.json"
 INTELLIGENCE_FILE = "institutional_intelligence.json"
 WALK_FORWARD_FILE = "walk_forward_report.json"
 LIQUIDATION_CLUSTER_FILE = "liquidation_cluster_report.json"
-TIMEFRAMES = ("5m", "15m", "1h", "4h", "1d")
+TIMEFRAMES = ("15m", "4h", "1d")
 
 
 def load(path):
@@ -38,8 +38,8 @@ def news_snapshot_is_fresh(news, now=None, max_age_minutes=15):
         return False
 
 
-def fresh_5m_derivative_rows(rows, now_ms=None, max_age_minutes=15):
-    """Return only timestamped 5m derivative observations within the freshness window."""
+def fresh_15m_derivative_rows(rows, now_ms=None, max_age_minutes=45):
+    """Return only timestamped 15m derivatives observations within the freshness window."""
     if not isinstance(rows, list) or not rows:
         return []
     now_ms = int(now_ms if now_ms is not None else datetime.now(timezone.utc).timestamp() * 1000)
@@ -143,23 +143,26 @@ MAX_MODEL_CANDLE_SKEW_MINUTES = 15
 
 
 def validate_model_market_alignment(model, market):
-    """Require the model's actual 5m perpetual venue, price and candle time to align."""
-    model_source = str(model.get("data_source_by_timeframe", {}).get("5m")
-                       or model.get("data_source", ""))
+    """Require a 15m perpetual model and market price/time alignment."""
+    model_source = str(model.get("data_source_by_timeframe", {}).get("15m") or "")
+    schema_valid = (
+        model.get("base_interval") == "15m"
+        and set(model.get("feature_timeframes", [])) == {"15m", "4h", "1d"}
+    )
     market_exchange = str(market.get("exchange", ""))
     model_source_lower = model_source.lower()
     market_exchange_lower = market_exchange.lower()
     model_is_futures = "futures" in model_source_lower and "spot" not in model_source_lower
     market_is_futures = market.get("data_quality", {}).get("futures_only") is True
-    if not model_is_futures or not market_is_futures:
+    if not model_is_futures or not market_is_futures or not schema_valid:
         return {"passed": False, "type": "BLOCKED",
-                "reason": "Both model 5m input and live market must be verified perpetual Futures."}
+                "reason": "Both model 15m input and live market must be verified perpetual Futures."}
     ai_symbol = str(model.get("symbol", "BTC/USDT")).upper().replace("/", "").replace("-", "")
     market_symbol = str(market.get("symbol", "BTCUSDT")).upper().replace("/", "").replace("-", "")
     if "BTC" not in ai_symbol or "USDT" not in ai_symbol or "BTC" not in market_symbol or "USDT" not in market_symbol:
         return {"passed": False, "type": "BLOCKED",
                 "reason": "Model alignment is restricted to BTC/USDT perpetual Futures."}
-    rows = market.get("timeframes", {}).get("5m", {}).get("candles", [])
+    rows = market.get("timeframes", {}).get("15m", {}).get("candles", [])
     try:
         market_price = float(rows[-1]["close"])
         model_price = float(model.get("last_price"))
@@ -171,7 +174,7 @@ def validate_model_market_alignment(model, market):
         skew_minutes = abs(model_time - market_time) / 60000.0
     except (IndexError, KeyError, TypeError, ValueError):
         return {"passed": False, "type": "BLOCKED",
-                "reason": "Alignment requires valid current prices and 5m candle timestamps."}
+                "reason": "Alignment requires valid current prices and 15m candle timestamps."}
     same_venue = bool(market_exchange_lower and market_exchange_lower in model_source_lower)
     passed = basis_pct <= MAX_MODEL_MARKET_BASIS_PCT and skew_minutes <= MAX_MODEL_CANDLE_SKEW_MINUTES
     alignment_type = "SAME_VENUE" if same_venue and passed else (
@@ -184,8 +187,8 @@ def validate_model_market_alignment(model, market):
         "candle_skew_minutes": round(skew_minutes, 2),
         "max_basis_pct": MAX_MODEL_MARKET_BASIS_PCT,
         "max_candle_skew_minutes": MAX_MODEL_CANDLE_SKEW_MINUTES,
-        "reason": ("Same-venue or cross-venue perpetual prices and 5m candle times are aligned."
-                   if passed else "Perpetual price basis or 5m candle-time skew exceeds safety tolerance.")
+        "reason": ("Same-venue or cross-venue perpetual prices and 15m candle times are aligned."
+                   if passed else "Perpetual price basis or 15m candle-time skew exceeds safety tolerance.")
     }
 
 def detect_recent_liquidity_sweep(market):
@@ -239,7 +242,7 @@ def detect_recent_liquidity_sweep(market):
 
 def microstructure_radar(market, funding_pct=None, oi_change_pct=None, taker_ratio=None):
     """Explain price/flow disagreement; observational only, never authorizes a trade."""
-    item = market.get("timeframes", {}).get("5m", {})
+    item = market.get("timeframes", {}).get("15m", {})
     candles = item.get("candles", []) if item.get("ok") else []
     result = {"status": "INSUFFICIENT_DATA", "price_impulse_pct": None,
               "cvd_base": None, "taker_buy_sell_ratio": taker_ratio,
@@ -298,10 +301,10 @@ def run():
         warnings.append("News monitor snapshot is stale or has no valid timestamp; treated as unavailable.")
     derived = market.get("derived", {})
     premium = feed_data(market, "mark_price_funding") or {}
-    oi_hist_raw = feed_data(market, "open_interest_history_5m") or []
-    taker_hist_raw = feed_data(market, "taker_flow_5m") or []
-    oi_hist = fresh_5m_derivative_rows(oi_hist_raw)
-    taker_hist = fresh_5m_derivative_rows(taker_hist_raw)
+    oi_hist_raw = feed_data(market, "open_interest_history_15m") or []
+    taker_hist_raw = feed_data(market, "taker_flow_15m") or []
+    oi_hist = fresh_15m_derivative_rows(oi_hist_raw)
+    taker_hist = fresh_15m_derivative_rows(taker_hist_raw)
     if oi_hist_raw and not oi_hist:
         warnings.append("Open-interest history is stale or missing timestamps; excluded from signal scoring.")
     if taker_hist_raw and not taker_hist:
@@ -309,7 +312,7 @@ def run():
     liquidity_sweep = detect_recent_liquidity_sweep(market)
 
     votes = {"LONG": 0.0, "SHORT": 0.0}
-    weights = {"5m": 1.0, "15m": 1.5, "1h": 2.0, "4h": 2.0, "1d": 1.0}
+    weights = {"15m": 1.5, "4h": 2.0, "1d": 1.0}
     for tf, item in analyses.items():
         if item.get("available"):
             if item["bias"] == "BULLISH":
@@ -384,7 +387,7 @@ def run():
     margin = abs(long_score - short_score)
 
     signal = "WAIT"
-    if quality.get("status") == "HEALTHY" and quality.get("five_minute_data_fresh"):
+    if quality.get("status") == "HEALTHY" and quality.get("core_timeframes_ok"):
         if total > 0 and margin >= 2.0 and confidence >= 42:
             signal = "LONG" if long_score > short_score else "SHORT"
 
@@ -394,7 +397,12 @@ def run():
 
     # A spot-trained ML model cannot be treated as a Futures confirmation.
     model_source = str(model.get("data_source", ""))
-    model_source_is_futures = "Futures" in model_source and "Spot" not in model_source
+    model_source_is_futures = (
+        "Futures" in model_source and "Spot" not in model_source
+        and model.get("base_interval") == "15m"
+        and set(model.get("feature_timeframes", [])) == {"15m", "4h", "1d"}
+        and "15m" in model.get("data_source_by_timeframe", {})
+    )
     model_validation_passed = model.get("validation_gate", {}).get("passed") is True
     # Same-venue Futures are compared directly; cross-venue model outputs must
     # also pass strict price-basis and candle-time alignment checks.
@@ -434,20 +442,20 @@ def run():
             warnings.append("News monitor unavailable and confluence is not strong enough for the elevated safety threshold; WAIT.")
         else:
             warnings.append("News monitor unavailable; directional signal allowed only with elevated confluence. Check breaking news manually before entry.")
-    price = analyses.get("5m", {}).get("price")
-    atr_value = analyses.get("5m", {}).get("atr14")
+    price = analyses.get("15m", {}).get("price")
+    atr_value = analyses.get("15m", {}).get("atr14")
 
-    # Volatility circuit breaker: block extreme 5m ATR or an unusually large latest candle.
-    five = market.get("timeframes", {}).get("5m", {}).get("candles", [])
+    # Volatility circuit breaker uses only completed 15m candles.
+    fifteen = market.get("timeframes", {}).get("15m", {}).get("candles", [])
     atr_pct = (float(atr_value) / float(price) * 100.0) if price and atr_value else 0.0
     range_spike = False
-    if len(five) >= 2 and atr_value:
-        latest_candle = five[-1]
+    if len(fifteen) >= 2 and atr_value:
+        latest_candle = fifteen[-1]
         range_spike = (float(latest_candle.get("high", 0))-float(latest_candle.get("low", 0))) > 2.5*float(atr_value)
     volatility_block = atr_pct >= 0.45 or range_spike
     if volatility_block:
         signal = "WAIT"
-        warnings.append("Volatility circuit breaker active: 5m ATR or candle range exceeded safety threshold.")
+        warnings.append("Volatility circuit breaker active: 15m ATR or candle range exceeded safety threshold.")
 
     # Additional evidence gate: no directional signal until the full six-part
     # intelligence layer confirms validation, shadow sample and cost-aware backtest.
@@ -458,7 +466,7 @@ def run():
 
     # A separate early-setup readout makes developing direction visible without
     # mislabeling a weak setup as an actionable LONG/SHORT entry.
-    momentum_weights = {"5m": 1.0, "15m": 2.0, "1h": 1.5, "4h": 1.5, "1d": 0.5}
+    momentum_weights = {"15m": 2.0, "4h": 1.5, "1d": 0.5}
     momentum_scores = {"LONG": 0.0, "SHORT": 0.0}
     for tf, item in analyses.items():
         if item.get("available"):
@@ -471,7 +479,7 @@ def run():
     momentum_leader = max(momentum_scores, key=momentum_scores.get)
     watch_signal = "WAIT"
     watch_status = "NO_CLEAR_EARLY_SETUP"
-    if (quality.get("status") == "HEALTHY" and quality.get("five_minute_data_fresh")
+    if (quality.get("status") == "HEALTHY" and quality.get("core_timeframes_ok")
             and news_fresh and not news.get("block") and not volatility_block
             and max(momentum_scores.values()) >= 3.5 and momentum_margin >= 1.5):
         watch_signal = momentum_leader
@@ -482,14 +490,14 @@ def run():
                           "take_profit_1": None, "take_profit_2": None,
                           "method": "Unavailable"}
     if technical_setup in ("LONG", "SHORT"):
-        if quality.get("status") != "HEALTHY" or not quality.get("five_minute_data_fresh"):
+        if quality.get("status") != "HEALTHY" or not quality.get("core_timeframes_ok"):
             experimental_reason = "Blocked: market data is stale or unhealthy."
         elif news.get("block") or not news_fresh:
             experimental_reason = "Blocked: news lock active or news snapshot stale."
         elif volatility_block:
             experimental_reason = "Blocked: volatility circuit breaker active."
         elif not price or not atr_value or atr_value <= 0:
-            experimental_reason = "Blocked: valid 5m ATR/price unavailable."
+            experimental_reason = "Blocked: valid 15m ATR/price unavailable."
         else:
             experimental_signal = technical_setup
             experimental_reason = "Technical confluence only; AI/global research gate not passed. Paper/manual observation only."
@@ -506,7 +514,7 @@ def run():
                     "method": "1.5x ATR stop; targets 1.5R and 2.5R"})
 
     risk = {"entry_reference": price, "stop_loss": None, "take_profit_1": None,
-            "take_profit_2": None, "risk_reward": "1:1.5 and 1:2.5", "method": "1.5x 5m ATR stop"}
+            "take_profit_2": None, "risk_reward": "1:1.5 and 1:2.5", "method": "1.5x 15m ATR stop"}
     if signal in ("LONG", "SHORT") and price and atr_value and atr_value > 0:
         distance = 1.5 * atr_value
         if signal == "LONG":
@@ -565,7 +573,7 @@ def run():
         "risk_levels": risk,
         "data_quality": quality,
         "news_guard": news,
-        "volatility_guard": {"blocked": volatility_block, "atr_5m_pct": round(atr_pct, 4), "atr_threshold_pct": 0.45, "range_spike": range_spike},
+        "volatility_guard": {"blocked": volatility_block, "atr_15m_pct": round(atr_pct, 4), "atr_threshold_pct": 0.45, "range_spike": range_spike},
         "institutional_quality_gate": quality_gate,
         "walk_forward_optimizer": {
             "status": walk_forward_report.get("status", "NOT_RUN"),

@@ -336,12 +336,12 @@ button{background:#f5b942;color:#111;border:0;padding:12px 18px;border-radius:8p
 <div class="metric"><span>Derivatives signal</span><b id="derivSignal">WAIT</b></div>
 <div class="metric"><span>Funding rate</span><b id="derivFunding">--</b></div>
 <div class="metric"><span>Open interest (contracts)</span><b id="derivOILevel">--</b></div>
-<div class="metric"><span>Open interest change (5m)</span><b id="derivOI">--</b></div>
+<div class="metric"><span>Open interest change (15m)</span><b id="derivOI">--</b></div>
 <div class="metric"><span>CVD trade-flow proxy</span><b id="derivCVD">--</b></div>
 <div class="metric"><span>Taker buy ratio</span><b id="derivTaker">--</b></div>
 <div class="metric"><span>Order-book imbalance</span><b id="derivBook">--</b></div>
 <div class="metric"><span>News safety pause</span><b id="derivNewsPause">--</b></div>
-<div class="metric"><span>5m volatility / post-news guard</span><b id="derivVolatility">--</b></div>
+<div class="metric"><span>15m volatility / post-news guard</span><b id="derivVolatility">--</b></div>
 <div class="metric"><span>Large trade alerts (≥10 BTC)</span><b id="derivLarge">--</b></div>
 <p class="note" id="derivNewsItems">Latest market headlines and public Trump posts will appear here.</p>
 <p class="note" id="derivReason">Waiting for derivatives snapshot.</p>
@@ -435,7 +435,7 @@ button{background:#f5b942;color:#111;border:0;padding:12px 18px;border-radius:8p
 const API="https://fapi.binance.com";
 const LIQ_WS="wss://fstream.binance.com/ws/btcusdt@forceOrder";
 const WHALE_WS="wss://fstream.binance.com/ws/btcusdt@aggTrade";
-const TF=[["1m","1M"],["5m","5M"],["15m","15M"],["1h","1H"],["4h","4H"],["1d","1D"]];
+const TF=[["15m","15M"],["4h","4H"],["1d","1D"]];
 const HIST="btc_signal_pro_history_v4";
 const LIQ="btc_signal_pro_liquidations_v2";
 const WHALE="btc_signal_pro_whales_v2";
@@ -577,18 +577,22 @@ async function loadPrice(){
 }
 
 async function loadFrames(){
-let out=await Promise.all(TF.map(async f=>{
-let raw=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+f[0]+"&limit=220");
-let cs=candles(raw).slice(0,-1),c=cs.map(x=>x.c);
-let e9=ema(c,9).at(-1),e21=ema(c,21).at(-1);
-let e50=ema(c,50).at(-1),e200=ema(c,200).at(-1);
-let trend=e9>e21&&e50>e200?"BULLISH":
-e9<e21&&e50<e200?"BEARISH":"MIXED";
-return {name:f[1],trend,rsi:rsi(c),e9,e21,e50,e200,macd:macd(c).h};
-}));
+const response=await fetch("./market_data.json?ts="+Date.now(),{cache:"no-store"});
+if(!response.ok)throw Error("Published 15m/4H/1D snapshot unavailable");
+const snapshot=await response.json(), names=[["15m","15M"],["4h","4H"],["1d","1D"]];
+const out=[];
+for(const [tf,label] of names){
+ const rows=snapshot.timeframes?.[tf]?.candles||[];
+ if(!rows.length)continue;
+ const c=rows.map(x=>Number(x.close));
+ const e9=ema(c,9).at(-1),e21=ema(c,21).at(-1);
+ const e50=ema(c,50).at(-1),e200=ema(c,200).at(-1);
+ const trend=e9>e21&&e50>e200?"BULLISH":e9<e21&&e50<e200?"BEARISH":"MIXED";
+ out.push({name:label,trend,rsi:rsi(c),e9,e21,e50,e200,macd:macd(c).h});
+}
 M.frames=out;
 $("frames").innerHTML=out.map(x=>
-`<tr><td>${x.name}</td><td class="${x.trend==="BULLISH"?"green":x.trend==="BEARISH"?"red":"yellow"}">${x.trend}</td><td>${x.rsi.toFixed(1)}</td><td>${fmt(x.e50)}</td></tr>`
+ `<tr><td>${x.name}</td><td class="${x.trend==="BULLISH"?"green":x.trend==="BEARISH"?"red":"yellow"}">${x.trend}</td><td>${x.rsi.toFixed(1)}</td><td>${fmt(x.e50)}</td></tr>`
 ).join("");
 }
 
@@ -784,7 +788,7 @@ setText("oi",fmt(n)+" BTC");
 M.oi=n;
 M.oiChange=null;
 try{
-let hist=await get("/futures/data/openInterestHist?symbol=BTCUSDT&period=5m&limit=2");
+let hist=await get("/futures/data/openInterestHist?symbol=BTCUSDT&period=15m&limit=2");
 if(Array.isArray(hist)&&hist.length>=2){
 let prev=hist[hist.length-2],last=hist[hist.length-1];
 let t0=+prev.timestamp,t1=+last.timestamp;
@@ -793,15 +797,15 @@ let a=+prev.sumOpenInterest,b=+last.sumOpenInterest;
 if(a>0&&b>0&&gap>=4*60000&&gap<=10*60000&&age>=-60000&&age<=10*60000){
 let ch=(b-a)/a*100;
 M.oiChange=ch;
-setText("oiChange","5M Binance OI change: "+(ch>=0?"+":"")+ch.toFixed(3)+"% • historical data");
+setText("oiChange","15M Binance OI change: "+(ch>=0?"+":"")+ch.toFixed(3)+"% • historical data");
 }else{
-setText("oiChange","5M OI history stale or incomplete — excluded from signal scoring");
+setText("oiChange","15M OI history stale or incomplete — excluded from signal scoring");
 }
 }else{
-setText("oiChange","5M OI history unavailable — excluded from signal scoring");
+setText("oiChange","15M OI history unavailable — excluded from signal scoring");
 }
 }catch(e){
-setText("oiChange","5M OI history unavailable — excluded from signal scoring");
+setText("oiChange","15M OI history unavailable — excluded from signal scoring");
 }
 }
 
@@ -1169,8 +1173,8 @@ else risks.push(msg);
 }
 };
 
-/* Six timeframe weighted trend evidence */
-let weights={"1M":1,"5M":2,"15M":3,"1H":3,"4H":3,"1D":2};
+/* Three strategy timeframes: 15m, UTC 4H and UTC 1D */
+let weights={"15M":3,"4H":3,"1D":2};
 
 for(let x of f){
 if(x.trend==="BULLISH")add("B",weights[x.name],x.name+" trend bullish");
@@ -1253,7 +1257,7 @@ add("S",1,"OI rising with seller flow");
 risks.push("Open interest falling: positions may be closing");
 }
 }else{
-risks.push("5M open-interest history unavailable; OI not used for directional scoring");
+risks.push("15M open-interest history unavailable; OI not used for directional scoring");
 }
 
 /* Funding */
@@ -1300,7 +1304,7 @@ risks.push("Live CVD and price movement do not show strong agreement");
 
 setText("flowReaction",flow);
 
-let oiText=!Number.isFinite(M.oiChange)?"5M DATA UNAVAILABLE":
+let oiText=!Number.isFinite(M.oiChange)?"15M DATA UNAVAILABLE":
 M.oiChange>.05?"RISING":
 M.oiChange<-.05?"FALLING":"FLAT";
 
@@ -1319,7 +1323,7 @@ trap="ELEVATED — WAIT FOR PRICE CONFIRMATION";
 }
 setText("trapRisk",trap);
 
-/* Directional trend agreement across all six timeframes */
+/* Directional trend agreement across the three strategy timeframes */
 let total=bull+bear;
 let dominance=total?Math.max(bull,bear)/total:0;
 let gap=Math.abs(bull-bear);
@@ -1588,7 +1592,7 @@ async function loadAdvancedIntelligence(force=false){
   const sweepText=r.liquidity_sweep||"NONE";
   const sweepMeta=sw.level!=null?" • Level $"+fmt(sw.level)+" • wick $"+fmt(sw.wick_extreme)+" • "+(sw.bars_ago===0?"latest closed candle":sw.bars_ago+" bars ago"):"";
   setText("advSweep",sweepText+sweepMeta);setText("advRegimeWhy",r.explanation||"--");
-  const fresh=data.data_freshness||{};setText("advFreshness",fresh.status==="FRESH"?"FRESH • "+(fresh.latest_5m_candle_age_minutes??"--")+" min old":fresh.status||"NOT REPORTED");
+  const fresh=data.data_freshness||{};setText("advFreshness",fresh.status==="FRESH"?"FRESH • "+(fresh.latest_15m_candle_age_minutes??"--")+" min old":fresh.status||"NOT REPORTED");
   const freshEl=$("advFreshness");if(freshEl)freshEl.className=fresh.status==="FRESH"?"green":"yellow";
   setText("advUpdated",data.generated_at?new Date(data.generated_at).toLocaleString():"--");
   setText("advAiNote",globalGatePassed?("Method: "+(a.method||"Advanced AI")+". Scores are not calibrated win probabilities."):"MAIN SIGNAL GATE BLOCKED: source or global walk-forward validation failed. Per-horizon tree directions, if shown, are WATCH ONLY research context — not entry approval. Main signal remains WAIT.");
@@ -1757,12 +1761,12 @@ async function loadDerivativesIntelligence(force=false){
   setText("derivSignal",sig);if(se)se.className=sig==="LONG"?"green":sig==="SHORT"?"red":"yellow";
   setText("derivFunding",d.funding_percent!=null?Number(d.funding_percent).toFixed(4)+"%":"--");
   setText("derivOILevel",d.open_interest!=null?Number(d.open_interest).toLocaleString():"--");
-  setText("derivOI",d.oi_change_5m_pct!=null?Number(d.oi_change_5m_pct).toFixed(3)+"%":"--");
+  setText("derivOI",d.oi_change_15m_pct!=null?Number(d.oi_change_15m_pct).toFixed(3)+"%":"--");
   setText("derivCVD",d.cvd_proxy!=null?(Number(d.cvd_proxy)*100).toFixed(1)+"%":"--");
   setText("derivTaker",d.taker_buy_ratio!=null?(Number(d.taker_buy_ratio)*100).toFixed(1)+"%":"--");
   setText("derivBook",d.orderbook_imbalance!=null?(Number(d.orderbook_imbalance)*100).toFixed(1)+"%":"--");
   setText("derivNewsPause",d.news_pause_active?"ACTIVE • WAIT":"Clear");
-  setText("derivVolatility",d.volatility_status==="NORMAL"?"NORMAL • ATR "+Number(d.atr_5m_pct||0).toFixed(3)+"%":(d.volatility_status||"UNVERIFIED")+" • WAIT");
+  setText("derivVolatility",d.volatility_status==="NORMAL"?"NORMAL • ATR "+Number(d.atr_15m_pct||0).toFixed(3)+"%":(d.volatility_status||"UNVERIFIED")+" • WAIT");
   setText("derivLarge",String((d.large_trades||[]).length));
   setText("derivReason",d.reason||"--");
   setText("derivSource",(d.data_source||"Public market feed")+" • "+(d.oi_change_source||d.oi_note||"OI source unavailable")+" • "+new Date(stamp).toLocaleString()+" • FRESH");
@@ -1855,7 +1859,7 @@ function calcRisk(){
 async function refreshFromPublishedFuturesSnapshot(){
  const r=await fetch("./market_data.json?ts="+Date.now(),{cache:"no-store"});
  if(!r.ok)throw Error("Published Futures snapshot HTTP "+r.status);
- const d=await r.json(),names=[["5m","5M"],["15m","15M"],["1h","1H"],["4h","4H"],["1d","1D"]];
+ const d=await r.json(),names=[["15m","15M"],["4h","4H"],["1d","1D"]];
  const frames=[];
  for(const [tf,label] of names){
   const rows=d.timeframes&&d.timeframes[tf]&&d.timeframes[tf].candles||[];
@@ -1867,7 +1871,7 @@ async function refreshFromPublishedFuturesSnapshot(){
  }
  M.frames=frames;
  const mark=d.feeds&&d.feeds.mark_price_funding&&d.feeds.mark_price_funding.data||{};
- const latest=frames.length?d.timeframes["5m"].candles.at(-1):null;
+ const latest=frames.length?d.timeframes["15m"].candles.at(-1):null;
  if(Date.now()-livePriceUpdatedAt>10000){
   M.price=Number(mark.markPrice||mark.lastPrice||(latest&&latest.close)||0);
   if(M.price)setText("price","$"+fmt(M.price));

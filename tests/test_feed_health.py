@@ -18,14 +18,14 @@ class FeedHealthTests(unittest.TestCase):
             "generated_at": stamp,
             "timeframes": {
                 tf: {"ok": True, "age_seconds": 60}
-                for tf in ("5m", "15m", "1h", "4h", "1d")
+                for tf in ("15m", "4h", "1d")
             },
             "feeds": {
                 "mark_price_funding": {"ok": True, "data": {}},
-                "open_interest_history_5m": {"ok": True, "data": [
+                "open_interest_history_15m": {"ok": True, "data": [
                     {"timestamp": now_ms, "sumOpenInterest": 100}
                 ]},
-                "taker_flow_5m": {"ok": True, "data": [{"timestamp": now_ms}]},
+                "taker_flow_15m": {"ok": True, "data": [{"timestamp": now_ms}]},
                 "order_book": {"ok": True, "data": {}}
             },
             "derived": {"cvd_base": 0.5, "trade_count": 100}
@@ -77,7 +77,7 @@ class FeedHealthTests(unittest.TestCase):
 
     def test_oi_freshness_uses_newest_timestamp_regardless_of_order(self):
         now_ms = int(self.now.timestamp() * 1000)
-        self.market["feeds"]["open_interest_history_5m"]["data"] = [
+        self.market["feeds"]["open_interest_history_15m"]["data"] = [
             {"timestamp": now_ms - 60 * 60 * 1000, "sumOpenInterest": 90},
             {"timestamp": now_ms, "sumOpenInterest": 100}
         ]
@@ -88,7 +88,7 @@ class FeedHealthTests(unittest.TestCase):
         self.assertTrue(states["open_interest_data"])
 
     def test_current_oi_snapshot_counts_but_is_not_called_history(self):
-        self.market["feeds"]["open_interest_history_5m"] = {
+        self.market["feeds"]["open_interest_history_15m"] = {
             "ok": False, "error": "historical series unavailable"
         }
         self.market["feeds"]["open_interest_current"] = {
@@ -128,7 +128,7 @@ class FeedHealthTests(unittest.TestCase):
         self.assertFalse(depth["passed"])
 
     def test_missing_timestamps_fail_closed(self):
-        self.market["feeds"]["open_interest_history_5m"]["data"] = [
+        self.market["feeds"]["open_interest_history_15m"]["data"] = [
             {"sumOpenInterest": 100}
         ]
         result = INTEL.feed_health(
@@ -151,7 +151,7 @@ class FeedHealthTests(unittest.TestCase):
             "beats_majority_baseline": False,
             "validation_gate_passed_now": True
         }}
-        metrics = {"backtest_5m": {
+        metrics = {"backtest_15m": {
             "status": "COMPLETED", "total_candles": 500,
             "net_return_pct": 1.0
         }}
