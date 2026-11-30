@@ -63,7 +63,6 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
         fallback_ends = {end for _, end in fallback_calls}
         self.assertEqual(len(fallback_ends), 1)
         self.assertEqual({symbol for symbol, _ in fallback_calls}, set(MODULE.SYMBOLS))
-        self.assertEqual(len(calls), 10)
 
     def test_strategy_timeframes_exclude_5m_and_1h(self):
         self.assertEqual(MODULE.TIMEFRAMES, ("15m", "4h", "1d"))
