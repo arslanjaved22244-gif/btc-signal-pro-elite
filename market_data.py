@@ -32,12 +32,11 @@ def request_json(path, params=None, timeout=6):
     query = urllib.parse.urlencode(params or {})
     global BASE
     errors = []
-    # Two REST hosts are enough to establish whether this runner can reach
-    # Binance. If both are blocked, historical collection immediately falls
-    # back to the official Binance Vision archives instead of waiting through
-    # five hosts for every 1000-candle page.
+    # Try every official Binance USD-M REST hostname before falling back
+    # to archives. Some runner regions can reach fapi1-fapi4 even when the
+    # primary fapi.binance.com hostname is unavailable.
     hosts = [BASE] + [x for x in BASES if x != BASE]
-    for host in hosts[:2]:
+    for host in hosts:
         url = host + path + (("?" + query) if query else "")
         req = urllib.request.Request(url, headers={
             "User-Agent": "Mozilla/5.0 BTC-Signal-Pro-Elite/6.2",
