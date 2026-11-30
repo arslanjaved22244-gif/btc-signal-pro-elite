@@ -63,6 +63,7 @@ class PaperTraderTests(unittest.TestCase):
                 "last_candle_time": latest["time"],
                 "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
                 "data_source_by_timeframe": {"15m": "OKX BTC-USDT-SWAP Futures"},
+                "base_interval": "15m", "feature_timeframes": ["15m", "4h", "1d"],
                 "class_scores": {"LONG": 70, "SHORT": 10, "WAIT": 20},
                 "validation_gate": {"passed": False},
                 "model_version": "test"
@@ -114,6 +115,7 @@ class PaperTraderTests(unittest.TestCase):
         ai = {
             "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
             "data_source_by_timeframe": {"15m": "OKX BTC-USDT-SWAP Futures"},
+            "base_interval": "15m", "feature_timeframes": ["15m", "4h", "1d"],
             "symbol": "BTC/USDT", "last_price": 60000,
             "last_candle_time": now_ms
         }
@@ -129,6 +131,8 @@ class PaperTraderTests(unittest.TestCase):
         now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
         ai = {
             "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
+            "data_source_by_timeframe": {"15m": "OKX BTC-USDT-SWAP Futures"},
+            "base_interval": "15m", "feature_timeframes": ["15m", "4h", "1d"],
             "symbol": "BTC/USDT", "last_price": 60000,
             "last_candle_time": now_ms - 30 * 60 * 1000
         }
