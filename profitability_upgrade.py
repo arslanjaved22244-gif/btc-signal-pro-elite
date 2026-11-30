@@ -556,7 +556,7 @@ def research(rows, params=None):
     return {"generated_at":datetime.now(timezone.utc).isoformat(),
         "engine":"Seven-Layer Adaptive Profitability Research Engine",
         "data_timeframe":"15m",
-        "status":"PASS_RESEARCH_GATE" if pass_gate else "FAIL_RESEARCH_GATE",
+        "status":"PASS_RESEARCH_GATE" if selected_strategy_pass else "FAIL_RESEARCH_GATE",
         "authorization":"RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "upgrades":{
           "1_regime_detection":"Causal trend-up/trend-down/range/high-volatility classification",
