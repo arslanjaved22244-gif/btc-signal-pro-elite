@@ -74,13 +74,14 @@ class FuturesSourceSafetyTests(unittest.TestCase):
         self.assertIn("atr_15m_pct", result["volatility_guard"])
         self.assertNotIn("atr_5m_pct", result["volatility_guard"])
 
-    def test_legacy_5m_only_model_cannot_authorize_direction(self):
+    def test_legacy_5m_model_is_not_used_as_confirmation_but_technical_signal_remains_available(self):
         market = make_market()
         model = model_for(market)
         model["data_source_by_timeframe"] = {"5m": "Binance Futures 5m"}
         result = self.run_engine(model, market)
-        self.assertEqual(result["signal"], "WAIT")
+        self.assertEqual(result["signal"], "LONG")
         self.assertFalse(result["ml_context"]["futures_source"])
+        self.assertTrue(any("ML confirmation unavailable" in x for x in result["warnings"]))
 
     def test_verified_15m_model_alignment_is_price_and_time_checked(self):
         market = make_market()
@@ -114,12 +115,12 @@ class FuturesSourceSafetyTests(unittest.TestCase):
     def test_news_snapshot_requires_timestamp(self):
         self.assertFalse(ENGINE.news_snapshot_is_fresh({"available": True, "block": False}))
 
-    def test_institutional_gate_blocks_directional_signal(self):
+    def test_institutional_profitability_gate_is_informational_not_a_signal_blocker(self):
         market = make_market()
         intelligence = {"signal_quality_gate": {"passed": False}}
         result = self.run_engine(model_for(market), market, intelligence=intelligence)
-        self.assertEqual(result["signal"], "WAIT")
-        self.assertTrue(any("Institutional quality gate blocked" in x for x in result["warnings"]))
+        self.assertEqual(result["signal"], "LONG")
+        self.assertTrue(any("informational only" in x for x in result["warnings"]))
 
     def test_15m_derivative_freshness_helper(self):
         now = int(time.time() * 1000)
