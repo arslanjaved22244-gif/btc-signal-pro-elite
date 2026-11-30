@@ -8,7 +8,11 @@ on:
     branches: [main]
   push:
     paths:
-      - "market_data.py"\n      - "five_coin_profitability.py"\n      - "profitability_upgrade.py"\n      - "tests/test_five_coin_profitability.py"\n      - "tests/test_profitability_upgrade.py"
+      - "market_data.py"
+      - "five_coin_profitability.py"
+      - "profitability_upgrade.py"
+      - "tests/test_five_coin_profitability.py"
+      - "tests/test_profitability_upgrade.py"
       - "multi_market_scanner.py"
       - "whale_flow_analyzer.py"
       - "tests/test_whale_flow_analyzer.py"
@@ -44,6 +48,10 @@ jobs:
           python-version: "3.11"
       - name: Compile market and intelligence modules
         run: python -m py_compile market_data.py signal_engine.py institutional_intelligence.py paper_trader.py advanced_modules.py
+      - name: Test Binance Futures REST failover and empty-body retry
+        run: |
+          python -m py_compile market_data.py
+          python -m unittest tests.test_market_data_hosts -v
       - name: Collect public Futures data
         run: python market_data.py
       - name: Compile multi-market scanner
