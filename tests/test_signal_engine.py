@@ -43,7 +43,8 @@ def model_for(market, source="Binance USD-M Futures 15m"):
         "last_price": last["close"], "last_candle_time": last["time"],
         "symbol": "BTC/USDT",
         "class_scores": {"LONG": 0.95, "SHORT": 0.02, "WAIT": 0.03},
-        "validation_gate": {"passed": True}, "model_version": "test"
+        "validation_gate": {"passed": True}, "base_interval": "15m",
+        "feature_timeframes": ["15m", "4h", "1d"], "model_version": "test"
     }
 
 
