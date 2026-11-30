@@ -211,7 +211,8 @@ def run():
     records = state.get("records", [])
     shadow = state.get("shadow_forecasts", [])
 
-    if not quality.get("futures_only") or not quality.get("core_timeframes_ok") or not candles:
+    if (not quality.get("futures_only") or not quality.get("core_timeframes_ok")
+            or quality.get("status") != "HEALTHY" or not candles):
         state.update({
             "updated_at": datetime.now(timezone.utc).isoformat(),
             "status": "PAUSED_BAD_OR_MISSING_FUTURES_DATA",
