@@ -30,7 +30,7 @@ class PaperTraderTests(unittest.TestCase):
         market = {
             "exchange": "OKX",
             "data_quality": {"futures_only": True, "core_timeframes_ok": True},
-            "timeframes": {"5m": {"candles": candles}}
+            "timeframes": {"15m": {"candles": candles}}
         }
         with open("market_data.json", "w") as f:
             json.dump(market, f)
@@ -38,23 +38,23 @@ class PaperTraderTests(unittest.TestCase):
             json.dump({"signal": side, "reason": "test"}, f)
 
     def candles(self, closes):
-        return [{"time": (i + 1) * 300000, "open": p, "high": p + 1,
+        return [{"time": (i + 1) * 900000, "open": p, "high": p + 1,
                  "low": p - 1, "close": p, "volume": 10}
                 for i, p in enumerate(closes)]
 
-    def test_long_paper_trade_resolves_after_three_closed_bars_net_of_costs(self):
+    def test_long_paper_trade_resolves_after_one_closed_15m_bar_net_of_costs(self):
         self.write_inputs(self.candles([100, 100, 100]), "LONG")
         PAPER.run()
         self.write_inputs(self.candles([100, 100, 100, 101, 102, 103]), "WAIT")
         result = PAPER.run()
         self.assertEqual(result["closed_trades"], 1)
         self.assertEqual(result["wins"], 1)
-        self.assertAlmostEqual(result["records"][0]["net_return_pct"], 2.86, places=2)
+        self.assertAlmostEqual(result["records"][0]["net_return_pct"], 0.86, places=2)
 
     def write_ai(self, generated_at):
         with open("market_data.json", encoding="utf-8") as market_file:
             market = json.load(market_file)
-        latest = market["timeframes"]["5m"]["candles"][-1]
+        latest = market["timeframes"]["15m"]["candles"][-1]
         with open("ai_result.json", "w") as f:
             json.dump({
                 "generated_at": generated_at,
@@ -62,7 +62,7 @@ class PaperTraderTests(unittest.TestCase):
                 "last_price": latest["close"],
                 "last_candle_time": latest["time"],
                 "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
-                "data_source_by_timeframe": {"5m": "OKX BTC-USDT-SWAP Futures"},
+                "data_source_by_timeframe": {"15m": "OKX BTC-USDT-SWAP Futures"},
                 "class_scores": {"LONG": 70, "SHORT": 10, "WAIT": 20},
                 "validation_gate": {"passed": False},
                 "model_version": "test"
@@ -113,7 +113,7 @@ class PaperTraderTests(unittest.TestCase):
         now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
         ai = {
             "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
-            "data_source_by_timeframe": {"5m": "OKX BTC-USDT-SWAP Futures"},
+            "data_source_by_timeframe": {"15m": "OKX BTC-USDT-SWAP Futures"},
             "symbol": "BTC/USDT", "last_price": 60000,
             "last_candle_time": now_ms
         }
@@ -121,7 +121,7 @@ class PaperTraderTests(unittest.TestCase):
             "exchange": "Bitget", "market_type": "BITGET_USDT_FUTURES",
             "symbol": "BTCUSDT", "data_quality": {"futures_only": True}
         }
-        aligned = PAPER.assess_venue_alignment(ai, market, 60050, now_ms + 300000)
+        aligned = PAPER.assess_venue_alignment(ai, market, 60050, now_ms + 900000)
         self.assertTrue(aligned["compatible"])
         self.assertEqual(aligned["type"], "CROSS_VENUE_FUTURES")
 
@@ -145,7 +145,7 @@ class PaperTraderTests(unittest.TestCase):
         now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
         ai = {
             "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
-            "data_source_by_timeframe": {"5m": "OKX BTC-USDT-SWAP Futures"},
+            "data_source_by_timeframe": {"15m": "OKX BTC-USDT-SWAP Futures"},
             "symbol": "BTC/USDT", "last_price": 60000,
             "last_candle_time": now_ms - 16 * 60 * 1000
         }
