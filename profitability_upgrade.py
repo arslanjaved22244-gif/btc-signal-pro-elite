@@ -99,6 +99,42 @@ def adaptive_regime_at(rows, i, lookback=48):
     return "RANGE"
 
 
+def _completed_htf_bias(rows, bars_per_htf):
+    """Map EMA20/EMA50 bias from fully closed UTC HTF bars onto 15m rows.
+
+    A higher-timeframe value becomes visible only on the final 15m candle
+    belonging to that complete UTC bucket; no partial HTF candle is read.
+    """
+    groups = {}
+    for i, row in enumerate(rows):
+        bucket = int(row["time"]) // (bars_per_htf * 900000)
+        groups.setdefault(bucket, []).append((i, row))
+    complete = []
+    for bucket in sorted(groups):
+        group = groups[bucket]
+        if len(group) != bars_per_htf:
+            continue
+        first_i, first = group[0]
+        if first["time"] % (bars_per_htf * 900000):
+            continue
+        if any(group[k][1]["time"] != first["time"] + k * 900000
+               for k in range(bars_per_htf)):
+            continue
+        complete.append((group[-1][0], float(group[-1][1]["close"])))
+    bias = [0] * len(rows)
+    closes = [x[1] for x in complete]
+    fast, slow = _ema(closes, 20), _ema(closes, 50)
+    current = 0
+    cursor = 0
+    for i in range(len(rows)):
+        while cursor < len(complete) and complete[cursor][0] <= i:
+            if cursor >= 49:
+                current = 1 if fast[cursor] > slow[cursor] else -1 if fast[cursor] < slow[cursor] else 0
+            cursor += 1
+        bias[i] = current
+    return bias
+
+
 def build_features(rows, regime_mode="baseline"):
     closes = [x["close"] for x in rows]
     fast, slow = _ema(closes,12), _ema(closes,48)
@@ -127,22 +163,29 @@ def build_features(rows, regime_mode="baseline"):
             channel_low[i] = min(float(x["low"]) for x in prior)
             avg_volume = sum(float(x["volume"]) for x in prior) / len(prior)
             volume_ratio[i] = float(rows[i]["volume"]) / avg_volume if avg_volume > 0 else 0.0
+    htf_4h = _completed_htf_bias(rows, 16)
+    htf_1d = _completed_htf_bias(rows, 96)
     return {"fast":fast,"slow":slow,"atr":atr,"regime":regimes,"vwap":vwap,
             "taker_delta":delta,"channel_high":channel_high,"channel_low":channel_low,
-            "volume_ratio":volume_ratio}
+            "volume_ratio":volume_ratio,"htf_4h":htf_4h,"htf_1d":htf_1d}
 
 
 def select_strategy(regime, fast, slow, close, vwap, taker_delta,
                     atr=None, open_price=None, previous_close=None,
                     strategy_mode="ensemble", breakout_high=None, breakout_low=None,
-                    volume_ratio=None):
+                    volume_ratio=None, htf_4h=0, htf_1d=0):
     """Causal strategy variants; entries are evaluated at close and filled next open."""
+    if strategy_mode == "htf_trend":
+        strategy_mode = "trend"
+        htf_confirmed = True
+    else:
+        htf_confirmed = False
     if strategy_mode not in ("ensemble", "trend", "mean_reversion", "breakout"):
         raise ValueError("Unknown strategy_mode")
     if strategy_mode in ("ensemble", "trend"):
-        if regime == "TRENDING_UP" and fast > slow and close > vwap:
+        if regime == "TRENDING_UP" and fast > slow and close > vwap and (not htf_confirmed or (htf_4h == 1 and htf_1d == 1)):
             return 1, "TREND_VWAP_LONG"
-        if regime == "TRENDING_DOWN" and fast < slow and close < vwap:
+        if regime == "TRENDING_DOWN" and fast < slow and close < vwap and (not htf_confirmed or (htf_4h == -1 and htf_1d == -1)):
             return -1, "TREND_VWAP_SHORT"
     if strategy_mode in ("ensemble", "mean_reversion") and regime == "RANGE":
         if taker_delta is not None:
@@ -253,7 +296,8 @@ def _simulate(rows, start, end, params):
             previous_close=rows[i-1]["close"] if i > 0 else None,
             strategy_mode=params.get("strategy_mode", "ensemble"),
             breakout_high=f["channel_high"][i], breakout_low=f["channel_low"][i],
-            volume_ratio=f["volume_ratio"][i])
+            volume_ratio=f["volume_ratio"][i],
+            htf_4h=f["htf_4h"][i], htf_1d=f["htf_1d"][i])
         if side:
             signal_counts[strategy] = signal_counts.get(strategy, 0) + 1
         else:
@@ -384,7 +428,7 @@ def research(rows, params=None):
     # Choose a strategy family on the first 50% training segment only.
     training_end = int(n * 0.50)
     strategy_candidates = []
-    for mode in ("trend", "mean_reversion", "breakout"):
+    for mode in ("trend", "mean_reversion", "breakout", "htf_trend"):
         train = _simulate(rows, 60, training_end, {**params, "strategy_mode": mode})
         eligible = (train["trades"] >= 30 and train["net_return_pct"] > 0
                     and train["profit_factor"] > 1.0)
@@ -418,6 +462,7 @@ def research(rows, params=None):
         "upgrades":{
           "1_regime_detection":"Causal trend-up/trend-down/range/high-volatility classification",
           "2_entry_engine":"EMA/VWAP trend continuation; range uses taker-flow fade when verified, otherwise VWAP-deviation plus bullish/bearish candle reversal; high-volatility and unknown regimes abstain",
+          "2b_higher_timeframe_experiment":"Optional htf_trend candidate requires completed UTC 4H and 1D EMA20/EMA50 biases to agree with the 15m trend; partial HTF candles are never used.",
           "3_exit_engine":"ATR initial stop, prior-bar ATR trailing stop, partial target, time exit and reversal exit; conservative intrabar ordering",
           "4_execution_costs":"Round-trip fees, spread, slippage, funding accrual and delay penalty",
           "5_optimizer":"Pre-registered configuration with separate LONG/SHORT, regime and strategy attribution; no holdout retuning",
