@@ -95,6 +95,31 @@ class SevenLayerTests(unittest.TestCase):
                               atr=4, open_price=91, previous_close=89)[0],
             0
         )
+    def test_strict_range_requires_extreme_vwap_deviation_and_reversal(self):
+        args=("RANGE",100,100,90,95,None)
+        self.assertEqual(
+            M.select_strategy(*args, atr=4, open_price=89, previous_close=89,
+                              strategy_mode="range_strict", range_deviation_atr=1.0),
+            (1, "RANGE_STRICT_LONG")
+        )
+        self.assertEqual(
+            M.select_strategy(*args, atr=4, open_price=91, previous_close=89,
+                              strategy_mode="range_strict", range_deviation_atr=1.0)[0],
+            0
+        )
+        self.assertEqual(
+            M.select_strategy("RANGE",100,100,90,95,-0.2,atr=4,open_price=89,
+                              previous_close=89,strategy_mode="range_strict",
+                              range_deviation_atr=1.0)[0],
+            0
+        )
+        self.assertEqual(
+            M.select_strategy("RANGE",100,100,93,95,None,atr=4,open_price=92,
+                              previous_close=92,strategy_mode="range_strict",
+                              range_deviation_atr=1.0)[0],
+            0
+        )
+
     def test_htf_trend_requires_both_confirmations(self):
         args=("TRENDING_UP",110,100,120,115,0)
         self.assertEqual(M.select_strategy(*args,strategy_mode="htf_trend",
