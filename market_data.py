@@ -341,8 +341,8 @@ def collect():
     }
     if errors:
         result["data_quality"]["warnings"].append("Incomplete coin coverage: " + json.dumps(errors))
-    if not all_symbols_ok:
-        result["data_quality"]["warnings"].append("One or more required coins/timeframes are missing or stale.")
+    if not all_symbols_fresh:
+        result["data_quality"]["warnings"].append("One or more required coins/timeframes are missing or not live-fresh.")
     for key, feed in result["feeds"].items():
         if key != "liquidations" and not feed.get("ok"):
             result["data_quality"]["warnings"].append(key + " feed unavailable.")
