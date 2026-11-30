@@ -580,6 +580,7 @@ def research(rows, params=None):
           "selection_data":"First 50% chronological training segment only; candidates need at least 30 training trades and are ranked by training profit factor, net return and drawdown. Positive training return is not a precondition; later folds are untouched OOS tests and retain the strict profitability gate.",
           "candidates":strategy_candidates,
           "selected_strategy":selected_strategy,
+          "selected_strategy_mode": (selected_candidate.get("strategy_mode") if selected_strategy is not None else None),
           "selected_exit_profile": (selected_candidate.get("exit_profile") if selected_strategy is not None else None),
           "selected_regime_mode": (selected_candidate.get("regime_mode") if selected_strategy is not None else None),
           "selected_parameters": ({k:selected_candidate[k] for k in ("stop_atr","trail_atr","reward_risk","max_hold_bars")} if selected_strategy is not None else None),
