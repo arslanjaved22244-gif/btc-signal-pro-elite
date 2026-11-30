@@ -577,18 +577,22 @@ async function loadPrice(){
 }
 
 async function loadFrames(){
-let out=await Promise.all(TF.map(async f=>{
-let raw=await get("/fapi/v1/klines?symbol=BTCUSDT&interval="+f[0]+"&limit=220");
-let cs=candles(raw).slice(0,-1),c=cs.map(x=>x.c);
-let e9=ema(c,9).at(-1),e21=ema(c,21).at(-1);
-let e50=ema(c,50).at(-1),e200=ema(c,200).at(-1);
-let trend=e9>e21&&e50>e200?"BULLISH":
-e9<e21&&e50<e200?"BEARISH":"MIXED";
-return {name:f[1],trend,rsi:rsi(c),e9,e21,e50,e200,macd:macd(c).h};
-}));
+const response=await fetch("./market_data.json?ts="+Date.now(),{cache:"no-store"});
+if(!response.ok)throw Error("Published 15m/4H/1D snapshot unavailable");
+const snapshot=await response.json(), names=[["15m","15M"],["4h","4H"],["1d","1D"]];
+const out=[];
+for(const [tf,label] of names){
+ const rows=snapshot.timeframes?.[tf]?.candles||[];
+ if(!rows.length)continue;
+ const c=rows.map(x=>Number(x.close));
+ const e9=ema(c,9).at(-1),e21=ema(c,21).at(-1);
+ const e50=ema(c,50).at(-1),e200=ema(c,200).at(-1);
+ const trend=e9>e21&&e50>e200?"BULLISH":e9<e21&&e50<e200?"BEARISH":"MIXED";
+ out.push({name:label,trend,rsi:rsi(c),e9,e21,e50,e200,macd:macd(c).h});
+}
 M.frames=out;
 $("frames").innerHTML=out.map(x=>
-`<tr><td>${x.name}</td><td class="${x.trend==="BULLISH"?"green":x.trend==="BEARISH"?"red":"yellow"}">${x.trend}</td><td>${x.rsi.toFixed(1)}</td><td>${fmt(x.e50)}</td></tr>`
+ `<tr><td>${x.name}</td><td class="${x.trend==="BULLISH"?"green":x.trend==="BEARISH"?"red":"yellow"}">${x.trend}</td><td>${x.rsi.toFixed(1)}</td><td>${fmt(x.e50)}</td></tr>`
 ).join("");
 }
 
