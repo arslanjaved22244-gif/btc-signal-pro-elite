@@ -95,6 +95,32 @@ class SevenLayerTests(unittest.TestCase):
                               atr=4, open_price=91, previous_close=89)[0],
             0
         )
+    def test_rsi_reversal_requires_extreme_value_and_price_confirmation(self):
+        self.assertEqual(
+            M.select_strategy("RANGE",100,90,95,100,None,atr=2,
+                              open_price=94,previous_close=93,
+                              strategy_mode="rsi_reversal",rsi_value=20),
+            (1,"RSI_REVERSAL_LONG")
+        )
+        self.assertEqual(
+            M.select_strategy("RANGE",100,90,105,100,None,atr=2,
+                              open_price=106,previous_close=107,
+                              strategy_mode="rsi_reversal",rsi_value=80),
+            (-1,"RSI_REVERSAL_SHORT")
+        )
+        self.assertEqual(
+            M.select_strategy("RANGE",100,90,95,100,None,atr=2,
+                              open_price=96,previous_close=93,
+                              strategy_mode="rsi_reversal",rsi_value=20)[0],
+            0
+        )
+        self.assertEqual(
+            M.select_strategy("RANGE",100,90,105,100,None,atr=2,
+                              open_price=104,previous_close=107,
+                              strategy_mode="rsi_reversal",rsi_value=80)[0],
+            0
+        )
+
     def test_strict_range_requires_extreme_vwap_deviation_and_reversal(self):
         args=("RANGE",100,100,90,95,None)
         self.assertEqual(
