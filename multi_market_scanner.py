@@ -15,7 +15,8 @@ SPOT_MIN_QUOTE_VOLUME = 1_000_000.0
 FUTURES_MIN_QUOTE_VOLUME = 5_000_000.0
 INTERVAL = "15m"
 CANDLE_LIMIT = 250
-WORKERS = 6
+WORKERS = 8
+MAX_LARGE_TRADE_FLOW_SYMBOLS = 100
 OUTPUT = "scanner_results.json"
 
 
@@ -197,21 +198,31 @@ def scan_market(market):
         for future in concurrent.futures.as_completed(futures):
             results.append(future.result())
     results.sort(key=lambda x:(x.get("direction")=="WAIT", -x.get("quote_volume_24h",0)))
-    # Collect a lightweight recent large-trade sample for every analyzed
-    # liquid USDT pair. A 100-trade sample keeps request weight controlled;
-    # it is a short-window proxy, not proof of whale ownership/accumulation.
+    # Analyze every liquid pair's closed 15m candles, but sample large-trade
+    # flow only for the 100 highest-volume pairs per market. Sampling flow for
+    # every listed pair can exceed GitHub Actions' time/rate limits.
+    flow_sample = results[:MAX_LARGE_TRADE_FLOW_SYMBOLS]
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
         flow_jobs = {
             pool.submit(analyze_large_trade_flow, market, item["symbol"]): item
-            for item in results
+            for item in flow_sample
         }
         for future in concurrent.futures.as_completed(flow_jobs):
             flow_jobs[future]["large_trade_flow"] = future.result()
+    sampled_symbols = {item["symbol"] for item in flow_sample}
+    for item in results:
+        if item["symbol"] not in sampled_symbols:
+            item["large_trade_flow"] = {
+                "status": "NOT_SAMPLED",
+                "reason": "Large-trade flow sampling is limited to the 100 highest-volume pairs per market."
+            }
     return {
         "eligible_usdt_pairs":universe_count,
         "pairs_above_liquidity_floor":len(symbols),
         "liquidity_floor_quote_volume_usdt":floor,
         "analyzed":len(results),
+        "large_trade_flow_sampled":len(flow_sample),
+        "large_trade_flow_sample_limit":MAX_LARGE_TRADE_FLOW_SYMBOLS,
         "results":results
     }
 
@@ -227,7 +238,7 @@ def main():
             "spot_min_quote_volume_usdt":SPOT_MIN_QUOTE_VOLUME,
             "usdtm_futures_min_quote_volume_usdt":FUTURES_MIN_QUOTE_VOLUME,
             "signals":"EMA20/EMA50 + RSI14 + MACD histogram confluence; otherwise WAIT",
-            "large_trade_flow":"100 most recent aggregate trades sampled for every analyzed liquid USDT pair; >=100000 USDT trade threshold"}
+            "large_trade_flow":"100 most recent aggregate trades sampled for up to the 100 highest-volume pairs per market; >=100000 USDT trade threshold"}
     }
     errors=[]
     for market in ("SPOT","USDT_M_FUTURES"):
