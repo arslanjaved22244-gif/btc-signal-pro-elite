@@ -37,6 +37,38 @@ class BinanceHostFallbackTests(unittest.TestCase):
         self.assertEqual(mocked.call_args_list[1].args[0].full_url, second_url)
         self.assertEqual(MODULE.BASE, MODULE.BASES[1])
 
+    def test_empty_http_200_retries_same_host_before_failover(self):
+        class EmptyResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b""
+
+        class GoodResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps({"ok": True}).encode("utf-8")
+
+        MODULE.BASE = MODULE.BASES[0]
+        with patch.object(MODULE.urllib.request, "urlopen",
+                          side_effect=[EmptyResponse(), GoodResponse()]) as mocked:
+            result = MODULE.request_json("/fapi/v1/ping")
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(mocked.call_count, 2)
+        self.assertEqual(mocked.call_args_list[0].args[0].full_url,
+                         mocked.call_args_list[1].args[0].full_url)
+        self.assertEqual(MODULE.BASE, MODULE.BASES[0])
+
 
 if __name__ == "__main__":
     unittest.main()
