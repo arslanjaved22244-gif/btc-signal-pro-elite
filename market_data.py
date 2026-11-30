@@ -183,13 +183,13 @@ def _historical_15m(symbol, start_ms, end_ms):
         unique = {x["time"]: x for x in rows}
         native = [unique[k] for k in sorted(unique)]
         if native:
-            return native
+            return native, "BINANCE_USDM_FUTURES_REST"
         raise RuntimeError("REST returned no 15m candles in requested range")
     except Exception as rest_error:
         try:
             archived = _historical_15m_archive(symbol, start_ms, end_ms)
             if archived:
-                return archived
+                return archived, "BINANCE_VISION_OFFICIAL_USDM_ARCHIVE"
             raise RuntimeError("official archive returned no rows")
         except Exception as archive_error:
             raise RuntimeError(
@@ -226,7 +226,7 @@ def _aggregate_utc_15m(rows, count, timeframe):
 
 
 def _collect_symbol_history(symbol, start_ms, end_ms):
-    native = _historical_15m(symbol, start_ms, end_ms)
+    native, candle_source = _historical_15m(symbol, start_ms, end_ms)
     expected = list(range(start_ms, end_ms, FIFTEEN_MINUTES_MS))
     actual = [x["time"] for x in native]
     if actual != expected:
@@ -236,6 +236,7 @@ def _collect_symbol_history(symbol, start_ms, end_ms):
     daily = _aggregate_utc_15m(native, 96, "1d")
     return {
         "symbol": symbol, "market_type": "BINANCE_USDM_FUTURES",
+        "candle_source": candle_source,
         "timeframes": {
             "15m": {"ok": True, "candles": native,
                     "age_seconds": max(0, int(time.time()*1000-native[-1]["time"])//1000)},
@@ -271,7 +272,9 @@ def collect():
         "version": "6.1-five-coin-15m-native-utc-aggregates",
         "symbol": "BTCUSDT", "market_type": "BINANCE_USDM_FUTURES",
         "exchange": "Binance", "generated_at": generated.isoformat(),
-        "source": BASE, "symbols": collected, "symbol_errors": errors,
+        "source": "Binance USD-M Futures native 15m; official Binance Vision archive fallback",
+        "rest_api_base": BASE, "symbols": collected, "symbol_errors": errors,
+        "candle_source_by_symbol": {s: item["candle_source"] for s, item in collected.items()},
         "timeframes": primary["timeframes"], "feeds": {}, "data_quality": {}
     }
     result["feeds"]["mark_price_funding"] = safe_fetch(
