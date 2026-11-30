@@ -223,7 +223,9 @@ def _simulate(rows, start, end, params):
     equity = peak = 1.0
     max_dd = 0.0
     trades, position = [], None
-    consecutive_losses = 0
+    # Consecutive-loss protection is a daily circuit breaker, not a
+    # permanent lock for the remainder of a multi-year validation fold.
+    consecutive_losses_today = 0
     current_day = None
     day_start_equity = equity
     regime_counts = {k: 0 for k in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN")}
@@ -238,8 +240,9 @@ def _simulate(rows, start, end, params):
         if day != current_day:
             current_day = day
             day_start_equity = equity
+            consecutive_losses_today = 0
         daily_loss_pct = max(0.0,(day_start_equity-equity)/day_start_equity*100) if day_start_equity else 100.0
-        controls = risk_controls(equity,peak,consecutive_losses,daily_loss_pct,params)
+        controls = risk_controls(equity,peak,consecutive_losses_today,daily_loss_pct,params)
         reg = f["regime"][i]
         regime_counts[reg] = regime_counts.get(reg, 0) + 1
         if f["taker_delta"][i] is not None:
@@ -279,7 +282,7 @@ def _simulate(rows, start, end, params):
                                "strategy":position["strategy"],"bars":held,
                                "partial_target_taken":position["partial_done"]})
                 equity *= max(0.000001,1+net)
-                consecutive_losses = consecutive_losses + 1 if net < 0 else 0
+                consecutive_losses_today = consecutive_losses_today + 1 if net < 0 else 0
                 position = None
                 closed_this_bar = True
             elif target_hit:
@@ -299,7 +302,7 @@ def _simulate(rows, start, end, params):
                                "strategy":position["strategy"],"bars":held,
                                "partial_target_taken":position["partial_done"]})
                 equity *= max(0.000001,1+net)
-                consecutive_losses = consecutive_losses + 1 if net < 0 else 0
+                consecutive_losses_today = consecutive_losses_today + 1 if net < 0 else 0
                 position = None
                 closed_this_bar = True
             else:
