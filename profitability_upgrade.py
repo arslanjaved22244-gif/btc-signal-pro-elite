@@ -322,7 +322,7 @@ def _simulate(rows, start, end, params):
 def research(rows, params=None):
     rows=validate(rows)
     params=params or {"fee_bps":5.0,"spread_bps":1.0,"slippage_bps":2.0,
-        "funding_bps_per_8h":1.0,"delay_bps":0.5,"bar_minutes":5,
+        "funding_bps_per_8h":1.0,"delay_bps":0.5,"bar_minutes":15,
         "stop_atr":1.5,"trail_atr":2.0,"reward_risk":1.8,"max_hold_bars":24,
         "daily_loss_limit_pct":3.0,"max_consecutive_losses":4,"drawdown_reduce_pct":8.0}
     # Three chronological folds. Purge/embargo equals max holding horizon at each boundary.
@@ -354,6 +354,7 @@ def research(rows, params=None):
     pass_gate=(len(folds)==3 and all(x["fold_gate"]=="PASS" for x in folds))
     return {"generated_at":datetime.now(timezone.utc).isoformat(),
         "engine":"Seven-Layer Adaptive Profitability Research Engine",
+        "data_timeframe":"15m",
         "status":"PASS_RESEARCH_GATE" if pass_gate else "FAIL_RESEARCH_GATE",
         "authorization":"RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "upgrades":{
@@ -386,9 +387,9 @@ def research(rows, params=None):
 
 def main():
     market=json.loads(Path("market_data.json").read_text(encoding="utf-8"))
-    frame=market.get("timeframes",{}).get("5m",{})
+    frame=market.get("timeframes",{}).get("15m",{})
     if frame.get("ok") is not True:
-        raise SystemExit("Closed 5m Futures data unavailable; no profitability report generated.")
+        raise SystemExit("Closed 15m USD-M Futures data unavailable; no profitability report generated.")
     report=research(frame.get("candles",[]))
     Path("profitability_upgrade_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps({"status":report["status"],"folds":[x["fold_gate"] for x in report["folds"]]},indent=2))
