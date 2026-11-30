@@ -17,6 +17,47 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
             "taker_buy_base": 1.0, "taker_buy_quote": 100.0
         }
 
+    def test_archive_fallback_retries_all_symbols_to_same_previous_utc_day(self):
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+
+        class FixedDateTime(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2026, 11, 30, 14, 50, tzinfo=timezone.utc)
+
+        calls = []
+        def fake_history(symbol, start_ms, end_ms):
+            calls.append((symbol, end_ms))
+            full_end = int(datetime(2026, 11, 30, 14, 45, tzinfo=timezone.utc).timestamp() * 1000)
+            if end_ms == full_end:
+                raise RuntimeError("REST blocked; current-day archive not published")
+            return {
+                "symbol": symbol,
+                "market_type": "BINANCE_USDM_FUTURES",
+                "candle_source": "BINANCE_VISION_OFFICIAL_USDM_ARCHIVE",
+                "timeframes": {
+                    "15m": {"ok": True, "age_seconds": 90000, "candles": []},
+                    "4h": {"ok": True, "age_seconds": 90000, "candles": []},
+                    "1d": {"ok": True, "age_seconds": 90000, "candles": []}
+                },
+                "counts": {"15m": 100, "4h": 25, "1d": 4}
+            }
+
+        with patch.object(MODULE, "datetime", FixedDateTime), \\
+             patch.object(MODULE, "_collect_symbol_history", side_effect=fake_history), \\
+             patch.object(MODULE, "safe_fetch", return_value={"ok": False, "data": None}):
+            result = MODULE.collect()
+
+        self.assertEqual(set(result["symbols"]), set(MODULE.SYMBOLS))
+        self.assertTrue(result["data_quality"]["history_coverage_ok"])
+        self.assertEqual(result["data_quality"]["status"], "DEGRADED")
+        self.assertTrue(any("previous UTC midnight" in x
+                            for x in result["data_quality"]["warnings"]))
+        fallback_ends = {end for _, end in calls[5:]}
+        self.assertEqual(len(fallback_ends), 1)
+        self.assertEqual(len(calls), 10)
+
     def test_strategy_timeframes_exclude_5m_and_1h(self):
         self.assertEqual(MODULE.TIMEFRAMES, ("15m", "4h", "1d"))
         self.assertEqual(MODULE.SYMBOL, "BTCUSDT")
