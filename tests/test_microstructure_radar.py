@@ -10,9 +10,9 @@ SPEC.loader.exec_module(ENGINE)
 
 def market(closes, cvd):
     rows = [{"open": p, "high": p + 2, "low": p - 2, "close": p,
-             "volume": 10, "time": 1700000000000 + i * 300000}
+             "volume": 10, "time": 1700000000000 + i * 900000}
             for i, p in enumerate(closes)]
-    return {"timeframes": {"5m": {"ok": True, "candles": rows}},
+    return {"timeframes": {"15m": {"ok": True, "candles": rows}},
             "derived": {"cvd_base": cvd}}
 
 
