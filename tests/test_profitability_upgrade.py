@@ -251,7 +251,7 @@ class SevenLayerTests(unittest.TestCase):
         r=M.research(sample())
         self.assertEqual(r["authorization"],"RESEARCH_ONLY_NOT_A_LIVE_SIGNAL")
         self.assertEqual(len(r["folds"]),3)
-        self.assertEqual(len(r["upgrades"]),9)
+        self.assertEqual(len(r["upgrades"]),10)
         self.assertIn(r["status"],("PASS_RESEARCH_GATE","FAIL_RESEARCH_GATE"))
         experiment=r["regime_classifier_experiment"]
         self.assertEqual(len(experiment["baseline"]["folds"]),3)
