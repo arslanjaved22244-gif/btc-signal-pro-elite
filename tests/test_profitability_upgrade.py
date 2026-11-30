@@ -1,3 +1,4 @@
+# Five-coin workflow rerun marker: validate RSI candidates through the shared research engine.
 import importlib.util
 import unittest
 import json
