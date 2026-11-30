@@ -145,12 +145,16 @@ MAX_MODEL_CANDLE_SKEW_MINUTES = 15
 def validate_model_market_alignment(model, market):
     """Require a 15m perpetual model and market price/time alignment."""
     model_source = str(model.get("data_source_by_timeframe", {}).get("15m") or "")
+    schema_valid = (
+        model.get("base_interval") == "15m"
+        and set(model.get("feature_timeframes", [])) == {"15m", "4h", "1d"}
+    )
     market_exchange = str(market.get("exchange", ""))
     model_source_lower = model_source.lower()
     market_exchange_lower = market_exchange.lower()
     model_is_futures = "futures" in model_source_lower and "spot" not in model_source_lower
     market_is_futures = market.get("data_quality", {}).get("futures_only") is True
-    if not model_is_futures or not market_is_futures:
+    if not model_is_futures or not market_is_futures or not schema_valid:
         return {"passed": False, "type": "BLOCKED",
                 "reason": "Both model 15m input and live market must be verified perpetual Futures."}
     ai_symbol = str(model.get("symbol", "BTC/USDT")).upper().replace("/", "").replace("-", "")
