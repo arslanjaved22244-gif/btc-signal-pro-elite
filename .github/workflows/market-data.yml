@@ -17,11 +17,6 @@ on:
       - "exchange_compare.py"
       - "news_guard.py"
       - "signal_engine.py"
-      - "walk_forward_optimizer.py"
-      - "profitability_upgrade.py"
-      - "five_coin_profitability.py"
-      - "tests/test_profitability_upgrade.py"
-      - "tests/test_five_coin_profitability.py"
       - "live_inference.py"
       - "advanced_modules.py"
       - "liquidation_monitor.py"
@@ -60,17 +55,8 @@ jobs:
           python -m py_compile whale_flow_analyzer.py
           python -m unittest tests.test_whale_flow_analyzer -v
           python whale_flow_analyzer.py
-      # Legacy model and optimizer are removed; no model is eligible for inference.
-      # A replacement must pass the 15m / 4H / 1D validation contract.
-      - name: Run profitability unit tests (research only)
-        run: |
-          python -m py_compile profitability_upgrade.py
-          python -m unittest tests.test_profitability_upgrade -v
-      - name: Run five-coin 15m fee-aware profitability research (research only)
-        run: |
-          python -m py_compile five_coin_profitability.py
-          python -m unittest tests.test_five_coin_profitability -v
-          python five_coin_profitability.py
+      # Profitability research is retired from the signal publisher. It is not a live-signal gate.
+      # Strategy inputs remain 15m / UTC 4H / UTC 1D only.
       - name: Keep unvalidated ML confirmation disabled
         run: |
           echo "No legacy model is loaded. Directional ML confirmation remains disabled until an independently validated 15m/UTC-4H/UTC-1D model exists."
@@ -87,8 +73,7 @@ jobs:
           python liquidation_cluster_analyzer.py
       - name: Compare Binance, Bybit and OKX perpetual prices
         run: python exchange_compare.py
-      # First pass creates paper-trading and backtest evidence used by the quality gate.
-      # This run evaluates the adaptive profitability overlay and four-family walk-forward strategy on freshly collected closed BTC Futures candles.
+      # First pass creates the signal and paper-observation snapshots; no profitability gate is used.
       - name: Build preliminary hybrid signal
         run: python signal_engine.py
       - name: Run fee-aware paper trading (no orders)
@@ -117,7 +102,7 @@ jobs:
           # Keep this run's generated JSON, but base its commit on the newest main.
           # This avoids rebase conflicts when scheduled runs overlap with code deploys.
           git reset --mixed origin/main
-          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json profitability_upgrade_report.json liquidation_data.json liquidation_cluster_report.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json whale_flow_report.json five_coin_profitability_report.json
+          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json liquidation_data.json liquidation_cluster_report.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json whale_flow_report.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh Futures data and AI signal"
           fi
