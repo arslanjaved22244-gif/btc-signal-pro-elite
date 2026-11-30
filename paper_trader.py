@@ -56,8 +56,8 @@ def assess_venue_alignment(ai, market, market_price, market_candle_time):
         "candle_skew_minutes": round(skew_minutes, 2),
         "max_basis_pct": MAX_CROSS_VENUE_BASIS_PCT,
         "max_candle_skew_minutes": MAX_CROSS_VENUE_CANDLE_SKEW_MINUTES,
-        "reason": ("Same-venue or cross-venue BTC perpetual prices and 5m candle times are aligned."
-                   if compatible else "Perpetual price basis or 5m candle-time skew exceeds the safety tolerance.")
+        "reason": ("Same-venue or cross-venue BTC perpetual prices and 15m candle times are aligned."
+                   if compatible else "Perpetual price basis or 15m candle-time skew exceeds the safety tolerance.")
     }
 
 
