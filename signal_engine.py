@@ -394,7 +394,8 @@ def run():
 
     # A spot-trained ML model cannot be treated as a Futures confirmation.
     model_source = str(model.get("data_source", ""))
-    model_source_is_futures = "Futures" in model_source and "Spot" not in model_source
+    model_source_is_futures = ("Futures" in model_source and "Spot" not in model_source
+                                and "15m" in str(model.get("data_source_by_timeframe", {})))
     model_validation_passed = model.get("validation_gate", {}).get("passed") is True
     # Same-venue Futures are compared directly; cross-venue model outputs must
     # also pass strict price-basis and candle-time alignment checks.
