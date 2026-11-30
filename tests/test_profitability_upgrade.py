@@ -58,6 +58,19 @@ class SevenLayerTests(unittest.TestCase):
         self.assertFalse(M.risk_controls(970,1000,0,3,p)["allowed"])
         self.assertFalse(M.risk_controls(970,1000,4,0,p)["allowed"])
         self.assertEqual(M.risk_controls(900,1000,0,0,p)["risk_multiplier"],0.5)
+    def test_consecutive_loss_lockout_resets_each_utc_day(self):
+        rows=M.validate(sample(900))
+        p={"fee_bps":5.0,"spread_bps":1.0,"slippage_bps":2.0,
+           "funding_bps_per_8h":1.0,"delay_bps":0.5,"bar_minutes":15,
+           "stop_atr":1.5,"trail_atr":2.0,"reward_risk":1.8,"max_hold_bars":24,
+           "daily_loss_limit_pct":50.0,"max_consecutive_losses":4,"drawdown_reduce_pct":8.0}
+        # Force a stop on every opened trade. A permanent fold-wide lockout
+        # would stop after four losses; a daily circuit breaker must resume.
+        with patch.object(M, "select_strategy", return_value=(1, "TREND_VWAP_LONG")), \\
+             patch.object(M, "stop_fill_price", side_effect=lambda row, side, stop: stop):
+            result=M._simulate(rows,100,899,p)
+        self.assertGreater(result["trades"],4)
+
     def test_strategy_selector_uses_distinct_regime_rules(self):
         self.assertEqual(M.select_strategy("TRENDING_UP", 110, 100, 120, 115, 0)[0], 1)
         self.assertEqual(M.select_strategy("TRENDING_DOWN", 90, 100, 80, 85, 0)[0], -1)
