@@ -110,7 +110,7 @@ class SevenLayerTests(unittest.TestCase):
         for i in range(96*52):
             opening=price
             price += 0.1
-            rows.append({"time":1700006400000+i*900000,"open":opening,
+            rows.append({"time":(1700006400000//86400000*86400000)+i*900000,"open":opening,
                          "high":price+0.1,"low":opening-0.1,"close":price,
                          "volume":10.0})
         rows=M.validate(rows)
