@@ -14,7 +14,7 @@ The five-symbol history set is BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT and XRPUSDT. P
 
 ## Migration status
 
-The previous 5m-trained AI model, its live inference and its 5m-based research reports are retired. The old model must not authorize directional signals. A replacement model must be trained and validated on the exact 15m / UTC 4H / UTC 1D schema before LONG/SHORT inference is re-enabled.
+The previous legacy AI model source, trained weights, inference path and 5m-based research components have been removed from the active repository. No 5m candle data is fetched, stored, trained on or used as strategy/model input. Directional ML confirmation remains disabled until a replacement is independently trained and validated on the exact 15m / UTC 4H / UTC 1D schema.
 
 GitHub-hosted runners receive HTTP 451 from Binance Futures REST in the runner region. Historical candles can be retrieved from Binance's official USD-M public archive, but archive-only data is not live-fresh. Such snapshots are marked **DEGRADED**; signal and paper-trading gates remain **WAIT** until live-fresh data and required validation are available. Historical coverage is not proof of profitability.
 
