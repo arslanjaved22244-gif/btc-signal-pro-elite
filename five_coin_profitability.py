@@ -61,7 +61,11 @@ def build_report(market):
         except Exception as exc:
             errors[symbol] = f"{type(exc).__name__}: {str(exc)[:240]}"
     all_present = len(reports) == len(SYMBOLS) and not errors
-    all_pass = (all_present and quality.get("history_coverage_ok") is True\n                and all(x["status"] == "PASS_RESEARCH_GATE" for x in reports.values()))
+    all_pass = (
+        all_present
+        and quality.get("history_coverage_ok") is True
+        and all(x["status"] == "PASS_RESEARCH_GATE" for x in reports.values())
+    )
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "engine": "Five-Coin 15m Fee-Aware Walk-Forward Research",
