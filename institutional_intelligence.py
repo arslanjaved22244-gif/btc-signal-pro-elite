@@ -54,11 +54,11 @@ def atr_pct(rows, period=14):
 
 def market_regime(market):
     frames = market.get("timeframes", {})
-    rows = frames.get("1h", {}).get("candles", [])
+    rows = frames.get("4h", {}).get("candles", [])
     fast_rows = frames.get("15m", {}).get("candles", [])
     if len(rows) < 205:
         return {"status": "INSUFFICIENT_DATA", "regime": "UNKNOWN",
-                "reason": "At least 205 completed 1h Futures candles are required."}
+                "reason": "At least 205 completed 4h Futures candles are required."}
     closes = [float(x["close"]) for x in rows]
     e50, e200 = ema(closes, 50), ema(closes, 200)
     slope = (e50[-1] / e50[-7] - 1.0) * 100 if e50[-7] else 0.0
@@ -78,7 +78,7 @@ def market_regime(market):
         regime = "TRANSITION"
     return {"status": "AVAILABLE", "regime": regime, "ema50_200_spread_pct": round(spread, 4),
             "ema50_slope_6h_pct": round(slope, 4), "atr_pct": round(vol, 4) if vol is not None else None,
-            "source_timeframe": "1h trend + 15m volatility", "note": "Rule-based regime classification, not a forecast."}
+            "source_timeframe": "4h trend + 15m volatility", "note": "Rule-based regime classification, not a forecast."}
 
 
 def volume_profile(market, buckets=48):
@@ -255,7 +255,7 @@ def false_breakout_and_sweep(market):
 
 def scenario_forecasts(market, regime):
     output = {}
-    for horizon, tf, count in (("15m", "5m", 3), ("30m", "5m", 6), ("1h", "15m", 4)):
+    for horizon, tf, count in (("15m", "15m", 1), ("4h", "4h", 1), ("1d", "1d", 1)):
         rows = market.get("timeframes", {}).get(tf, {}).get("candles", [])
         if len(rows) < 60:
             output[horizon] = {"status": "INSUFFICIENT_DATA", "scenario": "WAIT"}
@@ -300,10 +300,10 @@ def feed_health(market, news, liquidation, comparison, now=None):
     tf = market.get("timeframes", {})
     feeds = market.get("feeds", {})
     generated_age = _age_minutes(market.get("generated_at"), now)
-    five = tf.get("5m", {})
+    fifteen = tf.get("15m", {})
     five_age = five.get("age_seconds")
-    core = all(tf.get(name, {}).get("ok") is True for name in ("5m", "15m", "1h", "4h", "1d"))
-    oi = feeds.get("open_interest_history_5m", {})
+    core = all(tf.get(name, {}).get("ok") is True for name in ("15m", "4h", "1d"))
+    oi = feeds.get("open_interest_history_15m", {})
     oi_rows = oi.get("data", []) if oi.get("ok") else []
     oi_stamp = None
     if isinstance(oi_rows, list) and oi_rows:
@@ -345,7 +345,7 @@ def feed_health(market, news, liquidation, comparison, now=None):
         and generated_age is not None and 0 <= generated_age <= 2
     )
     order_book_ok = feeds.get("order_book", {}).get("ok") is True or has_visible_depth
-    taker = feeds.get("taker_flow_5m", {})
+    taker = feeds.get("taker_flow_15m", {})
     taker_rows = taker.get("data", []) if taker.get("ok") else []
     news_age = _age_minutes(news.get("generated_at"), now)
     compare_age = _age_minutes(comparison.get("generated_at"), now)
@@ -357,9 +357,9 @@ def feed_health(market, news, liquidation, comparison, now=None):
     last_liq_age = _age_minutes(heartbeat_stamp, now) if heartbeat_stamp else None
     trump_sources = news.get("sources", [])
     checks = [
-        ("5m_futures_candles", bool(five.get("ok")) and isinstance(five_age, (int, float)) and five_age <= 600,
-         f"candle age {five_age}s" if five_age is not None else "age unavailable"),
-        ("all_five_timeframes", core, "5m / 15m / 1h / 4h / 1d"),
+        ("15m_futures_candles", bool(fifteen.get("ok")) and isinstance(fifteen.get("age_seconds"), (int, float)) and fifteen["age_seconds"] <= 1800,
+         f"candle age {fifteen.get('age_seconds')}s" if fifteen.get("age_seconds") is not None else "age unavailable"),
+        ("all_strategy_timeframes", core, "15m / 4h / 1d"),
         ("funding_snapshot", bool(feeds.get("mark_price_funding", {}).get("ok")), "public mark-price/funding endpoint"),
         ("open_interest_data", oi_ok, oi_detail),
         ("executed_taker_flow", bool(taker.get("ok")) and isinstance(taker_rows, list) and bool(taker_rows),
@@ -394,7 +394,7 @@ def quality_gate(ai, paper, metrics):
     validation = ai.get("validation_gate", {})
     walk = ai.get("walk_forward_metrics", {})
     shadow = paper.get("shadow_evaluation", {})
-    backtest = metrics.get("backtest_5m", {})
+    backtest = metrics.get("backtest_15m", {})
     checks = {
         "ai_validation_passed": validation.get("passed") is True,
         "model_beats_majority_baseline": (
