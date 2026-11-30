@@ -227,7 +227,7 @@ def _simulate(rows, start, end, params):
     current_day = None
     day_start_equity = equity
     regime_counts = {k: 0 for k in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN")}
-    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT")}
+    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT","BREAKOUT_VOLUME_LONG","BREAKOUT_VOLUME_SHORT")}
     taker_flow_bars = 0
     no_signal_bars = 0
 
@@ -333,7 +333,7 @@ def _simulate(rows, start, end, params):
     pf=sum(wins)/abs(sum(losses)) if losses else (999.0 if wins else 0.0)
     by_regime=attribution(trades,"regime",("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN"))
     by_direction=attribution(trades,"side",(1,-1))
-    by_strategy=attribution(trades,"strategy",("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT"))
+    by_strategy=attribution(trades,"strategy",("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT","BREAKOUT_VOLUME_LONG","BREAKOUT_VOLUME_SHORT"))
     return {"trades":len(trades),"net_return_pct":round((equity-1)*100,4),
             "profit_factor":round(pf,4),"max_drawdown_pct":round(max_dd*100,4),
             "by_regime":by_regime,"by_direction":{"LONG":by_direction[1],"SHORT":by_direction[-1]},
