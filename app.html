@@ -35,7 +35,7 @@ footer{color:var(--muted);font-size:12px;margin-top:24px;line-height:1.6}
 <tr><td>Walk-forward accuracy</td><td id="accuracy">—</td></tr><tr><td>Macro F1</td><td id="f1">—</td></tr>
 <tr><td>SHORT score</td><td id="short">—</td></tr><tr><td>WAIT score</td><td id="wait">—</td></tr><tr><td>LONG score</td><td id="long">—</td></tr>
 </table><div class="notice" id="warning">Signals are for manual review only. No orders are placed.</div></div>
-<h2 class="section">Advanced intelligence & risk</h2><div class="card"><table><tr><td>MACD (5m)</td><td id="macd5">—</td></tr><tr><td>Market structure</td><td id="structure5">—</td></tr><tr><td>ATR volatility</td><td id="atr5">—</td></tr><tr><td>10x risk sizing</td><td id="risk10">—</td></tr><tr><td>Backtest holdout</td><td id="backtest">—</td></tr><tr><td>Max drawdown</td><td id="drawdown">—</td></tr><tr><td>Liquidation sample</td><td id="liquidations">—</td></tr><tr><td>Telegram alerts</td><td id="telegram">—</td></tr></table><div class="small">Backtest is an OHLCV simulation, not a guarantee. Liquidations are sampled, not continuous. Account equity secret required for personal sizing. No orders are placed.</div></div><footer>Data refresh: every 15 minutes via scheduled collector; AI refresh: according to model workflow. This web page polls published snapshots every 30 seconds. It does not execute trades. Futures data unavailable or stale means WAIT. Model scores are not verified win probabilities.</footer>
+<h2 class="section">Advanced intelligence & risk</h2><div class="card"><table><tr><td>MACD (15m)</td><td id="macd15">—</td></tr><tr><td>Market structure (15m)</td><td id="structure15">—</td></tr><tr><td>ATR volatility (15m)</td><td id="atr15">—</td></tr><tr><td>10x risk sizing</td><td id="risk10">—</td></tr><tr><td>Backtest holdout</td><td id="backtest">—</td></tr><tr><td>Max drawdown</td><td id="drawdown">—</td></tr><tr><td>Liquidation sample</td><td id="liquidations">—</td></tr><tr><td>Telegram alerts</td><td id="telegram">—</td></tr></table><div class="small">Backtest is an OHLCV simulation, not a guarantee. Liquidations are sampled, not continuous. Account equity secret required for personal sizing. No orders are placed.</div></div><footer>Data refresh: every 15 minutes via scheduled collector; AI refresh: according to model workflow. This web page polls published snapshots every 30 seconds. It does not execute trades. Futures data unavailable or stale means WAIT. Model scores are not verified win probabilities.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),fmt=(n,d=2)=>Number.isFinite(Number(n))?Number(n).toLocaleString(undefined,{maximumFractionDigits:d}):"—";
@@ -44,20 +44,20 @@ async function refresh(){
  try{
   const [m,a,s,x,l,t]=await Promise.all([get("./market_data.json"),get("./ai_result.json"),get("./signal_result.json"),get("./advanced_metrics.json"),get("./liquidation_data.json"),get("./alert_status.json")]);
   const q=m.data_quality||{},tf=m.timeframes||{},feeds=m.feeds||{},derived=m.derived||{};
-  const good=q.status==="HEALTHY"&&q.five_minute_data_fresh;
+  const good=q.status==="HEALTHY"&&q.all_symbols_fresh;
   $("status").textContent=good?"FUTURES DATA HEALTHY":"DATA DEGRADED";
   $("status").style.color=good?"var(--green)":"var(--red)";
   const signal=good?(s.signal||"WAIT"):"WAIT";
   $("signal").textContent=signal;$("signal").className="signal "+signal;
   $("model").textContent=(s.version||a.model_version||"Model pending")+" • Futures hybrid confluence";
-  const candles=tf["5m"]?.candles||[],last=candles[candles.length-1];
+  const candles=tf["15m"]?.candles||[],last=candles[candles.length-1];
   $("price").textContent=last?"$"+fmt(last.close):"—";
-  $("priceSource").textContent=(m.exchange||"Perpetual Futures")+" • "+(tf["5m"]?.age_seconds??"—")+"s old";
+  $("priceSource").textContent=(m.exchange||"Perpetual Futures")+" • "+(tf["15m"]?.age_seconds??"—")+"s old";
   const premium=feeds.mark_price_funding?.data;
   $("funding").textContent=premium?fmt(Number(premium.lastFundingRate)*100,5)+"%":"—";
   $("mark").textContent="Mark price "+(premium?"$"+fmt(premium.markPrice):"—");
   const oi=feeds.open_interest_current?.data;$("oi").textContent=oi?fmt(oi.openInterest,0):"—";
-  $("timeframes").innerHTML=["5m","15m","1h","4h","1d"].map(k=>{const x=tf[k];return '<div class="tf"><span class="muted">'+k+'</span><b class="'+(x?.ok?'ok':'bad')+'">'+(x?.ok?'READY':'MISSING')+'</b><div class="small">'+(x?.age_seconds??'—')+' sec old</div></div>'}).join("");
+  $("timeframes").innerHTML=["15m","4h","1d"].map(k=>{const x=tf[k];return '<div class="tf"><span class="muted">'+k+'</span><b class="'+(x?.ok?'ok':'bad')+'">'+(x?.ok?'READY':'MISSING')+'</b><div class="small">'+(x?.age_seconds??'—')+' sec old</div></div>'}).join("");
   $("cvd").textContent=derived.cvd_base==null?"—":fmt(derived.cvd_base,4)+" BTC";
   $("buy").textContent=derived.aggressive_buy_base==null?"—":fmt(derived.aggressive_buy_base,4);
   $("sell").textContent=derived.aggressive_sell_base==null?"—":fmt(derived.aggressive_sell_base,4);
@@ -69,12 +69,12 @@ async function refresh(){
   $("accuracy").textContent=a.walk_forward_metrics?.accuracy==null?"—":a.walk_forward_metrics.accuracy+"%";
   $("f1").textContent=a.walk_forward_metrics?.macro_f1==null?"—":a.walk_forward_metrics.macro_f1+"%";
   $("short").textContent=(a.class_scores?.SHORT??"—")+"%";$("wait").textContent=(a.class_scores?.WAIT??"—")+"%";$("long").textContent=(a.class_scores?.LONG??"—")+"%";
-  const adv=x.timeframe_indicators?.["5m"]||{}, mac=adv.macd||{}, st=adv.structure||{};
-  $("macd5").textContent=mac.histogram==null?"—":fmt(mac.histogram,4)+" histogram";
-  $("structure5").textContent=(st.trend||"—")+" / "+(st.event||"—");
-  $("atr5").textContent=adv.volatility_atr14==null?"—":fmt(adv.volatility_atr14)+" ("+fmt(adv.atr_pct,3)+"%)";
+  const adv=x.timeframe_indicators?.["15m"]||{}, mac=adv.macd||{}, st=adv.structure||{};
+  $("macd15").textContent=mac.histogram==null?"—":fmt(mac.histogram,4)+" histogram";
+  $("structure15").textContent=(st.trend||"—")+" / "+(st.event||"—");
+  $("atr15").textContent=adv.volatility_atr14==null?"—":fmt(adv.volatility_atr14)+" ("+fmt(adv.atr_pct,3)+"%)";
   const rk=x.risk_10x||{};$("risk10").textContent=rk.status==="CALCULATED"?"Qty "+fmt(rk.position_qty_btc,5)+" BTC / margin $"+fmt(rk.estimated_initial_margin_usdt):"Equity secret required / WAIT";
-  const bt=x.backtest_5m||{};$("backtest").textContent=bt.status==="COMPLETED"?bt.trades+" trades / "+fmt(bt.net_return_pct)+"% net / "+fmt(bt.win_rate_pct)+"% win":"Insufficient candles";
+  const bt=x.backtest_15m||{};$("backtest").textContent=bt.status==="COMPLETED"?bt.trades+" trades / "+fmt(bt.net_return_pct)+"% net / "+fmt(bt.win_rate_pct)+"% win":"Insufficient candles";
   $("drawdown").textContent=bt.max_drawdown_pct==null?"—":fmt(bt.max_drawdown_pct)+"%";
   $("liquidations").textContent=l.available?l.event_count+" events / "+l.sample_window_seconds+"s sample":"Unavailable";
   $("telegram").textContent=t.status||"—";
