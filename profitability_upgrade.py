@@ -457,8 +457,8 @@ def research(rows, params=None):
         eligible = (train["trades"] >= 30 and train["net_return_pct"] > 0
                     and train["profit_factor"] > 1.0
                     and train["max_drawdown_pct"] < 15)
-        strategy_candidates.append({"strategy": candidate["strategy"], "training": train,
-                                    "eligible_for_oos": eligible,
+        strategy_candidates.append({"strategy": candidate["strategy"], "strategy_mode": candidate["strategy_mode"],
+                                    "training": train, "eligible_for_oos": eligible,
                                     "range_deviation_atr": candidate.get("range_deviation_atr")})
     eligible_candidates = [x for x in strategy_candidates if x["eligible_for_oos"]]
     selected_strategy = (max(eligible_candidates,
