@@ -67,6 +67,11 @@ def build_report(market):
         and quality.get("history_coverage_ok") is True
         and all(x["status"] == "PASS_RESEARCH_GATE" for x in reports.values())
     )
+    selected_modes = {
+        symbol: report.get("strategy_selection_experiment", {}).get("selected_strategy_mode")
+        for symbol, report in reports.items()
+    }
+    htf_selected_symbols = [symbol for symbol, mode in selected_modes.items() if mode == "htf_trend"]
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "engine": "Five-Coin 15m Fee-Aware Walk-Forward Research",
@@ -74,8 +79,10 @@ def build_report(market):
         "authorization": "RESEARCH_ONLY_NOT_A_LIVE_SIGNAL",
         "market_type": "BINANCE_USDM_FUTURES",
         "strategy_timeframe": TIMEFRAME,
-        "higher_timeframes_used_as_strategy_inputs": True,
-        "higher_timeframe_policy":"HTF trend candidate uses only completed UTC 4H (16 contiguous 15m bars) and 1D (96 contiguous 15m bars); no partial buckets.",
+        "higher_timeframes_used_as_strategy_inputs": bool(htf_selected_symbols),
+        "higher_timeframes_selected_by_symbol": selected_modes,
+        "higher_timeframe_selected_symbols": htf_selected_symbols,
+        "higher_timeframe_policy":"HTF trend candidates use only completed UTC 4H (16 contiguous 15m bars) and 1D (96 contiguous 15m bars); the summary flag is true only when an HTF strategy is actually selected.",
         "required_symbols": list(SYMBOLS),
         "data_quality_status": quality.get("status", "UNKNOWN"),
         "historical_coverage_ok": quality.get("history_coverage_ok") is True,
