@@ -326,10 +326,15 @@ def collect():
             item["timeframes"][tf]["ok"] and
             item["timeframes"][tf]["age_seconds"] <= age_limits[tf]
             for tf in TIMEFRAMES))
-    all_symbols_ok = len(collected) == len(SYMBOLS) and all(fresh.values())
+    history_coverage_ok = len(collected) == len(SYMBOLS) and all(
+        all(item.get("timeframes", {}).get(tf, {}).get("ok") is True
+            and item.get("counts", {}).get(tf, 0) > 0 for tf in TIMEFRAMES)
+        for item in collected.values())
+    all_symbols_fresh = history_coverage_ok and all(fresh.values())
     result["data_quality"] = {
-        "core_timeframes_ok": all_symbols_ok, "futures_only": True,
-        "status": "HEALTHY" if all_symbols_ok else "DEGRADED",
+        "core_timeframes_ok": history_coverage_ok, "history_coverage_ok": history_coverage_ok,
+        "all_symbols_fresh": all_symbols_fresh, "futures_only": True,
+        "status": "HEALTHY" if all_symbols_fresh else "DEGRADED",
         "required_symbols": list(SYMBOLS), "symbol_freshness": fresh,
         "timeframes_used": list(TIMEFRAMES),
         "candle_strategy_inputs": list(TIMEFRAMES), "warnings": []
@@ -371,8 +376,10 @@ def main():
         "generated_at": payload["generated_at"]
     }
     print(json.dumps(summary, indent=2))
-    if not payload["data_quality"]["core_timeframes_ok"]:
-        raise SystemExit("Required five-coin Futures snapshot incomplete; directional signal must remain WAIT.")
+    if not payload["data_quality"]["history_coverage_ok"]:
+        raise SystemExit("Required five-coin Futures history is incomplete; refusing to publish partial coin coverage.")
+    if payload["data_quality"]["status"] != "HEALTHY":
+        print("WARNING: historical data is complete but not live-fresh; downstream directional signals must remain WAIT.")
 
 
 if __name__ == "__main__":
