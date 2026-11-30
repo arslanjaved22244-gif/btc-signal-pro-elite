@@ -41,7 +41,7 @@ This is an installable web app (PWA), not an App Store listing. The app shell ca
 - Five-coin historical candle coverage and a separate broader-market research scanner.
 - Manual-only risk references. No exchange account connection, API keys or automated orders.
 
-Trade-flow and liquidation summaries use 15m/1H rolling observation windows; they are not candle inputs.
+Trade-flow and liquidation summaries use elapsed-time observation windows only; they are not candle inputs.
 
 ## Research and safety limitations
 
