@@ -65,6 +65,11 @@ jobs:
         run: |
           python -m py_compile profitability_upgrade.py
           python -m unittest tests.test_profitability_upgrade -v
+      - name: Run five-coin 15m fee-aware profitability research (research only)
+        run: |
+          python -m py_compile five_coin_profitability.py
+          python -m unittest tests.test_five_coin_profitability -v
+          python five_coin_profitability.py
       - name: Disable legacy 5m AI inference
         run: |
           echo "Legacy 5m-trained model disabled. Directional ML confirmation remains unavailable until retrained on 15m/4H/1D only."
