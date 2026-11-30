@@ -67,7 +67,7 @@ def news_scan():
 def market_data_bybit():
  tick=api("/v5/market/tickers",{"category":"linear","symbol":"BTCUSDT"})["result"]["list"][0]
  price=float(tick["lastPrice"]);funding=float(tick.get("fundingRate") or 0)
- oi=api("/v5/market/open-interest",{"category":"linear","symbol":"BTCUSDT","intervalTime":"5min","limit":2})["result"]["list"]
+ oi=api("/v5/market/open-interest",{"category":"linear","symbol":"BTCUSDT","intervalTime":"15min","limit":2})["result"]["list"]
  oi_change=None
  if len(oi)>=2:
   old=float(oi[-1]["openInterest"]);new=float(oi[0]["openInterest"]);oi_change=(new-old)/old*100 if old else None
@@ -85,7 +85,7 @@ def market_data_bybit():
  # Use recent trade-side volume for taker ratio. Bybit kline turnover is quote
  # notional, not taker-buy volume, so mixing it with base volume is invalid.
  taker=buy/(buy+sell) if buy+sell else .5
- return {"price":price,"funding_rate":funding,"funding_percent":funding*100,"open_interest":float(oi[0]["openInterest"]) if oi else None,"oi_change_5m_pct":oi_change,"orderbook_imbalance":imbalance,"cvd_proxy":cvd,"taker_buy_ratio":taker,"large_trades":sorted(large,key=lambda x:x["qty_btc"],reverse=True)[:8],"data_source":"Bybit public linear perpetual market API","as_of":now().isoformat()}
+ return {"price":price,"funding_rate":funding,"funding_percent":funding*100,"open_interest":float(oi[0]["openInterest"]) if oi else None,"oi_change_15m_pct":oi_change,"orderbook_imbalance":imbalance,"cvd_proxy":cvd,"taker_buy_ratio":taker,"large_trades":sorted(large,key=lambda x:x["qty_btc"],reverse=True)[:8],"data_source":"Bybit public linear perpetual market API","as_of":now().isoformat()}
 
 def market_data_okx():
  base="https://www.okx.com"
@@ -112,7 +112,7 @@ def market_data_okx():
  oi=float(oi_rows[0]["oi"]) if oi_rows else None
  oi_change=None;oi_history=[]
  try:
-  hist=okx("/api/v5/rubik/stat/contracts/open-interest-history",{"instId":inst,"period":"5m","limit":2})
+  hist=okx("/api/v5/rubik/stat/contracts/open-interest-history",{"instId":inst,"period":"15m","limit":2})
   if len(hist)>=2:
    # OKX Rubik endpoint returns rows [ts, oi contracts, oi coin, oi USD], newest first.
    newest=float(hist[0][3] or hist[0][2] or hist[0][1])
@@ -122,7 +122,7 @@ def market_data_okx():
  except Exception as exc:
   print("OKX OI history warning:",str(exc)[:160])
  return {"price":float(tick["last"]),"funding_rate":float(funding_row["fundingRate"]),
-  "funding_percent":float(funding_row["fundingRate"])*100,"open_interest":oi,"oi_change_5m_pct":oi_change,
+  "funding_percent":float(funding_row["fundingRate"])*100,"open_interest":oi,"oi_change_15m_pct":oi_change,
   "oi_history":oi_history,
   "orderbook_imbalance":imbalance,"cvd_proxy":cvd,"taker_buy_ratio":taker,
   "large_trades":sorted(large,key=lambda x:x["qty_btc"],reverse=True)[:8],
@@ -130,25 +130,25 @@ def market_data_okx():
   "oi_note":"OKX public 5-minute open-interest history when available"}
 
 def volatility_metrics():
- """Calculate 5m ATR% and latest-range/ATR from public perpetual candles."""
+ """Calculate 15m ATR% and latest-range/ATR from public perpetual candles."""
  errors=[]
  rows=None
  try:
-  data=api("/v5/market/kline",{"category":"linear","symbol":"BTCUSDT","interval":"5","limit":30})["result"]["list"]
+  data=api("/v5/market/kline",{"category":"linear","symbol":"BTCUSDT","interval":"15","limit":30})["result"]["list"]
   rows=list(reversed(data))
   now_ms=int(now().timestamp()*1000)
-  rows=[x for x in rows if int(x[0])+300000<=now_ms]
+  rows=[x for x in rows if int(x[0])+900000<=now_ms]
   parsed=[{"high":float(x[2]),"low":float(x[3]),"close":float(x[4])} for x in rows]
  except Exception as exc:
   errors.append("Bybit: "+str(exc)[:100])
   try:
-   payload=get_json("https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=5m&limit=30")
+   payload=get_json("https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=15m&limit=30")
    parsed=[{"high":float(x[2]),"low":float(x[3]),"close":float(x[4])} for x in reversed(payload["data"]) if x[8]=="1"]
   except Exception as exc2:
    errors.append("OKX: "+str(exc2)[:100]);parsed=[]
  if len(parsed)<16:
-  return {"atr_5m_pct":None,"latest_range_atr_ratio":None,"volatility_status":"UNVERIFIED",
-          "volatility_error":"; ".join(errors) or "Insufficient completed 5m Futures candles"}
+  return {"atr_15m_pct":None,"latest_range_atr_ratio":None,"volatility_status":"UNVERIFIED",
+          "volatility_error":"; ".join(errors) or "Insufficient completed 15m Futures candles"}
  tr=[]
  for prev,cur in zip(parsed[:-1],parsed[1:]):
   tr.append(max(cur["high"]-cur["low"],abs(cur["high"]-prev["close"]),abs(cur["low"]-prev["close"])))
@@ -157,7 +157,7 @@ def volatility_metrics():
  ratio=(parsed[-1]["high"]-parsed[-1]["low"])/atr_value if atr_value else None
  atr_pct=atr_value/price*100 if atr_value and price else None
  blocked=atr_pct is None or atr_pct>=0.45 or (ratio is not None and ratio>=2.5)
- return {"atr_5m_pct":round(atr_pct,5) if atr_pct is not None else None,
+ return {"atr_15m_pct":round(atr_pct,5) if atr_pct is not None else None,
          "latest_range_atr_ratio":round(ratio,3) if ratio is not None else None,
          "volatility_status":"HIGH" if blocked and atr_pct is not None else "UNVERIFIED" if atr_pct is None else "NORMAL",
          "volatility_source":"Bybit/OKX completed BTC perpetual 5m candles"}
@@ -260,11 +260,11 @@ def update_prediction_performance():
  save_json(path,data)
 
 def score_signal(m,paused):
- funding=m["funding_rate"];oi=m["oi_change_5m_pct"];book=m["orderbook_imbalance"];cvd=m["cvd_proxy"];taker=m["taker_buy_ratio"]
+ funding=m["funding_rate"];oi=m["oi_change_15m_pct"];book=m["orderbook_imbalance"];cvd=m["cvd_proxy"];taker=m["taker_buy_ratio"]
  long_crowded=funding>0.0005 and oi is not None and oi>0.5;short_crowded=funding< -0.0005 and oi is not None and oi>0.5
  if paused:return "WAIT","News safety pause active (minimum 30 minutes)"
  if m.get("volatility_status") != "NORMAL":return "WAIT","Post-news/market volatility not verified as normal; entries remain blocked"
- if m.get("atr_5m_pct") is not None and (m.get("atr_5m_pct") >= 0.45 or (m.get("latest_range_atr_ratio") or 0) >= 2.5):return "WAIT","5m volatility remains elevated after the news lock; waiting for normalization"
+ if m.get("atr_15m_pct") is not None and (m.get("atr_15m_pct") >= 0.45 or (m.get("latest_range_atr_ratio") or 0) >= 2.5):return "WAIT","15m volatility remains elevated after the news lock; waiting for normalization"
  if cvd>0.08 and taker>0.53 and book>0.03 and not long_crowded:return "LONG","Positive taker flow, CVD and order-book imbalance"
  if cvd< -0.08 and taker<0.47 and book< -0.03 and not short_crowded:return "SHORT","Negative taker flow, CVD and order-book imbalance"
  return "WAIT","Derivatives flow is mixed or squeeze/crowding filters are active"
@@ -274,7 +274,7 @@ def main():
  # consecutive cached public OI samples with a 4-12 minute interval.
  oi_now=m.get("open_interest")
  if oi_now is not None:
-  if m.get("oi_change_5m_pct") is not None:
+  if m.get("oi_change_15m_pct") is not None:
    state["oi_sample"]={"value":float(oi_now),"time":current.isoformat()}
    m["oi_change_source"]="OKX 5-minute OI history"
   else:
@@ -283,20 +283,20 @@ def main():
     prev_value=float(prev.get("value"));prev_time=datetime.fromisoformat(prev.get("time"))
     age=(current-prev_time).total_seconds()
     if 240<=age<=720 and prev_value:
-     m["oi_change_5m_pct"]=(float(oi_now)-prev_value)/prev_value*100
+     m["oi_change_15m_pct"]=(float(oi_now)-prev_value)/prev_value*100
      m["oi_change_sample_age_seconds"]=round(age,1)
      m["oi_change_source"]="Consecutive public OI samples"
      state["oi_sample"]={"value":float(oi_now),"time":current.isoformat()}
     elif age<240:
-     m["oi_change_5m_pct"]=None
+     m["oi_change_15m_pct"]=None
      m["oi_note"]="Waiting for the existing OI baseline to reach 4 minutes"
      # Preserve the earlier baseline through frequent workflow triggers.
     else:
-     m["oi_change_5m_pct"]=None
+     m["oi_change_15m_pct"]=None
      m["oi_note"]="Old OI baseline expired; collecting a fresh sample"
      state["oi_sample"]={"value":float(oi_now),"time":current.isoformat()}
    except Exception:
-    m["oi_change_5m_pct"]=None
+    m["oi_change_15m_pct"]=None
     m["oi_note"]="Collecting first OI baseline sample"
     state["oi_sample"]={"value":float(oi_now),"time":current.isoformat()}
 
