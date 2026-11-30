@@ -488,7 +488,22 @@ def research(rows, params=None):
          "strategy_mode": "rsi_reversal", "rsi_oversold": low, "rsi_overbought": high}
         for low, high in ((20,80),(25,75),(30,70))
     ]
+    # Seven-part upgrade: compare a small, pre-registered exit-profile set
+    # on training data only. Each symbol runs its own selection; no shared
+    # coin parameters and no OOS/holdout tuning.
+    exit_profiles = [
+        {"exit_profile":"baseline","stop_atr":params["stop_atr"],"trail_atr":params["trail_atr"],
+         "reward_risk":params["reward_risk"],"max_hold_bars":params["max_hold_bars"]},
+        {"exit_profile":"tight_risk","stop_atr":1.25,"trail_atr":1.50,"reward_risk":1.50,"max_hold_bars":16},
+        {"exit_profile":"balanced_runner","stop_atr":1.50,"trail_atr":2.00,"reward_risk":2.10,"max_hold_bars":24},
+        {"exit_profile":"wide_trend","stop_atr":1.75,"trail_atr":2.50,"reward_risk":2.10,"max_hold_bars":32},
+    ]
+    expanded_candidates = []
     for candidate in candidate_configs:
+        for profile in exit_profiles:
+            expanded_candidates.append({**candidate, **profile,
+                "strategy": f'{candidate["strategy"]}__{profile["exit_profile"]}'})
+    for candidate in expanded_candidates:
         candidate_params = {**params, **candidate}
         train = _simulate(rows, 60, training_end, candidate_params)
         # Training is used only to rank candidates, not to demand a profitable
@@ -499,7 +514,12 @@ def research(rows, params=None):
                                     "training": train, "eligible_for_oos": eligible,
                                     "range_deviation_atr": candidate.get("range_deviation_atr"),
                                     "rsi_oversold": candidate.get("rsi_oversold"),
-                                    "rsi_overbought": candidate.get("rsi_overbought")})
+                                    "rsi_overbought": candidate.get("rsi_overbought"),
+                                    "exit_profile": candidate["exit_profile"],
+                                    "stop_atr": candidate["stop_atr"],
+                                    "trail_atr": candidate["trail_atr"],
+                                    "reward_risk": candidate["reward_risk"],
+                                    "max_hold_bars": candidate["max_hold_bars"]})
     eligible_candidates = [x for x in strategy_candidates if x["eligible_for_oos"]]
     selected_strategy = (max(eligible_candidates,
         key=lambda x: (x["training"]["profit_factor"],
@@ -510,7 +530,11 @@ def research(rows, params=None):
     if selected_strategy is not None:
         selected_candidate = next(x for x in eligible_candidates if x["strategy"] == selected_strategy)
         selected_mode = selected_candidate["strategy_mode"] if "strategy_mode" in selected_candidate else selected_strategy
-        selected_params = {**params, "strategy_mode": selected_mode}
+        selected_params = {**params, "strategy_mode": selected_mode,
+                           "stop_atr": selected_candidate["stop_atr"],
+                           "trail_atr": selected_candidate["trail_atr"],
+                           "reward_risk": selected_candidate["reward_risk"],
+                           "max_hold_bars": selected_candidate["max_hold_bars"]}
         if selected_candidate.get("range_deviation_atr") is not None:
             selected_params["range_deviation_atr"] = selected_candidate["range_deviation_atr"]
         for key in ("rsi_oversold", "rsi_overbought"):
@@ -551,9 +575,11 @@ def research(rows, params=None):
           "selection_data":"First 50% chronological training segment only; candidates need at least 30 training trades and are ranked by training profit factor, net return and drawdown. Positive training return is not a precondition; later folds are untouched OOS tests and retain the strict profitability gate.",
           "candidates":strategy_candidates,
           "selected_strategy":selected_strategy,
+          "selected_exit_profile": (selected_candidate.get("exit_profile") if selected_strategy is not None else None),
+          "selected_parameters": ({k:selected_candidate[k] for k in ("stop_atr","trail_atr","reward_risk","max_hold_bars")} if selected_strategy is not None else None),
           "out_of_sample_folds":selected_strategy_folds,
           "strict_all_folds_pass":selected_strategy_pass,
-          "policy":"Trend, mean-reversion, breakout, HTF trend, strict-range and RSI-reversal candidates with at least 30 training trades are ranked on the first 50% training segment by profit factor, net return and drawdown; the top candidate is evaluated on all three untouched OOS folds. Training profitability is not assumed and the unchanged strict OOS gate is never relaxed. No holdout retuning or forced PASS."
+          "policy":"Each coin independently ranks trend, mean-reversion, breakout, HTF trend, strict-range and RSI-reversal strategy candidates crossed with four pre-registered exit profiles on the first 50% training segment; the selected strategy and exit profile are evaluated on all three untouched OOS folds. Adaptive regime classification is separately compared against baseline on identical folds. Training profitability is not assumed and the unchanged strict OOS gate is never relaxed. No holdout retuning or forced PASS."
         },
         "regime_classifier_experiment":{
           "purpose":"Compare fixed baseline thresholds with a volatility-scaled causal trend threshold",
