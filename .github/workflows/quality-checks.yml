@@ -53,4 +53,4 @@ jobs:
           python -m py_compile market_data.py signal_engine.py paper_trader.py institutional_intelligence.py advanced_modules.py news_guard.py exchange_compare.py liquidation_monitor.py live_runner.py runner_safety.py
 
       - name: Run active signal and data safety tests (profitability research retired)
-        run: python -m unittest tests.test_signal_engine tests.test_five_coin_15m_pipeline tests.test_feed_health tests.test_derivatives_data_provenance tests.test_derivatives_freshness tests.test_orderbook_imbalance tests.test_multi_market_scanner tests.test_news_guard tests.test_liquidation_cluster_analyzer tests.test_whale_flow_analyzer tests.test_runner_safety -v
+        run: python -m unittest tests.test_signal_engine tests.test_market_data_hosts tests.test_five_coin_15m_pipeline tests.test_feed_health tests.test_derivatives_data_provenance tests.test_derivatives_freshness tests.test_orderbook_imbalance tests.test_multi_market_scanner tests.test_news_guard tests.test_liquidation_cluster_analyzer tests.test_whale_flow_analyzer tests.test_runner_safety -v
