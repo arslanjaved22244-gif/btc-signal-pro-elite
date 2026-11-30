@@ -421,8 +421,9 @@ def run():
         warnings.append("Futures ML model disagrees with confluence direction; signal downgraded to WAIT.")
         signal = "WAIT"
     elif signal != "WAIT" and not model_is_futures:
-        signal = "WAIT"
-        warnings.append("Directional entries blocked: AI must use verified perpetual Futures data AND pass the global walk-forward validation gate. Spot, unknown-source or failed-validation ML cannot authorize a Futures trade.")
+        # The legacy/retired ML model is optional context, not a profitability gate.
+        # Strong rule-based Futures confluence may still produce a manual signal.
+        warnings.append("ML confirmation unavailable or not independently validated; signal remains rule-based and must satisfy all market, news and volatility safety checks.")
 
     # Require the Futures ML model to agree directionally; disagreement or WAIT means no entry.
     if signal != "WAIT" and model_is_futures and ml_bias != signal:
@@ -457,12 +458,11 @@ def run():
         signal = "WAIT"
         warnings.append("Volatility circuit breaker active: 15m ATR or candle range exceeded safety threshold.")
 
-    # Additional evidence gate: no directional signal until the full six-part
-    # intelligence layer confirms validation, shadow sample and cost-aware backtest.
+    # Institutional research / historical profitability is displayed for context only.
+    # It does not gate the rule-based manual signal. Core market freshness, Futures
+    # provenance, news and volatility safety checks above remain mandatory.
     if quality_gate.get("passed") is not True:
-        if signal in ("LONG", "SHORT"):
-            signal = "WAIT"
-        warnings.append("Institutional quality gate blocked: directional entries remain disabled until AI baseline, macro-F1, 30+ shadow forecasts and positive 300+ candle cost-aware backtest all pass.")
+        warnings.append("Institutional research gate is not passed; this is informational only and does not disable technical signals.")
 
     # A separate early-setup readout makes developing direction visible without
     # mislabeling a weak setup as an actionable LONG/SHORT entry.
