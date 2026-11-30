@@ -39,31 +39,44 @@ def request_json(path, params=None, timeout=6):
     for host in hosts:
         url = host + path + (("?" + query) if query else "")
         req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0 BTC-Signal-Pro-Elite/6.2",
-            "Accept": "application/json"
+            "User-Agent": "Mozilla/5.0 BTC-Signal-Pro-Elite/6.3",
+            "Accept": "application/json",
+            "Accept-Encoding": "identity",
+            "Connection": "close"
         })
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as response:
-                raw = response.read()
-                if not raw.strip():
-                    raise ValueError("HTTP 200 with empty response body")
-                data = json.loads(raw.decode("utf-8"))
-                if isinstance(data, dict) and "code" in data and "msg" in data:
-                    raise RuntimeError(str(data))
-                BASE = host
-                return data
-        except urllib.error.HTTPError as exc:
+        # GitHub-hosted runners have intermittently received an empty HTTP 200
+        # from Binance edge hosts. Retry that specific transient response once
+        # on the same host, then fail over to the other official USD-M hosts.
+        for attempt in range(2):
             try:
-                body = exc.read(180).decode("utf-8", errors="replace")
-            except Exception:
-                body = ""
-            errors.append(f"{host}: HTTP {exc.code}: {body[:180]}")
-            # A 403/451 can be hostname- or region-specific; continue to the
-            # remaining official USD-M hosts before declaring the feed unavailable.
-            if exc.code in (400, 401, 418):
+                with urllib.request.urlopen(req, timeout=timeout) as response:
+                    raw = response.read()
+                    if not raw.strip():
+                        raise ValueError("HTTP 200 with empty response body")
+                    data = json.loads(raw.decode("utf-8"))
+                    if isinstance(data, dict) and "code" in data and "msg" in data:
+                        raise RuntimeError(str(data))
+                    BASE = host
+                    return data
+            except urllib.error.HTTPError as exc:
+                try:
+                    body = exc.read(180).decode("utf-8", errors="replace")
+                except Exception:
+                    body = ""
+                errors.append(f"{host}: HTTP {exc.code}: {body[:180]}")
+                if exc.code in (400, 401, 418):
+                    break
+                # Retry only transient gateway/rate-limit responses once.
+                if attempt == 0 and exc.code in (429, 500, 502, 503, 504):
+                    time.sleep(0.25)
+                    continue
                 break
-        except Exception as exc:
-            errors.append(f"{host}: {type(exc).__name__}: {str(exc)[:180]}")
+            except Exception as exc:
+                errors.append(f"{host}: {type(exc).__name__}: {str(exc)[:180]}")
+                if attempt == 0 and isinstance(exc, (ValueError, TimeoutError, urllib.error.URLError)):
+                    time.sleep(0.25)
+                    continue
+                break
     raise RuntimeError("Binance USD-M REST unavailable; archive fallback required: " + " | ".join(errors))
 
 
