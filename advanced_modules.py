@@ -228,10 +228,27 @@ def main():
     for k,v in market.get("timeframes",{}).items():
         if v.get("ok"): tf[k]=indicators(v.get("candles",[]))
     rows=market.get("timeframes",{}).get("15m",{}).get("candles",[])
+    # Run the same frozen 15m rules independently on every required USD-M symbol.
+    # No symbol is selected or retuned using its holdout result.
+    symbol_backtests = {}
+    for symbol in ("BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT"):
+        item = market.get("symbols",{}).get(symbol,{})
+        symbol_rows = item.get("timeframes",{}).get("15m",{}).get("candles",[])
+        symbol_backtests[symbol] = backtest(symbol_rows)
     result={"generated_at":datetime.now(timezone.utc).isoformat(),"timeframe_indicators":tf,
             "backtest_15m":backtest(rows),"cost_stress_15m":cost_stress_test(rows),
+            "five_symbol_frozen_rule_backtests_15m":symbol_backtests,
+            "five_symbol_gate_summary":{
+                "symbols_tested":len(symbol_backtests),
+                "symbols_with_completed_holdout":sum(1 for x in symbol_backtests.values() if x.get("status")=="COMPLETED"),
+                "symbols_passing_profitability_gate":sum(1 for x in symbol_backtests.values() if x.get("profitability_gate",{}).get("status")=="PASS"),
+                "method":"Same fixed EMA50/EMA200 plus MACD rules and cost assumptions on each symbol; no holdout tuning.",
+                "warning":"Independent symbol tests are not a combined portfolio backtest. A PASS on one symbol does not validate another."
+            },
             "risk_10x":risk_calc(signal,eq),
             "execution":"MANUAL_ONLY_NO_ORDERS"}
     with open("advanced_metrics.json","w",encoding="utf-8") as f: json.dump(result,f,indent=2)
-    print(json.dumps({"indicators":list(tf),"backtest":result["backtest_15m"],"risk":result["risk_10x"]},indent=2))
+    print(json.dumps({"indicators":list(tf),"backtest":result["backtest_15m"],
+                      "five_symbol_gate_summary":result["five_symbol_gate_summary"],
+                      "risk":result["risk_10x"]},indent=2))
 if __name__=="__main__": main()
