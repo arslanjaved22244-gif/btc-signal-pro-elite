@@ -6,6 +6,28 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 
+def _rsi(values, period=14):
+    """Causal Wilder RSI; each output uses only values through that index."""
+    out = [None] * len(values)
+    if len(values) <= period:
+        return out
+    gains, losses = [], []
+    for i in range(1, len(values)):
+        change = float(values[i]) - float(values[i-1])
+        gains.append(max(change, 0.0))
+        losses.append(max(-change, 0.0))
+        if i == period:
+            avg_gain = sum(gains[-period:]) / period
+            avg_loss = sum(losses[-period:]) / period
+        elif i > period:
+            avg_gain = (avg_gain * (period - 1) + gains[-1]) / period
+            avg_loss = (avg_loss * (period - 1) + losses[-1]) / period
+        else:
+            continue
+        out[i] = 100.0 if avg_loss == 0 else 100.0 - 100.0 / (1.0 + avg_gain / avg_loss)
+    return out
+
+
 def _ema(values, period):
     alpha = 2.0 / (period + 1.0)
     out = []
@@ -165,23 +187,25 @@ def build_features(rows, regime_mode="baseline"):
             volume_ratio[i] = float(rows[i]["volume"]) / avg_volume if avg_volume > 0 else 0.0
     htf_4h = _completed_htf_bias(rows, 16)
     htf_1d = _completed_htf_bias(rows, 96)
+    rsi = _rsi(closes, 14)
     return {"fast":fast,"slow":slow,"atr":atr,"regime":regimes,"vwap":vwap,
             "taker_delta":delta,"channel_high":channel_high,"channel_low":channel_low,
-            "volume_ratio":volume_ratio,"htf_4h":htf_4h,"htf_1d":htf_1d}
+            "volume_ratio":volume_ratio,"rsi":rsi,"htf_4h":htf_4h,"htf_1d":htf_1d}
 
 
 def select_strategy(regime, fast, slow, close, vwap, taker_delta,
                     atr=None, open_price=None, previous_close=None,
                     strategy_mode="ensemble", breakout_high=None, breakout_low=None,
                     volume_ratio=None, htf_4h=0, htf_1d=0,
-                    range_deviation_atr=None):
+                    range_deviation_atr=None, rsi_value=None,
+                    rsi_oversold=25.0, rsi_overbought=75.0):
     """Causal strategy variants; entries are evaluated at close and filled next open."""
     if strategy_mode == "htf_trend":
         strategy_mode = "trend"
         htf_confirmed = True
     else:
         htf_confirmed = False
-    if strategy_mode not in ("ensemble", "trend", "mean_reversion", "breakout", "range_strict"):
+    if strategy_mode not in ("ensemble", "trend", "mean_reversion", "breakout", "range_strict", "rsi_reversal"):
         raise ValueError("Unknown strategy_mode")
     if strategy_mode in ("ensemble", "trend"):
         if regime == "TRENDING_UP" and fast > slow and close > vwap and (not htf_confirmed or (htf_4h == 1 and htf_1d == 1)):
@@ -200,6 +224,12 @@ def select_strategy(regime, fast, slow, close, vwap, taker_delta,
                 return 1, "RANGE_PRICE_LONG"
             if close > vwap + deviation and close < open_price and close < previous_close:
                 return -1, "RANGE_PRICE_SHORT"
+    if strategy_mode == "rsi_reversal" and rsi_value is not None and open_price is not None and previous_close is not None:
+        # Extreme RSI plus two-candle price reversal; no intrabar lookahead.
+        if rsi_value <= rsi_oversold and close > open_price and close > previous_close:
+            return 1, "RSI_REVERSAL_LONG"
+        if rsi_value >= rsi_overbought and close < open_price and close < previous_close:
+            return -1, "RSI_REVERSAL_SHORT"
     if strategy_mode == "range_strict" and regime == "RANGE":
         # Extreme VWAP dislocation plus a confirmed reversal candle.
         # Unlike the legacy range rule, taker flow alone cannot trigger entry.
@@ -286,7 +316,7 @@ def _simulate(rows, start, end, params):
     current_day = None
     day_start_equity = equity
     regime_counts = {k: 0 for k in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN")}
-    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT","RANGE_STRICT_LONG","RANGE_STRICT_SHORT","BREAKOUT_VOLUME_LONG","BREAKOUT_VOLUME_SHORT")}
+    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT","RANGE_STRICT_LONG","RANGE_STRICT_SHORT","RSI_REVERSAL_LONG","RSI_REVERSAL_SHORT","BREAKOUT_VOLUME_LONG","BREAKOUT_VOLUME_SHORT")}
     taker_flow_bars = 0
     no_signal_bars = 0
 
@@ -312,7 +342,10 @@ def _simulate(rows, start, end, params):
             breakout_high=f["channel_high"][i], breakout_low=f["channel_low"][i],
             volume_ratio=f["volume_ratio"][i],
             htf_4h=f["htf_4h"][i], htf_1d=f["htf_1d"][i],
-            range_deviation_atr=params.get("range_deviation_atr"))
+            range_deviation_atr=params.get("range_deviation_atr"),
+            rsi_value=f["rsi"][i],
+            rsi_oversold=params.get("rsi_oversold",25.0),
+            rsi_overbought=params.get("rsi_overbought",75.0))
         if side:
             signal_counts[strategy] = signal_counts.get(strategy, 0) + 1
         else:
@@ -450,6 +483,10 @@ def research(rows, params=None):
         {"strategy": f"range_strict_{threshold:.2f}atr",
          "strategy_mode": "range_strict", "range_deviation_atr": threshold}
         for threshold in (0.75, 1.00, 1.25, 1.50)
+    ] + [
+        {"strategy": f"rsi_reversal_{low}_{high}",
+         "strategy_mode": "rsi_reversal", "rsi_oversold": low, "rsi_overbought": high}
+        for low, high in ((20,80),(25,75),(30,70))
     ]
     for candidate in candidate_configs:
         candidate_params = {**params, **candidate}
@@ -459,7 +496,9 @@ def research(rows, params=None):
                     and train["max_drawdown_pct"] < 15)
         strategy_candidates.append({"strategy": candidate["strategy"], "strategy_mode": candidate["strategy_mode"],
                                     "training": train, "eligible_for_oos": eligible,
-                                    "range_deviation_atr": candidate.get("range_deviation_atr")})
+                                    "range_deviation_atr": candidate.get("range_deviation_atr"),
+                                    "rsi_oversold": candidate.get("rsi_oversold"),
+                                    "rsi_overbought": candidate.get("rsi_overbought")})
     eligible_candidates = [x for x in strategy_candidates if x["eligible_for_oos"]]
     selected_strategy = (max(eligible_candidates,
         key=lambda x: (x["profit_factor"], x["net_return_pct"]))["strategy"]
@@ -471,6 +510,9 @@ def research(rows, params=None):
         selected_params = {**params, "strategy_mode": selected_mode}
         if selected_candidate.get("range_deviation_atr") is not None:
             selected_params["range_deviation_atr"] = selected_candidate["range_deviation_atr"]
+        for key in ("rsi_oversold", "rsi_overbought"):
+            if selected_candidate.get(key) is not None:
+                selected_params[key] = selected_candidate[key]
         for number, (a, b) in enumerate(bounds, 1):
             test_start = a + embargo
             if b - test_start < 50:
@@ -494,6 +536,7 @@ def research(rows, params=None):
           "2_entry_engine":"EMA/VWAP trend continuation; range uses taker-flow fade when verified, otherwise VWAP-deviation plus bullish/bearish candle reversal; high-volatility and unknown regimes abstain",
           "2b_higher_timeframe_experiment":"Optional htf_trend candidate requires completed UTC 4H and 1D EMA20/EMA50 biases to agree with the 15m trend; partial HTF candles are never used.",
           "2c_strict_range_experiment":"New range_strict candidates require a configurable 0.75-1.50 ATR VWAP dislocation plus a reversal candle; taker-flow alone cannot trigger an entry. Threshold is selected on the first 50% training segment only.",
+          "2d_rsi_reversal_experiment":"Causal Wilder RSI(14) extreme-zone reversal candidates (20/80, 25/75, 30/70) require a confirmed two-candle reversal; thresholds are selected on training data only.",
           "3_exit_engine":"ATR initial stop, prior-bar ATR trailing stop, partial target, time exit and reversal exit; conservative intrabar ordering",
           "4_execution_costs":"Round-trip fees, spread, slippage, funding accrual and delay penalty",
           "5_optimizer":"Pre-registered configuration with separate LONG/SHORT, regime and strategy attribution; no holdout retuning",
@@ -507,7 +550,7 @@ def research(rows, params=None):
           "selected_strategy":selected_strategy,
           "out_of_sample_folds":selected_strategy_folds,
           "strict_all_folds_pass":selected_strategy_pass,
-          "policy":"Trend, mean-reversion, breakout, HTF trend and strict-range candidates are selected only on the first 50% training segment; each selected candidate is evaluated on all three untouched OOS folds. No holdout retuning or forced PASS."
+          "policy":"Trend, mean-reversion, breakout, HTF trend, strict-range and RSI-reversal candidates are selected only on the first 50% training segment; each selected candidate is evaluated on all three untouched OOS folds. No holdout retuning or forced PASS."
         },
         "regime_classifier_experiment":{
           "purpose":"Compare fixed baseline thresholds with a volatility-scaled causal trend threshold",
