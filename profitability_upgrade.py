@@ -173,14 +173,15 @@ def build_features(rows, regime_mode="baseline"):
 def select_strategy(regime, fast, slow, close, vwap, taker_delta,
                     atr=None, open_price=None, previous_close=None,
                     strategy_mode="ensemble", breakout_high=None, breakout_low=None,
-                    volume_ratio=None, htf_4h=0, htf_1d=0):
+                    volume_ratio=None, htf_4h=0, htf_1d=0,
+                    range_deviation_atr=None):
     """Causal strategy variants; entries are evaluated at close and filled next open."""
     if strategy_mode == "htf_trend":
         strategy_mode = "trend"
         htf_confirmed = True
     else:
         htf_confirmed = False
-    if strategy_mode not in ("ensemble", "trend", "mean_reversion", "breakout"):
+    if strategy_mode not in ("ensemble", "trend", "mean_reversion", "breakout", "range_strict"):
         raise ValueError("Unknown strategy_mode")
     if strategy_mode in ("ensemble", "trend"):
         if regime == "TRENDING_UP" and fast > slow and close > vwap and (not htf_confirmed or (htf_4h == 1 and htf_1d == 1)):
@@ -199,6 +200,19 @@ def select_strategy(regime, fast, slow, close, vwap, taker_delta,
                 return 1, "RANGE_PRICE_LONG"
             if close > vwap + deviation and close < open_price and close < previous_close:
                 return -1, "RANGE_PRICE_SHORT"
+    if strategy_mode == "range_strict" and regime == "RANGE":
+        # Extreme VWAP dislocation plus a confirmed reversal candle.
+        # Unlike the legacy range rule, taker flow alone cannot trigger entry.
+        if atr is not None and atr > 0 and open_price is not None and previous_close is not None:
+            deviation = (range_deviation_atr if range_deviation_atr is not None else 1.0) * atr
+            if (close < vwap - deviation and close > open_price
+                    and close > previous_close
+                    and (taker_delta is None or taker_delta >= 0.0)):
+                return 1, "RANGE_STRICT_LONG"
+            if (close > vwap + deviation and close < open_price
+                    and close < previous_close
+                    and (taker_delta is None or taker_delta <= 0.0)):
+                return -1, "RANGE_STRICT_SHORT"
     if strategy_mode in ("ensemble", "breakout") and regime not in ("HIGH_VOLATILITY", "UNKNOWN"):
         if breakout_high is not None and close > breakout_high and (volume_ratio or 0) >= 1.20:
             return 1, "BREAKOUT_VOLUME_LONG"
@@ -272,7 +286,7 @@ def _simulate(rows, start, end, params):
     current_day = None
     day_start_equity = equity
     regime_counts = {k: 0 for k in ("TRENDING_UP","TRENDING_DOWN","RANGE","HIGH_VOLATILITY","UNKNOWN")}
-    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT","BREAKOUT_VOLUME_LONG","BREAKOUT_VOLUME_SHORT")}
+    signal_counts = {k: 0 for k in ("TREND_VWAP_LONG","TREND_VWAP_SHORT","RANGE_FLOW_LONG","RANGE_FLOW_SHORT","RANGE_PRICE_LONG","RANGE_PRICE_SHORT","RANGE_STRICT_LONG","RANGE_STRICT_SHORT","BREAKOUT_VOLUME_LONG","BREAKOUT_VOLUME_SHORT")}
     taker_flow_bars = 0
     no_signal_bars = 0
 
@@ -297,7 +311,8 @@ def _simulate(rows, start, end, params):
             strategy_mode=params.get("strategy_mode", "ensemble"),
             breakout_high=f["channel_high"][i], breakout_low=f["channel_low"][i],
             volume_ratio=f["volume_ratio"][i],
-            htf_4h=f["htf_4h"][i], htf_1d=f["htf_1d"][i])
+            htf_4h=f["htf_4h"][i], htf_1d=f["htf_1d"][i],
+            range_deviation_atr=params.get("range_deviation_atr"))
         if side:
             signal_counts[strategy] = signal_counts.get(strategy, 0) + 1
         else:
@@ -428,19 +443,34 @@ def research(rows, params=None):
     # Choose a strategy family on the first 50% training segment only.
     training_end = int(n * 0.50)
     strategy_candidates = []
-    for mode in ("trend", "mean_reversion", "breakout", "htf_trend"):
-        train = _simulate(rows, 60, training_end, {**params, "strategy_mode": mode})
+    candidate_configs = [
+        {"strategy": mode, "strategy_mode": mode}
+        for mode in ("trend", "mean_reversion", "breakout", "htf_trend")
+    ] + [
+        {"strategy": f"range_strict_{threshold:.2f}atr",
+         "strategy_mode": "range_strict", "range_deviation_atr": threshold}
+        for threshold in (0.75, 1.00, 1.25, 1.50)
+    ]
+    for candidate in candidate_configs:
+        candidate_params = {**params, **candidate}
+        train = _simulate(rows, 60, training_end, candidate_params)
         eligible = (train["trades"] >= 30 and train["net_return_pct"] > 0
-                    and train["profit_factor"] > 1.0)
-        strategy_candidates.append({"strategy": mode, "training": train,
-                                    "eligible_for_oos": eligible})
+                    and train["profit_factor"] > 1.0
+                    and train["max_drawdown_pct"] < 15)
+        strategy_candidates.append({"strategy": candidate["strategy"], "training": train,
+                                    "eligible_for_oos": eligible,
+                                    "range_deviation_atr": candidate.get("range_deviation_atr")})
     eligible_candidates = [x for x in strategy_candidates if x["eligible_for_oos"]]
     selected_strategy = (max(eligible_candidates,
         key=lambda x: (x["profit_factor"], x["net_return_pct"]))["strategy"]
         if eligible_candidates else None)
     selected_strategy_folds = []
     if selected_strategy is not None:
-        selected_params = {**params, "strategy_mode": selected_strategy}
+        selected_candidate = next(x for x in eligible_candidates if x["strategy"] == selected_strategy)
+        selected_mode = selected_candidate["strategy_mode"] if "strategy_mode" in selected_candidate else selected_strategy
+        selected_params = {**params, "strategy_mode": selected_mode}
+        if selected_candidate.get("range_deviation_atr") is not None:
+            selected_params["range_deviation_atr"] = selected_candidate["range_deviation_atr"]
         for number, (a, b) in enumerate(bounds, 1):
             test_start = a + embargo
             if b - test_start < 50:
@@ -463,6 +493,7 @@ def research(rows, params=None):
           "1_regime_detection":"Causal trend-up/trend-down/range/high-volatility classification",
           "2_entry_engine":"EMA/VWAP trend continuation; range uses taker-flow fade when verified, otherwise VWAP-deviation plus bullish/bearish candle reversal; high-volatility and unknown regimes abstain",
           "2b_higher_timeframe_experiment":"Optional htf_trend candidate requires completed UTC 4H and 1D EMA20/EMA50 biases to agree with the 15m trend; partial HTF candles are never used.",
+          "2c_strict_range_experiment":"New range_strict candidates require a configurable 0.75-1.50 ATR VWAP dislocation plus a reversal candle; taker-flow alone cannot trigger an entry. Threshold is selected on the first 50% training segment only.",
           "3_exit_engine":"ATR initial stop, prior-bar ATR trailing stop, partial target, time exit and reversal exit; conservative intrabar ordering",
           "4_execution_costs":"Round-trip fees, spread, slippage, funding accrual and delay penalty",
           "5_optimizer":"Pre-registered configuration with separate LONG/SHORT, regime and strategy attribution; no holdout retuning",
@@ -476,7 +507,7 @@ def research(rows, params=None):
           "selected_strategy":selected_strategy,
           "out_of_sample_folds":selected_strategy_folds,
           "strict_all_folds_pass":selected_strategy_pass,
-          "policy":"No candidate is selected unless training eligibility is met. No holdout retuning or forced PASS."
+          "policy":"Trend, mean-reversion, breakout, HTF trend and strict-range candidates are selected only on the first 50% training segment; each selected candidate is evaluated on all three untouched OOS folds. No holdout retuning or forced PASS."
         },
         "regime_classifier_experiment":{
           "purpose":"Compare fixed baseline thresholds with a volatility-scaled causal trend threshold",
