@@ -64,7 +64,10 @@ def request_json(path, params=None, timeout=6):
                 except Exception:
                     body = ""
                 errors.append(f"{host}: HTTP {exc.code}: {body[:180]}")
-                if exc.code in (400, 401, 418):
+                # HTTP 451 is a policy/eligibility restriction, not a transient
+                # edge failure. Trying sibling hosts cannot fix it and only
+                # wastes the scheduled runner window; preserve the exact cause.
+                if exc.code in (400, 401, 418, 451):
                     break
                 # Retry only transient gateway/rate-limit responses once.
                 if attempt == 0 and exc.code in (429, 500, 502, 503, 504):
