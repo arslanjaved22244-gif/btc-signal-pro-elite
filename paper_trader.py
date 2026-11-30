@@ -45,7 +45,7 @@ def assess_venue_alignment(ai, market, market_price, market_candle_time):
         skew_minutes = abs(ai_time - market_time) / 60000.0
     except (TypeError, ValueError):
         return {"compatible": False, "type": "BLOCKED",
-                "reason": "Shadow scoring requires valid AI and market prices plus 115m candle timestamps."}
+                "reason": "Shadow scoring requires valid AI and market prices plus 15m candle timestamps."}
     compatible = (basis_pct <= MAX_CROSS_VENUE_BASIS_PCT and
                   skew_minutes <= MAX_CROSS_VENUE_CANDLE_SKEW_MINUTES)
     return {
