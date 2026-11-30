@@ -15,7 +15,7 @@ def candles(n=900):
         op = price
         price += drift
         rows.append({
-            "time": 1700000000000 + i * 900000,
+            "time": 1699999200000 + i * 900000,
             "open": op, "high": max(op, price) + 12,
             "low": min(op, price) - 12, "close": price,
             "volume": 100 + i % 7,
