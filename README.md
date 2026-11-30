@@ -10,11 +10,11 @@ The strategy and model inputs are restricted to these three timeframes:
 - **4H:** UTC aggregation from exactly 16 complete 15m candles.
 - **1D:** UTC aggregation from exactly 96 complete 15m candles.
 
-The five-symbol history set is BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT and XRPUSDT. Partial aggregation groups, missing intervals and incomplete candles are excluded. No 5m or 1h candles are used as strategy/model inputs.
+The five-symbol history set is BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT and XRPUSDT. Partial aggregation groups, missing intervals and incomplete candles are excluded. The only strategy/model candle inputs are native 15m and UTC-aggregated 4H/1D.
 
 ## Migration status
 
-The previous legacy AI model source, trained weights, inference path and 5m-based research components have been removed from the active repository. No 5m candle data is fetched, stored, trained on or used as strategy/model input. Directional ML confirmation remains disabled until a replacement is independently trained and validated on the exact 15m / UTC 4H / UTC 1D schema.
+The previous legacy AI model source, trained weights, inference path and obsolete research components have been removed from the active repository. Directional ML confirmation remains disabled until a replacement is independently trained and validated on the exact 15m / UTC 4H / UTC 1D schema.
 
 GitHub-hosted runners receive HTTP 451 from Binance Futures REST in the runner region. Historical candles can be retrieved from Binance's official USD-M public archive, but archive-only data is not live-fresh. Such snapshots are marked **DEGRADED**; signal and paper-trading gates remain **WAIT** until live-fresh data and required validation are available. Historical coverage is not proof of profitability.
 
@@ -41,7 +41,7 @@ This is an installable web app (PWA), not an App Store listing. The app shell ca
 - Five-coin historical candle coverage and a separate broader-market research scanner.
 - Manual-only risk references. No exchange account connection, API keys or automated orders.
 
-Rolling 1m/5m/15m labels, where shown for trade counts or liquidation counts, refer to elapsed-time sampling windows—not candle timeframes or strategy inputs.
+Trade-flow and liquidation summaries use 15m/1H rolling observation windows; they are not candle inputs.
 
 ## Research and safety limitations
 
