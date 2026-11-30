@@ -570,7 +570,8 @@ def research(rows, params=None):
           "6_validation":"Three chronological unseen folds with max-hold purge/embargo",
           "7_risk_engine":"Daily loss lockout, consecutive-loss lockout and drawdown risk reduction"},
         "cost_assumptions":{k:params[k] for k in ("fee_bps","spread_bps","slippage_bps","funding_bps_per_8h","delay_bps","bar_minutes")},
-        "folds":folds,
+        "baseline_folds":folds,
+        "folds":(selected_strategy_folds if selected_strategy is not None else folds),
         "strategy_selection_experiment":{
           "selection_data":"First 50% chronological training segment only; candidates need at least 30 training trades and are ranked by training profit factor, net return and drawdown. Positive training return is not a precondition; later folds are untouched OOS tests and retain the strict profitability gate.",
           "candidates":strategy_candidates,
