@@ -44,9 +44,13 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
                 "counts": {"15m": 100, "4h": 25, "1d": 4}
             }
 
-        with patch.object(MODULE, "datetime", FixedDateTime), \\
-             patch.object(MODULE, "_collect_symbol_history", side_effect=fake_history), \\
-             patch.object(MODULE, "safe_fetch", return_value={"ok": False, "data": None}):
+        with (
+            patch.object(MODULE, "datetime", FixedDateTime),
+            patch.object(MODULE, "_collect_symbol_history", side_effect=fake_history),
+            patch.object(MODULE, "safe_fetch", return_value={"ok": False, "data": None}),
+        ):
+            result = MODULE.collect()
+
             result = MODULE.collect()
 
         self.assertEqual(set(result["symbols"]), set(MODULE.SYMBOLS))
