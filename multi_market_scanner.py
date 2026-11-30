@@ -15,21 +15,21 @@ SPOT_MIN_QUOTE_VOLUME = 1_000_000.0
 FUTURES_MIN_QUOTE_VOLUME = 5_000_000.0
 INTERVAL = "15m"
 CANDLE_LIMIT = 250
-WORKERS = 8
+WORKERS = 12
 MAX_LARGE_TRADE_FLOW_SYMBOLS = 100
 OUTPUT = "scanner_results.json"
 
 
-def get_json(bases, path, params=None, timeout=18):
+def get_json(bases, path, params=None, timeout=8):
     query = urllib.parse.urlencode(params or {})
     errors = []
-    # Retry each public endpoint with backoff. This helps when one Binance
-    # market API briefly returns an empty/HTML rate-limit response.
+    # Fail fast on permanent HTTP blocks (403/418/451) instead of spending
+    # several minutes retrying an endpoint that cannot serve this runner.
     for base in bases:
         url = base + path + (("?" + query) if query else "")
-        for attempt in range(3):
+        for attempt in range(2):
             req = urllib.request.Request(url, headers={
-                "User-Agent": "BTC-Signal-Pro-Elite-Multi-Market-Scanner/1.1",
+                "User-Agent": "BTC-Signal-Pro-Elite-Multi-Market-Scanner/1.2",
                 "Accept": "application/json",
                 "Cache-Control": "no-cache",
                 "Connection": "close",
@@ -40,15 +40,24 @@ def get_json(bases, path, params=None, timeout=18):
                 if not raw or not raw.strip():
                     raise ValueError(f"Empty response from {base}{path}")
                 try:
-                    return json.loads(raw.decode("utf-8"))
+                    payload = json.loads(raw.decode("utf-8"))
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                     preview = raw[:160].decode("utf-8", errors="replace")
                     raise ValueError(f"Non-JSON response from {base}{path}: {preview!r}") from exc
-            except Exception as exc:
-                errors.append(f"{base}: {type(exc).__name__}: {str(exc)[:180]}")
-                if attempt < 2:
-                    time.sleep(0.5 * (attempt + 1))
-    raise RuntimeError("All Binance endpoints failed: " + " | ".join(errors[-8:]))
+                if isinstance(payload, dict) and payload.get("code") not in (None, 0):
+                    raise ValueError(f"Binance API error from {base}{path}: {payload}")
+                return payload
+            except urllib.error.HTTPError as exc:
+                errors.append(f"{base}: HTTP {exc.code}: {str(exc.reason)[:120]}")
+                if exc.code in (400, 401, 403, 404, 418, 451):
+                    break
+                if attempt == 0:
+                    time.sleep(0.4)
+            except (TimeoutError, urllib.error.URLError, ValueError, OSError) as exc:
+                errors.append(f"{base}: {type(exc).__name__}: {str(exc)[:140]}")
+                if attempt == 0:
+                    time.sleep(0.4)
+    raise RuntimeError("All Binance endpoints failed quickly: " + " | ".join(errors[-8:]))
 
 
 def ema(values, period):
