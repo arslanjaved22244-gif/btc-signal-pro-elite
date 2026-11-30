@@ -150,6 +150,7 @@ class PaperTraderTests(unittest.TestCase):
         ai = {
             "data_source": "OKX BTC-USDT-SWAP Futures public OHLC candles",
             "data_source_by_timeframe": {"15m": "OKX BTC-USDT-SWAP Futures"},
+            "base_interval": "15m", "feature_timeframes": ["15m", "4h", "1d"],
             "symbol": "BTC/USDT", "last_price": 60000,
             "last_candle_time": now_ms - 16 * 60 * 1000
         }
