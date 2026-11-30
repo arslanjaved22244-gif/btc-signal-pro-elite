@@ -6,6 +6,10 @@ aggregated only from complete, gap-free native 15m candles.
 """
 import json
 import time
+import csv
+import io
+import zipfile
+import calendar
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -72,35 +76,126 @@ def normalized_order_book_imbalance(bids, asks, depth=20):
     return round((bid - ask) / total, 6) if total else None
 
 
-def _historical_15m(symbol, start_ms, end_ms):
-    """Download closed native 15m Binance USD-M candles by paging backwards."""
-    rows, cursor_end = [], end_ms - 1
-    while cursor_end >= start_ms:
-        raw = request_json("/fapi/v1/klines", {
-            "symbol": symbol, "interval": "15m",
-            "endTime": cursor_end, "limit": 1000
-        })
-        if not isinstance(raw, list) or not raw:
-            break
-        parsed = []
-        for r in raw:
-            stamp = int(r[0])
-            if start_ms <= stamp < end_ms and int(r[6]) < end_ms:
-                parsed.append({
-                    "time": stamp, "open": float(r[1]), "high": float(r[2]),
-                    "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
-                    "quote_volume": float(r[7]), "trades": int(r[8]),
-                    "taker_buy_base": float(r[9]), "taker_buy_quote": float(r[10])
+def _archive_rows(url):
+    """Read a Binance official public-data ZIP and return its USD-M kline rows."""
+    req = urllib.request.Request(url, headers={"User-Agent": "BTC-Signal-Pro-Elite/6.1"})
+    with urllib.request.urlopen(req, timeout=45) as response:
+        payload = response.read()
+    if not payload:
+        raise ValueError("Empty Binance Vision archive: " + url)
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        bad = archive.testzip()
+        if bad:
+            raise ValueError("Corrupt archive member: " + bad)
+        names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+        if not names:
+            raise ValueError("No CSV member in Binance Vision archive: " + url)
+        with archive.open(names[0]) as stream:
+            text_stream = io.TextIOWrapper(stream, encoding="utf-8")
+            result = []
+            for row in csv.reader(text_stream):
+                if not row or len(row) < 11:
+                    continue
+                try:
+                    stamp = int(row[0])
+                    values = [float(row[i]) for i in (1, 2, 3, 4, 5, 7, 9, 10)]
+                    trades = int(float(row[8]))
+                except (ValueError, TypeError):
+                    # Futures archives may include a column header.
+                    continue
+                result.append({
+                    "time": stamp, "open": values[0], "high": values[1],
+                    "low": values[2], "close": values[3], "volume": values[4],
+                    "close_time": int(row[6]), "quote_volume": values[5],
+                    "trades": trades, "taker_buy_base": values[6],
+                    "taker_buy_quote": values[7]
                 })
-        rows.extend(parsed)
-        oldest = int(raw[0][0])
-        next_end = oldest - 1
-        if next_end >= cursor_end:
-            raise RuntimeError(symbol + ": backwards 15m pagination did not advance")
-        cursor_end = next_end
-        time.sleep(0.08)
+    return result
+
+
+def _historical_15m_archive(symbol, start_ms, end_ms):
+    """Official Binance Vision USD-M Futures archive fallback; never uses Spot."""
+    start_date = datetime.fromtimestamp(start_ms / 1000, timezone.utc).date()
+    end_date = datetime.fromtimestamp(end_ms / 1000, timezone.utc).date()
+    month_cursor = start_date.replace(day=1)
+    rows = []
+    while month_cursor < end_date:
+        last_day = calendar.monthrange(month_cursor.year, month_cursor.month)[1]
+        next_month = (month_cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
+        monthly_url = (
+            "https://data.binance.vision/data/futures/um/monthly/klines/"
+            f"{symbol}/15m/{symbol}-15m-{month_cursor.year:04d}-{month_cursor.month:02d}.zip"
+        )
+        month_rows = None
+        if next_month <= end_date:
+            try:
+                month_rows = _archive_rows(monthly_url)
+            except Exception:
+                month_rows = None
+        if month_rows is not None:
+            rows.extend(x for x in month_rows if start_ms <= x["time"] < end_ms)
+        else:
+            day = max(start_date, month_cursor)
+            day_end = min(end_date, next_month)
+            while day < day_end:
+                daily_url = (
+                    "https://data.binance.vision/data/futures/um/daily/klines/"
+                    f"{symbol}/15m/{symbol}-15m-{day.isoformat()}.zip"
+                )
+                daily_rows = _archive_rows(daily_url)
+                rows.extend(x for x in daily_rows if start_ms <= x["time"] < end_ms)
+                day += timedelta(days=1)
+                time.sleep(0.025)
+        month_cursor = next_month
     unique = {x["time"]: x for x in rows}
     return [unique[k] for k in sorted(unique)]
+
+
+def _historical_15m(symbol, start_ms, end_ms):
+    """Fetch native 15m USD-M Futures candles; fall back to Binance's official archive."""
+    try:
+        rows, cursor_end = [], end_ms - 1
+        while cursor_end >= start_ms:
+            raw = request_json("/fapi/v1/klines", {
+                "symbol": symbol, "interval": "15m",
+                "endTime": cursor_end, "limit": 1000
+            })
+            if not isinstance(raw, list) or not raw:
+                break
+            parsed = []
+            for r in raw:
+                stamp = int(r[0])
+                if start_ms <= stamp < end_ms and int(r[6]) < end_ms:
+                    parsed.append({
+                        "time": stamp, "open": float(r[1]), "high": float(r[2]),
+                        "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
+                        "close_time": int(r[6]), "quote_volume": float(r[7]),
+                        "trades": int(r[8]), "taker_buy_base": float(r[9]),
+                        "taker_buy_quote": float(r[10])
+                    })
+            rows.extend(parsed)
+            oldest = int(raw[0][0])
+            next_end = oldest - 1
+            if next_end >= cursor_end:
+                raise RuntimeError(symbol + ": backwards 15m pagination did not advance")
+            cursor_end = next_end
+            time.sleep(0.08)
+        unique = {x["time"]: x for x in rows}
+        native = [unique[k] for k in sorted(unique)]
+        if native:
+            return native
+        raise RuntimeError("REST returned no 15m candles in requested range")
+    except Exception as rest_error:
+        try:
+            archived = _historical_15m_archive(symbol, start_ms, end_ms)
+            if archived:
+                return archived
+            raise RuntimeError("official archive returned no rows")
+        except Exception as archive_error:
+            raise RuntimeError(
+                "REST failed (" + str(rest_error)[:220] +
+                "); official Binance USD-M archive failed (" + str(archive_error)[:220] + ")"
+            ) from archive_error
 
 
 def _aggregate_utc_15m(rows, count, timeframe):
