@@ -82,6 +82,30 @@ class SevenLayerTests(unittest.TestCase):
                               atr=4, open_price=91, previous_close=89)[0],
             0
         )
+    def test_strategy_families_are_independently_selectable(self):
+        self.assertEqual(
+            M.select_strategy("TRENDING_UP", 110, 100, 120, 115, 0,
+                              strategy_mode="trend")[0], 1)
+        self.assertEqual(
+            M.select_strategy("RANGE", 100, 100, 90, 95, 0.2,
+                              strategy_mode="mean_reversion",
+                              atr=4, open_price=89, previous_close=89)[0], 1)
+        self.assertEqual(
+            M.select_strategy("TRENDING_UP", 110, 100, 120, 115, 0,
+                              strategy_mode="breakout",
+                              breakout_high=119, volume_ratio=1.5)[0], 1)
+        with self.assertRaises(ValueError):
+            M.select_strategy("RANGE", 100, 100, 90, 95, None,
+                              strategy_mode="future_peeking")
+
+    def test_breakout_channel_excludes_current_bar(self):
+        rows=M.validate(sample())
+        f=M.build_features(rows)
+        i=100
+        self.assertEqual(f["channel_high"][i], max(x["high"] for x in rows[i-20:i]))
+        self.assertEqual(f["channel_low"][i], min(x["low"] for x in rows[i-20:i]))
+        self.assertGreaterEqual(f["volume_ratio"][i], 0)
+
     def test_directional_attribution_is_separate(self):
         trades = [
             {"net": 0.02, "side": 1, "regime": "TRENDING_UP"},
