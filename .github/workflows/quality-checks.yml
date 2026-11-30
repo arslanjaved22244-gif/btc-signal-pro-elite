@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "ai_model.py/**"
       - "tests/**"
       - "advanced_modules.py"
       - "market_data.py"
@@ -57,7 +56,7 @@ jobs:
 
       - name: Compile all production modules
         run: |
-          python -m py_compile ai_model.py/ai_model.py market_data.py five_coin_profitability.py walk_forward_optimizer.py signal_engine.py paper_trader.py institutional_intelligence.py advanced_modules.py news_guard.py exchange_compare.py liquidation_monitor.py live_runner.py runner_safety.py
+          python -m py_compile market_data.py five_coin_profitability.py walk_forward_optimizer.py signal_engine.py paper_trader.py institutional_intelligence.py advanced_modules.py news_guard.py exchange_compare.py liquidation_monitor.py live_runner.py runner_safety.py
 
       - name: Run complete unit test suite
         run: python -m unittest discover -s tests -v
