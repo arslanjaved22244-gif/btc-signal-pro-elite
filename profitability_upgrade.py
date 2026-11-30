@@ -39,8 +39,12 @@ def validate(rows):
             raise ValueError("Invalid OHLCV")
         if item["high"] < max(item["open"],item["close"],item["low"]) or item["low"] > min(item["open"],item["close"]):
             raise ValueError("Invalid candle range")
-        if last is not None and stamp <= last:
-            raise ValueError("Timestamps must strictly increase")
+        # Enforce the actual strategy contract: native UTC-aligned 15m bars.
+        # Strictly increasing timestamps alone would still accept 5m/1h data or gaps.
+        if stamp % 900000 != 0:
+            raise ValueError("15m candle open times must be UTC-aligned")
+        if last is not None and stamp - last != 900000:
+            raise ValueError("15m candles must be contiguous with exactly 900000ms spacing")
         last = stamp
         clean.append({**item,"time":stamp, **({"quote_volume":float(row["quote_volume"])} if row.get("quote_volume") is not None else {}),
                       **({"taker_buy_quote":float(row["taker_buy_quote"])} if row.get("taker_buy_quote") is not None else {})})
