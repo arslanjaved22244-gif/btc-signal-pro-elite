@@ -29,7 +29,7 @@ class PaperTraderTests(unittest.TestCase):
     def write_inputs(self, candles, side="LONG"):
         market = {
             "exchange": "OKX",
-            "data_quality": {"futures_only": True, "core_timeframes_ok": True},
+            "data_quality": {"futures_only": True, "core_timeframes_ok": True, "status": "HEALTHY"},
             "timeframes": {"15m": {"candles": candles}}
         }
         with open("market_data.json", "w") as f:
