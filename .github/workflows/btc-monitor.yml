@@ -6,14 +6,10 @@ on:
       - "bot/monitor.py"
       - "liquidation_monitor.py"
       - ".github/workflows/btc-monitor.yml"
-  # Market-data completion triggers one monitor pass; a second 5-minute schedule
-  # would create duplicate publishers competing for the same main-branch lock.
+  # Keep this auxiliary monitor manually triggered; the main market-data
+  # publisher already runs the signal and data-quality pipeline. Automatically
+  # triggering a second publisher here can replace its queued concurrency run.
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - BTC Futures Market Data
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
