@@ -54,6 +54,7 @@ def build_report(market):
                 "cost_assumptions": result["cost_assumptions"],
                 "gate": result["gate"],
                 "folds": result["folds"],
+                "strategy_selection_experiment": result["strategy_selection_experiment"],
                 "regime_classifier_experiment": result["regime_classifier_experiment"],
                 "validation_design": result["validation_design"],
                 "warning": result["warning"],
