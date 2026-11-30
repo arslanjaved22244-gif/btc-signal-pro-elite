@@ -31,7 +31,7 @@ on:
       - "telegram_alerts.py"
       - ".github/workflows/market-data.yml"
   schedule:
-    - cron: "*/15 * * * *" # Best-effort scheduled snapshot; workflow-path pushes can also refresh immediately.
+    - cron: "*/15 * * * *" # Best-effort 15m snapshot; generated five-coin research report is committed with market data.
 permissions:
   contents: write
 concurrency:
