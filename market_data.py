@@ -401,9 +401,20 @@ def collect():
         )
     if not all_symbols_fresh:
         result["data_quality"]["warnings"].append("One or more required coins/timeframes are missing or not live-fresh.")
+    # Preserve public endpoint failure details so a green workflow cannot hide
+    # regional blocks, rate limits, timeouts, or malformed/empty responses.
+    result["data_quality"]["feed_diagnostics"] = {
+        key: {
+            "ok": bool(feed.get("ok")),
+            "latency_ms": feed.get("latency_ms"),
+            "error": str(feed.get("error", ""))[:300] if not feed.get("ok") else None
+        }
+        for key, feed in result["feeds"].items() if key != "liquidations"
+    }
     for key, feed in result["feeds"].items():
         if key != "liquidations" and not feed.get("ok"):
-            result["data_quality"]["warnings"].append(key + " feed unavailable.")
+            detail = str(feed.get("error", "unknown error"))[:240]
+            result["data_quality"]["warnings"].append(key + " feed unavailable: " + detail)
     return result
 
 
