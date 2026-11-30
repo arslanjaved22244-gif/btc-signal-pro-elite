@@ -122,10 +122,11 @@ def _archive_rows(url):
 def _historical_15m_archive(symbol, start_ms, end_ms):
     """Official Binance Vision USD-M Futures archive fallback; never uses Spot."""
     start_date = datetime.fromtimestamp(start_ms / 1000, timezone.utc).date()
-    end_date = datetime.fromtimestamp(end_ms / 1000, timezone.utc).date()
+    # end_ms is exclusive; include the date containing the last requested candle.
+    end_date = datetime.fromtimestamp((end_ms - 1) / 1000, timezone.utc).date()
     month_cursor = start_date.replace(day=1)
     rows = []
-    while month_cursor < end_date:
+    while month_cursor <= end_date:
         last_day = calendar.monthrange(month_cursor.year, month_cursor.month)[1]
         next_month = (month_cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
         monthly_url = (
@@ -142,7 +143,7 @@ def _historical_15m_archive(symbol, start_ms, end_ms):
             rows.extend(x for x in month_rows if start_ms <= x["time"] < end_ms)
         else:
             day = max(start_date, month_cursor)
-            day_end = min(end_date, next_month)
+            day_end = min(end_date + timedelta(days=1), next_month)
             while day < day_end:
                 daily_url = (
                     "https://data.binance.vision/data/futures/um/daily/klines/"
