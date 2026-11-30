@@ -274,6 +274,33 @@ def collect():
             collected[symbol] = _collect_symbol_history(symbol, start_ms, end_ms)
         except Exception as exc:
             errors[symbol] = str(exc)
+
+    # Binance Vision daily archives can lag during the current UTC day. If
+    # any symbol cannot complete the live-to-now range (for example REST is
+    # region-blocked and today's archive has not been published), retry ALL
+    # five symbols to the same previous UTC midnight. This preserves a
+    # consistent cross-coin historical window and allows research to run.
+    # The resulting snapshot remains DEGRADED/stale and must not authorize
+    # a directional live signal.
+    archive_fallback_used = False
+    if errors and end_ms > start_ms:
+        fallback_end_ms = int(datetime(end_day.year, end_day.month, end_day.day,
+                                       tzinfo=timezone.utc).timestamp() * 1000)
+        if fallback_end_ms > start_ms and fallback_end_ms < end_ms:
+            fallback_collected, fallback_errors = {}, {}
+            for symbol in SYMBOLS:
+                try:
+                    fallback_collected[symbol] = _collect_symbol_history(
+                        symbol, start_ms, fallback_end_ms)
+                except Exception as exc:
+                    fallback_errors[symbol] = str(exc)
+            if not fallback_errors:
+                collected, errors = fallback_collected, {}
+                end_ms = fallback_end_ms
+                archive_fallback_used = True
+            else:
+                errors = fallback_errors
+
     primary = collected.get("BTCUSDT")
     if primary is None:
         raise RuntimeError("BTCUSDT primary history unavailable: " + errors.get("BTCUSDT", "unknown"))
@@ -351,6 +378,12 @@ def collect():
     }
     if errors:
         result["data_quality"]["warnings"].append("Incomplete coin coverage: " + json.dumps(errors))
+    if archive_fallback_used:
+        result["data_quality"]["warnings"].append(
+            "Current UTC day unavailable; all five symbols were consistently truncated "
+            "to the previous UTC midnight. Historical research may run, but live signals "
+            "must remain WAIT until fresh native 15m data is restored."
+        )
     if not all_symbols_fresh:
         result["data_quality"]["warnings"].append("One or more required coins/timeframes are missing or not live-fresh.")
     for key, feed in result["feeds"].items():
