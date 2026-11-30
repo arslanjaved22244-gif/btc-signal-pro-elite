@@ -179,8 +179,8 @@ button{background:#f5b942;color:#111;border:0;padding:12px 18px;border-radius:8p
 <div class="card">
 <h3>Live Liquidation Tracker</h3>
 <div class="metric"><span>Connection</span><b id="liqConnection" class="yellow">CONNECTING</b></div>
-<div class="metric"><span>Long liquidations (5-minute / 15-minute / 1-hour windows)</span><b id="longCounts" class="green">0 / 0 / 0</b></div>
-<div class="metric"><span>Short liquidations (5-minute / 15-minute / 1-hour windows)</span><b id="shortCounts" class="red">0 / 0 / 0</b></div>
+<div class="metric"><span>Long liquidations (15-minute / 1-hour windows)</span><b id="longCounts" class="green">0 / 0</b></div>
+<div class="metric"><span>Short liquidations (15-minute / 1-hour windows)</span><b id="shortCounts" class="red">0 / 0</b></div>
 <div class="metric"><span>Long / short volume (1H)</span><b id="liqVolumes">$0 / $0</b></div>
 <div class="price yellow" id="liqAlert">WAITING FOR EVENTS</div>
 <p id="liqAlertText">Listening for Binance liquidation snapshots.</p>
@@ -195,8 +195,8 @@ button{background:#f5b942;color:#111;border:0;padding:12px 18px;border-radius:8p
 <div class="card">
 <h3>🐋 Whale / Large Trade Tracker</h3>
 <div class="metric"><span>Connection</span><b id="whaleConnection" class="yellow">CONNECTING</b></div>
-<div class="metric"><span>Large BUY trades (1-minute / 5-minute / 15-minute / 1-hour windows)</span><b id="whaleBuys" class="green">0 / 0 / 0 / 0</b></div>
-<div class="metric"><span>Large SELL trades (1-minute / 5-minute / 15-minute / 1-hour windows)</span><b id="whaleSells" class="red">0 / 0 / 0 / 0</b></div>
+<div class="metric"><span>Large BUY trades (1-minute / 15-minute / 1-hour windows)</span><b id="whaleBuys" class="green">0 / 0 / 0</b></div>
+<div class="metric"><span>Large SELL trades (1-minute / 15-minute / 1-hour windows)</span><b id="whaleSells" class="red">0 / 0 / 0</b></div>
 <div class="metric"><span>BUY / SELL notional (1H)</span><b id="whaleVolumes">$0 / $0</b></div>
 <div class="metric"><span>$100K / $250K / $500K / $1M+ trades (1H)</span><b id="whaleTiers">0 / 0 / 0 / 0</b></div>
 <div class="bar">
@@ -882,21 +882,20 @@ let z=liqEvents.filter(x=>now-x.time<min*60000&&x.side===side);
 return {n:z.length,v:z.reduce((s,x)=>s+x.usd,0)};
 }
 
-let l5=sum(5,"SELL"),s5=sum(5,"BUY");
 let l15=sum(15,"SELL"),s15=sum(15,"BUY");
 let l60=sum(60,"SELL"),s60=sum(60,"BUY");
 
-setText("longCounts",`${l5.n} / ${l15.n} / ${l60.n}`);
-setText("shortCounts",`${s5.n} / ${s15.n} / ${s60.n}`);
+setText("longCounts",`${l15.n} / ${l60.n}`);
+setText("shortCounts",`${s15.n} / ${s60.n}`);
 setText("liqVolumes","$"+fmt(l60.v)+" / $"+fmt(s60.v));
 
 let title="NO STRONG LIQUIDATION BURST";
-let msg="No notable liquidation snapshots in last five minutes.";
+let msg="No notable liquidation snapshots in the last 15 minutes.";
 
-if(l5.v>Math.max(s5.v*2,100000)){
+if(l15.v>Math.max(s15.v*2,100000)){
 title="LONG LIQUIDATION BURST";
 msg="Sell-side liquidation snapshots elevated; forced selling may add pressure.";
-}else if(s5.v>Math.max(l5.v*2,100000)){
+}else if(s15.v>Math.max(l15.v*2,100000)){
 title="SHORT LIQUIDATION BURST";
 msg="Buy-side liquidation snapshots elevated; forced buying may add pressure.";
 }
@@ -980,12 +979,11 @@ return {n:a.length,v:a.reduce((t,x)=>t+x.usd,0)};
 }
 
 let b1=stats(1,"BUY"),s1=stats(1,"SELL");
-let b5=stats(5,"BUY"),s5=stats(5,"SELL");
 let b15=stats(15,"BUY"),s15=stats(15,"SELL");
 let b60=stats(60,"BUY"),s60=stats(60,"SELL");
 
-setText("whaleBuys",`${b1.n} / ${b5.n} / ${b15.n} / ${b60.n}`);
-setText("whaleSells",`${s1.n} / ${s5.n} / ${s15.n} / ${s60.n}`);
+setText("whaleBuys",`${b1.n} / ${b15.n} / ${b60.n}`);
+setText("whaleSells",`${s1.n} / ${s15.n} / ${s60.n}`);
 setText("whaleVolumes","$"+fmt(b60.v)+" / $"+fmt(s60.v));
 
 let thresholds=[100000,250000,500000,1000000];
@@ -998,10 +996,10 @@ $("whaleSellBar").style.width=(100-pct)+"%";
 let title="NO CLEAR LARGE-TRADE DIRECTION";
 let msg="Large trades are not showing a strong imbalance.";
 
-if(b5.v>s5.v*1.8&&b5.v>=250000){
+if(b15.v>s15.v*1.8&&b15.v>=250000){
 title="LARGE BUY ACTIVITY";
 msg="Large taker buys dominate sampled large trades; not a confirmed bullish signal.";
-}else if(s5.v>b5.v*1.8&&s5.v>=250000){
+}else if(s15.v>b15.v*1.8&&s15.v>=250000){
 title="LARGE SELL ACTIVITY";
 msg="Large taker sells dominate sampled large trades; not a confirmed bearish signal.";
 }
