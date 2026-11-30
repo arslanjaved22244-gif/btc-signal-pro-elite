@@ -240,6 +240,21 @@ def collect():
     return result
 
 
+
+def normalize_bybit_account_ratio(rows):
+    """Normalize Bybit long/short account positioning; not a candle or taker-flow feed."""
+    normalized = []
+    for row in rows or []:
+        long_ratio = float(row.get("buyRatio", 0) or 0)
+        short_ratio = float(row.get("sellRatio", 0) or 0)
+        normalized.append({
+            "long_short_account_ratio": long_ratio / short_ratio if short_ratio > 0 else None,
+            "long_account_ratio": long_ratio,
+            "short_account_ratio": short_ratio,
+            "timestamp": row.get("timestamp")
+        })
+    return normalized
+
 def main():
     payload = collect()
     with open(OUT, "w", encoding="utf-8") as handle:
