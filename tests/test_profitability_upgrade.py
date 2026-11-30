@@ -95,6 +95,30 @@ class SevenLayerTests(unittest.TestCase):
                               atr=4, open_price=91, previous_close=89)[0],
             0
         )
+    def test_htf_trend_requires_both_confirmations(self):
+        args=("TRENDING_UP",110,100,120,115,0)
+        self.assertEqual(M.select_strategy(*args,strategy_mode="htf_trend",
+                                           htf_4h=1,htf_1d=1)[0],1)
+        self.assertEqual(M.select_strategy(*args,strategy_mode="htf_trend",
+                                           htf_4h=1,htf_1d=-1)[0],0)
+        self.assertEqual(M.select_strategy(*args,strategy_mode="htf_trend",
+                                           htf_4h=0,htf_1d=1)[0],0)
+
+    def test_daily_bias_appears_only_after_a_complete_daily_bar(self):
+        rows=[]
+        price=100.0
+        for i in range(96*52):
+            opening=price
+            price += 0.1
+            rows.append({"time":1700006400000+i*900000,"open":opening,
+                         "high":price+0.1,"low":opening-0.1,"close":price,
+                         "volume":10.0})
+        rows=M.validate(rows)
+        bias=M._completed_htf_bias(rows,96)
+        self.assertEqual(bias[96*49-1],0)
+        self.assertEqual(bias[96*50-2],0)
+        self.assertEqual(bias[96*50-1],1)
+
     def test_strategy_families_are_independently_selectable(self):
         self.assertEqual(
             M.select_strategy("TRENDING_UP", 110, 100, 120, 115, 0,
