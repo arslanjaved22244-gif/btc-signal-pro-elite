@@ -59,31 +59,15 @@ jobs:
           python -m py_compile whale_flow_analyzer.py
           python -m unittest tests.test_whale_flow_analyzer -v
           python whale_flow_analyzer.py
-      # Revalidate the latest exit-engine and diagnostic changes on current closed Futures candles.
-      - name: Run seven-layer profitability research overlay
+      # Legacy 5m-trained model and optimizer are intentionally disabled.
+      # Their outputs are not compatible with the 15m / 4H / 1D strategy.
+      - name: Run profitability unit tests (research only)
         run: |
           python -m py_compile profitability_upgrade.py
           python -m unittest tests.test_profitability_upgrade -v
-          python profitability_upgrade.py
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          market = json.loads(Path("market_data.json").read_text())
-          frame = market.get("timeframes", {}).get("5m", {})
-          if frame.get("ok") is not True:
-              raise SystemExit("5m Futures candles unavailable; refusing to create an optimizer report.")
-          candles = frame.get("candles", [])
-          Path("btc_5m_candles.json").write_text(json.dumps(candles))
-          print("Closed 5m Futures candles:", len(candles))
-          PY
-          python walk_forward_optimizer.py btc_5m_candles.json --fee-bps 5 --slippage-bps 2 --output walk_forward_report.json
-      - name: Refresh AI prediction from current Futures candles
+      - name: Disable legacy 5m AI inference
         run: |
-          if [ -f ai_model_bundle.json ]; then
-            python live_inference.py
-          else
-            echo "No trained model bundle yet; retaining WAIT-only safety until AI training publishes one."
-          fi
+          echo "Legacy 5m-trained model disabled. Directional ML confirmation remains unavailable until retrained on 15m/4H/1D only."
       - name: Scan public news and event risk
         run: python news_guard.py
       - name: Install liquidation WebSocket dependency
