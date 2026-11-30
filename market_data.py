@@ -27,15 +27,18 @@ FIFTEEN_MINUTES_MS = 15 * 60 * 1000
 def request_json(path, params=None, timeout=20):
     query = urllib.parse.urlencode(params or {})
     global BASE
-    last_error = None
+    errors = []
     for host in [BASE] + [x for x in BASES if x != BASE]:
         url = host + path + (("?" + query) if query else "")
-        req = urllib.request.Request(url, headers={"User-Agent": "BTC-Signal-Pro-Elite/6.0"})
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 BTC-Signal-Pro-Elite/6.1",
+            "Accept": "application/json"
+        })
         try:
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 raw = response.read()
                 if not raw.strip():
-                    raise ValueError("Empty response from " + host)
+                    raise ValueError("HTTP 200 with empty response body")
                 data = json.loads(raw.decode("utf-8"))
                 if isinstance(data, dict) and "code" in data and "msg" in data:
                     raise RuntimeError(str(data))
@@ -46,10 +49,10 @@ def request_json(path, params=None, timeout=20):
                 body = exc.read(180).decode("utf-8", errors="replace")
             except Exception:
                 body = ""
-            last_error = RuntimeError(f"HTTP {exc.code} from {host}: {body[:180]}")
+            errors.append(f"{host}: HTTP {exc.code}: {body[:180]}")
         except Exception as exc:
-            last_error = exc
-    raise last_error or RuntimeError("All Binance USD-M endpoints failed")
+            errors.append(f"{host}: {type(exc).__name__}: {str(exc)[:180]}")
+    raise RuntimeError("All Binance USD-M endpoints failed: " + " | ".join(errors))
 
 
 def safe_fetch(path, params=None):
@@ -70,29 +73,32 @@ def normalized_order_book_imbalance(bids, asks, depth=20):
 
 
 def _historical_15m(symbol, start_ms, end_ms):
-    """Download closed native Binance USD-M 15m candles with deterministic pagination."""
-    rows, cursor = [], start_ms
-    while cursor < end_ms:
+    """Download closed native 15m Binance USD-M candles by paging backwards."""
+    rows, cursor_end = [], end_ms - 1
+    while cursor_end >= start_ms:
         raw = request_json("/fapi/v1/klines", {
-            "symbol": symbol, "interval": "15m", "startTime": cursor,
-            "endTime": end_ms - 1, "limit": 1500
+            "symbol": symbol, "interval": "15m",
+            "endTime": cursor_end, "limit": 1000
         })
         if not isinstance(raw, list) or not raw:
             break
+        parsed = []
         for r in raw:
             stamp = int(r[0])
             if start_ms <= stamp < end_ms and int(r[6]) < end_ms:
-                rows.append({
+                parsed.append({
                     "time": stamp, "open": float(r[1]), "high": float(r[2]),
                     "low": float(r[3]), "close": float(r[4]), "volume": float(r[5]),
                     "quote_volume": float(r[7]), "trades": int(r[8]),
                     "taker_buy_base": float(r[9]), "taker_buy_quote": float(r[10])
                 })
-        next_cursor = int(raw[-1][0]) + FIFTEEN_MINUTES_MS
-        if next_cursor <= cursor:
-            raise RuntimeError(symbol + ": 15m pagination did not advance")
-        cursor = next_cursor
-        time.sleep(0.06)
+        rows.extend(parsed)
+        oldest = int(raw[0][0])
+        next_end = oldest - 1
+        if next_end >= cursor_end:
+            raise RuntimeError(symbol + ": backwards 15m pagination did not advance")
+        cursor_end = next_end
+        time.sleep(0.08)
     unique = {x["time"]: x for x in rows}
     return [unique[k] for k in sorted(unique)]
 
