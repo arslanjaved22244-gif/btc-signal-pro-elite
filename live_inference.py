@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Legacy 5m-trained inference is retired during the 15m strategy migration."""
+"""Directional ML inference remains disabled until a validated replacement model exists."""
 def authorize_candidate(candidate, validation):
     return candidate if validation.get("passed") is True and candidate in ("LONG", "SHORT", "WAIT") else "WAIT"
 
 def main():
     raise SystemExit(
-        "Legacy AI inference disabled: it was trained on 5m candle inputs. "
-        "Rebuild and validate a model with 15m native candles plus UTC 4H/1D aggregates only."
+        "Directional ML inference is disabled. "
+        "Train and independently validate a model with 15m native candles plus UTC 4H/1D aggregates only."
     )
 
 if __name__ == "__main__":
