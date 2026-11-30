@@ -1173,7 +1173,7 @@ else risks.push(msg);
 }
 };
 
-/* Six timeframe weighted trend evidence */
+/* Three strategy timeframes: 15m, UTC 4H and UTC 1D */
 let weights={"15M":3,"4H":3,"1D":2};
 
 for(let x of f){
@@ -1257,7 +1257,7 @@ add("S",1,"OI rising with seller flow");
 risks.push("Open interest falling: positions may be closing");
 }
 }else{
-risks.push("5M open-interest history unavailable; OI not used for directional scoring");
+risks.push("15M open-interest history unavailable; OI not used for directional scoring");
 }
 
 /* Funding */
