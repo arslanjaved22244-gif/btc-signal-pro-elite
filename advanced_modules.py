@@ -227,11 +227,11 @@ def main():
     tf={}
     for k,v in market.get("timeframes",{}).items():
         if v.get("ok"): tf[k]=indicators(v.get("candles",[]))
-    rows=market.get("timeframes",{}).get("5m",{}).get("candles",[])
+    rows=market.get("timeframes",{}).get("15m",{}).get("candles",[])
     result={"generated_at":datetime.now(timezone.utc).isoformat(),"timeframe_indicators":tf,
-            "backtest_5m":backtest(rows),"cost_stress_5m":cost_stress_test(rows),
+            "backtest_15m":backtest(rows),"cost_stress_15m":cost_stress_test(rows),
             "risk_10x":risk_calc(signal,eq),
             "execution":"MANUAL_ONLY_NO_ORDERS"}
     with open("advanced_metrics.json","w",encoding="utf-8") as f: json.dump(result,f,indent=2)
-    print(json.dumps({"indicators":list(tf),"backtest":result["backtest_5m"],"risk":result["risk_10x"]},indent=2))
+    print(json.dumps({"indicators":list(tf),"backtest":result["backtest_15m"],"risk":result["risk_10x"]},indent=2))
 if __name__=="__main__": main()
