@@ -8,7 +8,7 @@ SIGNAL = "signal_result.json"
 AI = "ai_result.json"
 OUT = "paper_trading.json"
 ROUND_TRIP_COST_PCT = 0.14
-HORIZON_BARS = 3  # 3 x 5m = 15 minutes
+HORIZON_BARS = 1  # 1 x 15m = 15 minutes
 TRADE_STATUSES = ("WIN", "LOSS", "BREAKEVEN")
 
 MAX_CROSS_VENUE_BASIS_PCT = 0.25
@@ -16,9 +16,9 @@ MAX_CROSS_VENUE_CANDLE_SKEW_MINUTES = 15
 
 
 def assess_venue_alignment(ai, market, market_price, market_candle_time):
-    """Require exact 5m Futures venue, price and candle-time alignment for shadow scoring."""
+    """Require exact 15m Futures venue, price and candle-time alignment for shadow scoring."""
     ai_source = str(ai.get("data_source", ""))
-    ai_tf_source = str(ai.get("data_source_by_timeframe", {}).get("5m") or ai_source)
+    ai_tf_source = str(ai.get("data_source_by_timeframe", {}).get("15m") or "")
     exchange = str(market.get("exchange", ""))
     ai_source_lower = ai_tf_source.lower()
     market_text = (exchange + " " + str(market.get("market_type", "")) + " " +
@@ -28,7 +28,7 @@ def assess_venue_alignment(ai, market, market_price, market_candle_time):
     market_is_futures = market.get("data_quality", {}).get("futures_only") is True
     if not (ai_is_futures and market_is_futures):
         return {"compatible": False, "type": "BLOCKED",
-                "reason": "Both AI 5m input and evaluation feed must be verified perpetual Futures."}
+                "reason": "Both AI 15m input and evaluation feed must be verified perpetual Futures."}
     ai_symbol = str(ai.get("symbol", "BTC/USDT")).upper().replace("/", "").replace("-", "")
     market_symbol = str(market.get("symbol", "BTCUSDT")).upper().replace("/", "").replace("-", "")
     if "BTC" not in ai_symbol or "USDT" not in ai_symbol or "BTC" not in market_symbol or "USDT" not in market_symbol:
@@ -45,7 +45,7 @@ def assess_venue_alignment(ai, market, market_price, market_candle_time):
         skew_minutes = abs(ai_time - market_time) / 60000.0
     except (TypeError, ValueError):
         return {"compatible": False, "type": "BLOCKED",
-                "reason": "Shadow scoring requires valid AI and market prices plus 5m candle timestamps."}
+                "reason": "Shadow scoring requires valid AI and market prices plus 115m candle timestamps."}
     compatible = (basis_pct <= MAX_CROSS_VENUE_BASIS_PCT and
                   skew_minutes <= MAX_CROSS_VENUE_CANDLE_SKEW_MINUTES)
     return {
@@ -199,7 +199,7 @@ def run():
     market = load(MARKET, {})
     signal = load(SIGNAL, {})
     ai = load(AI, {})
-    tf = market.get("timeframes", {}).get("5m", {})
+    tf = market.get("timeframes", {}).get("15m", {})
     candles = tf.get("candles", [])
     source = market.get("exchange", "unknown")
     quality = market.get("data_quality", {})
@@ -238,7 +238,7 @@ def run():
     # Shadow evaluation records the raw ML direction even when the safety gate
     # blocks live signals. These records are research-only and never authorize trades.
     ai_source = str(ai.get("data_source", ""))
-    ai_tf_source = str(ai.get("data_source_by_timeframe", {}).get("5m", ""))
+    ai_tf_source = str(ai.get("data_source_by_timeframe", {}).get("15m", ""))
     ai_generated_at = str(ai.get("generated_at", ""))
     ai_is_fresh = False
     try:
@@ -294,7 +294,7 @@ def run():
     shadow_abstained = sum(x.get("status") == "ABSTAINED" for x in shadow)
     result = {
         "status": "ACTIVE", "mode": "PAPER_ONLY_NO_ORDERS",
-        "source": source + " public Futures 5m candles",
+        "source": source + " public Futures 15m candles",
         "horizon_minutes": 15, "estimated_round_trip_cost_pct": ROUND_TRIP_COST_PCT,
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "current_signal": side, "current_signal_reason": signal.get("reason"),
