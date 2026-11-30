@@ -28,14 +28,19 @@ TIMEFRAMES = ("15m", "4h", "1d")
 FIFTEEN_MINUTES_MS = 15 * 60 * 1000
 
 
-def request_json(path, params=None, timeout=20):
+def request_json(path, params=None, timeout=6):
     query = urllib.parse.urlencode(params or {})
     global BASE
     errors = []
-    for host in [BASE] + [x for x in BASES if x != BASE]:
+    # Two REST hosts are enough to establish whether this runner can reach
+    # Binance. If both are blocked, historical collection immediately falls
+    # back to the official Binance Vision archives instead of waiting through
+    # five hosts for every 1000-candle page.
+    hosts = [BASE] + [x for x in BASES if x != BASE]
+    for host in hosts[:2]:
         url = host + path + (("?" + query) if query else "")
         req = urllib.request.Request(url, headers={
-            "User-Agent": "Mozilla/5.0 BTC-Signal-Pro-Elite/6.1",
+            "User-Agent": "Mozilla/5.0 BTC-Signal-Pro-Elite/6.2",
             "Accept": "application/json"
         })
         try:
@@ -54,9 +59,11 @@ def request_json(path, params=None, timeout=20):
             except Exception:
                 body = ""
             errors.append(f"{host}: HTTP {exc.code}: {body[:180]}")
+            if exc.code in (400, 401, 403, 418, 451):
+                break
         except Exception as exc:
             errors.append(f"{host}: {type(exc).__name__}: {str(exc)[:180]}")
-    raise RuntimeError("All Binance USD-M endpoints failed: " + " | ".join(errors))
+    raise RuntimeError("Binance USD-M REST unavailable; archive fallback required: " + " | ".join(errors))
 
 
 def safe_fetch(path, params=None):
