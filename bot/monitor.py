@@ -160,7 +160,7 @@ def volatility_metrics():
  return {"atr_15m_pct":round(atr_pct,5) if atr_pct is not None else None,
          "latest_range_atr_ratio":round(ratio,3) if ratio is not None else None,
          "volatility_status":"HIGH" if blocked and atr_pct is not None else "UNVERIFIED" if atr_pct is None else "NORMAL",
-         "volatility_source":"Bybit/OKX completed BTC perpetual 5m candles"}
+         "volatility_source":"Bybit/OKX completed BTC perpetual 15m candles"}
 
 def market_data():
  errors=[]
