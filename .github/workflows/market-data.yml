@@ -8,7 +8,7 @@ on:
     branches: [main]
   push:
     paths:
-      - "market_data.py"
+      - "market_data.py"\n      - "five_coin_profitability.py"\n      - "profitability_upgrade.py"\n      - "tests/test_five_coin_profitability.py"\n      - "tests/test_profitability_upgrade.py"
       - "multi_market_scanner.py"
       - "whale_flow_analyzer.py"
       - "tests/test_whale_flow_analyzer.py"
@@ -102,7 +102,7 @@ jobs:
           # Keep this run's generated JSON, but base its commit on the newest main.
           # This avoids rebase conflicts when scheduled runs overlap with code deploys.
           git reset --mixed origin/main
-          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json liquidation_data.json liquidation_cluster_report.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json whale_flow_report.json
+          git add scanner_results.json ai_result.json market_data.json event_guard.json event_guard_state.json signal_result.json advanced_metrics.json institutional_intelligence.json walk_forward_report.json five_coin_profitability_report.json liquidation_data.json liquidation_cluster_report.json alert_state.json alert_status.json exchange_comparison.json paper_trading.json whale_flow_report.json
           if ! git diff --cached --quiet; then
             git commit -m "Refresh Futures data and AI signal"
           fi
