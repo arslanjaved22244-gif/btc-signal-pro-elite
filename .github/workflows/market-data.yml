@@ -63,7 +63,13 @@ jobs:
           python -m py_compile whale_flow_analyzer.py
           python -m unittest tests.test_whale_flow_analyzer -v
           python whale_flow_analyzer.py
-      # Profitability research is retired from the signal publisher. It is not a live-signal gate.
+      # Five-coin walk-forward research is published as a separate research report.
+      # It never authorizes live signals and uses native closed 15m Futures candles only.
+      - name: Run five-coin fee-aware profitability research (research only)
+        run: |
+          python -m py_compile five_coin_profitability.py profitability_upgrade.py
+          python -m unittest tests.test_five_coin_profitability tests.test_profitability_upgrade -v
+          python five_coin_profitability.py
       # Strategy inputs remain 15m / UTC 4H / UTC 1D only.
       - name: Keep unvalidated ML confirmation disabled
         run: |
