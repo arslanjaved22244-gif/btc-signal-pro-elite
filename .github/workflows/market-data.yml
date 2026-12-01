@@ -9,6 +9,7 @@ on:
   push:
     paths:
       - "market_data.py"
+      - "alternate_market_data.py"
       - "five_coin_profitability.py"
       - "profitability_upgrade.py"
       - "tests/test_five_coin_profitability.py"
@@ -54,6 +55,10 @@ jobs:
           python -m unittest tests.test_market_data_hosts -v
       - name: Collect public Futures data
         run: python market_data.py
+      - name: Restore live Futures feed from OKX when Binance runner data is degraded
+        run: |
+          python -m py_compile alternate_market_data.py
+          python alternate_market_data.py
       - name: Compile multi-market scanner
         run: python -m py_compile multi_market_scanner.py
       - name: Scan all liquid active Binance Spot and USD-M Futures USDT pairs (research only)
