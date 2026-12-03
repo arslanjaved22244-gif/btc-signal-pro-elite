@@ -51,8 +51,6 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
         ):
             result = MODULE.collect()
 
-            result = MODULE.collect()
-
         self.assertEqual(set(result["symbols"]), set(MODULE.SYMBOLS))
         self.assertTrue(result["data_quality"]["history_coverage_ok"])
         self.assertEqual(result["data_quality"]["status"], "DEGRADED")
