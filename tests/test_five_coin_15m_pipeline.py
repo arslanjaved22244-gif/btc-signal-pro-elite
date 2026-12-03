@@ -94,7 +94,7 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
         row = {"t": str(start // 1000), "o": "100", "h": "102", "l": "99", "c": "101", "v": "12", "sum": "1212"}
         with patch.object(MODULE, "_gate_json", return_value=[row]) as mocked:
             MODULE._historical_15m_gate("BTCUSDT", start, start + MODULE.FIFTEEN_MINUTES_MS)
-        self.assertIn("from", mocked.call_args.args[1])
+        self.assertNotIn("from", mocked.call_args.args[1])
         self.assertIn("to", mocked.call_args.args[1])
         self.assertNotIn("limit", mocked.call_args.args[1])
 
