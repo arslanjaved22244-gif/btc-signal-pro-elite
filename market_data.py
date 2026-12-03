@@ -303,15 +303,20 @@ def _aggregate_utc_15m(rows, count, timeframe):
             continue
         if any(group[i]["time"] != first + i * FIFTEEN_MINUTES_MS for i in range(count)):
             continue
+        def optional_sum(field):
+            values = [x.get(field) for x in group]
+            if any(value is None for value in values):
+                return None
+            return sum(float(value) for value in values)
         result.append({
             "time": first, "open": group[0]["open"],
             "high": max(x["high"] for x in group),
             "low": min(x["low"] for x in group), "close": group[-1]["close"],
             "volume": sum(x["volume"] for x in group),
             "quote_volume": sum(x["quote_volume"] for x in group),
-            "trades": sum(x["trades"] for x in group),
-            "taker_buy_base": sum(x["taker_buy_base"] for x in group),
-            "taker_buy_quote": sum(x["taker_buy_quote"] for x in group),
+            "trades": sum(x.get("trades", 0) or 0 for x in group),
+            "taker_buy_base": optional_sum("taker_buy_base"),
+            "taker_buy_quote": optional_sum("taker_buy_quote"),
             "source_candles": count, "timeframe": timeframe
         })
     return result
