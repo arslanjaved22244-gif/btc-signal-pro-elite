@@ -200,6 +200,54 @@ def _bybit_json(path, params, timeout=12):
     return []
 
 
+def _okx_json(path, params, timeout=15):
+    """Read public OKX USDT-settled perpetual market data without credentials."""
+    query = urllib.parse.urlencode(params)
+    url = "https://www.okx.com" + path + "?" + query
+    req = urllib.request.Request(url, headers={"User-Agent": "BTC-Signal-Pro-Elite/1.0", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        raw = response.read()
+    if not raw.strip():
+        raise ValueError("OKX returned an empty response body")
+    payload = json.loads(raw.decode("utf-8"))
+    if not isinstance(payload, dict) or str(payload.get("code")) != "0":
+        raise RuntimeError("OKX public API error: " + str(payload.get("msg", "invalid response"))[:180])
+    data = payload.get("data", [])
+    if not isinstance(data, list):
+        raise RuntimeError("OKX API returned unexpected candle payload")
+    return data
+
+
+def _historical_15m_okx(symbol, start_ms, end_ms):
+    """Fetch native 15m OKX USDT perpetual candles, paging toward older history."""
+    inst_id = symbol[:-4] + "-USDT-SWAP"
+    rows = []
+    cursor = end_ms - 1
+    while cursor >= start_ms:
+        batch = _okx_json("/api/v5/market/history-candles", {"instId": inst_id, "bar": "15m", "after": cursor, "limit": 100})
+        if not batch:
+            break
+        parsed = []
+        for row in batch:
+            stamp = int(row[0])
+            if start_ms <= stamp < end_ms and len(row) >= 9 and str(row[8]) == "1":
+                base_volume = float(row[6]) if row[6] not in (None, "") else None
+                quote_volume = float(row[7]) if row[7] not in (None, "") else None
+                parsed.append({"time": stamp, "open": float(row[1]), "high": float(row[2]), "low": float(row[3]), "close": float(row[4]), "volume": base_volume, "quote_volume": quote_volume, "trades": 0, "taker_buy_base": None, "taker_buy_quote": None, "close_time": stamp + FIFTEEN_MINUTES_MS - 1})
+        rows.extend(parsed)
+        oldest = min((int(row[0]) for row in batch), default=cursor)
+        next_cursor = oldest - 1
+        if next_cursor >= cursor:
+            raise RuntimeError(inst_id + ": OKX 15m pagination did not advance")
+        cursor = next_cursor
+        time.sleep(0.05)
+    unique = {row["time"]: row for row in rows}
+    native = [unique[key] for key in sorted(unique)]
+    expected = list(range(start_ms, end_ms, FIFTEEN_MINUTES_MS))
+    if [row["time"] for row in native] != expected:
+        raise ValueError(inst_id + ": OKX 15m history incomplete; expected " + str(len(expected)) + " got " + str(len(native)))
+    return native
+
 def _gate_json(path, params, timeout=15):
     """Read public Gate.io USDT perpetual futures data without credentials."""
     query = urllib.parse.urlencode(params)
@@ -231,8 +279,8 @@ def _historical_15m_gate(symbol, start_ms, end_ms):
     while cursor < end_s:
         batch = _gate_json("/futures/usdt/candlesticks", {
             "contract": contract, "interval": "15m",
-            "from": cursor, "to": min(end_s - 1, cursor + 200 * 900 - 1),
-            "limit": 200
+            "from": cursor, "to": min(end_s - 1, cursor + 100 * 900 - 1),
+            "limit": 100
         })
         if not batch:
             break
@@ -356,6 +404,12 @@ def _historical_15m(symbol, start_ms, end_ms):
             return bybit_rows, "BYBIT_LINEAR_USDT_PERPETUAL"
         except Exception as exc:
             bybit_error = exc
+        okx_error = None
+        try:
+            okx_rows = _historical_15m_okx(symbol, start_ms, end_ms)
+            return okx_rows, "OKX_USDT_PERPETUAL"
+        except Exception as exc:
+            okx_error = exc
         gate_error = None
         try:
             gate_rows = _historical_15m_gate(symbol, start_ms, end_ms)
@@ -377,6 +431,7 @@ def _historical_15m(symbol, start_ms, end_ms):
         raise RuntimeError(
             "Binance REST failed (" + str(rest_error)[:120] +
             "); Bybit linear fallback failed (" + str(bybit_error)[:120] +
+            "); OKX USDT perpetual fallback failed (" + str(okx_error)[:120] +
             "); Gate.io USDT perpetual fallback failed (" + str(gate_error)[:120] +
             "); Binance archive failed (" + str(archive_error)[:180] + ")"
         ) from archive_error
