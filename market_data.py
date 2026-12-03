@@ -526,12 +526,18 @@ def collect():
     # If Binance derivatives endpoints are unavailable, use clearly labelled
     # Bybit linear-perpetual equivalents. Never substitute Spot or account ratios
     # for executed trade flow; the recent-trade ratio is explicitly a proxy.
-    bybit_fallbacks, bybit_errors = _bybit_derivative_fallbacks("BTCUSDT")
     feed_fallback_sources = {}
-    for feed_name, fallback in bybit_fallbacks.items():
-        if not result["feeds"].get(feed_name, {}).get("ok"):
-            result["feeds"][feed_name] = fallback
-            feed_fallback_sources[feed_name] = fallback.get("source")
+    failed_binance_feeds = [
+        name for name, feed in result["feeds"].items() if not feed.get("ok")
+    ]
+    if failed_binance_feeds:
+        bybit_fallbacks, bybit_errors = _bybit_derivative_fallbacks("BTCUSDT")
+        for feed_name, fallback in bybit_fallbacks.items():
+            if not result["feeds"].get(feed_name, {}).get("ok"):
+                result["feeds"][feed_name] = fallback
+                feed_fallback_sources[feed_name] = fallback.get("source")
+    else:
+        bybit_errors = {}
     result["derivative_fallback_diagnostics"] = {
         "source_by_feed": feed_fallback_sources,
         "bybit_errors": bybit_errors,
