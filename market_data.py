@@ -263,9 +263,13 @@ def _historical_15m(symbol, start_ms, end_ms):
             time.sleep(0.08)
         unique = {x["time"]: x for x in rows}
         native = [unique[k] for k in sorted(unique)]
-        if native:
+        expected = list(range(start_ms, end_ms, FIFTEEN_MINUTES_MS))
+        if [row["time"] for row in native] == expected:
             return native, "BINANCE_USDM_FUTURES_REST"
-        raise RuntimeError("REST returned no 15m candles in requested range")
+        raise RuntimeError(
+            "REST returned incomplete 15m history; expected " +
+            str(len(expected)) + " got " + str(len(native))
+        )
     except Exception as rest_error:
         archive_error = None
         try:
