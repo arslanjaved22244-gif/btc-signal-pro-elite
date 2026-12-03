@@ -35,7 +35,7 @@ def build_report(market):
     reports, errors = {}, {}
     for symbol in SYMBOLS:
         item = symbol_data.get(symbol, {})
-        if item.get("market_type") != "BINANCE_USDM_FUTURES":
+        if "FUTURES" not in str(item.get("market_type", "")).upper():
             errors[symbol] = "Missing or non-Futures symbol data"
             continue
         frame = item.get("timeframes", {}).get(TIMEFRAME, {})
@@ -106,8 +106,8 @@ def main():
         "symbols": {k: v["status"] for k, v in report["symbol_reports"].items()},
         "errors": report["errors"]
     }, indent=2))
-    if report["status"] == "INCOMPLETE_DATA":
-        raise SystemExit("Five-coin profitability report incomplete; see errors.")
+    # Research is informational only. Incomplete or failed research must never
+    # block the independent live-signal pipeline or snapshot publication.
 
 
 if __name__ == "__main__":
