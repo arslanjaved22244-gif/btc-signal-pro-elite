@@ -208,8 +208,12 @@ def _gate_json(path, params, timeout=15):
         "User-Agent": "BTC-Signal-Pro-Elite/1.0",
         "Accept": "application/json"
     })
-    with urllib.request.urlopen(req, timeout=timeout) as response:
-        raw = response.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        detail = exc.read(500).decode("utf-8", errors="replace")
+        raise RuntimeError("Gate.io HTTP " + str(exc.code) + ": " + detail[:400]) from exc
     if not raw.strip():
         raise ValueError("Gate.io returned an empty response body")
     payload = json.loads(raw.decode("utf-8"))
