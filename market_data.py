@@ -199,6 +199,72 @@ def _bybit_json(path, params, timeout=12):
     return []
 
 
+def _gate_json(path, params, timeout=15):
+    """Read public Gate.io USDT perpetual futures data without credentials."""
+    query = urllib.parse.urlencode(params)
+    url = "https://api.gateio.ws/api/v4" + path + "?" + query
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "BTC-Signal-Pro-Elite/1.0",
+        "Accept": "application/json"
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        raw = response.read()
+    if not raw.strip():
+        raise ValueError("Gate.io returned an empty response body")
+    payload = json.loads(raw.decode("utf-8"))
+    if not isinstance(payload, list):
+        raise RuntimeError("Gate.io futures API returned unexpected payload")
+    return payload
+
+
+def _historical_15m_gate(symbol, start_ms, end_ms):
+    """Fetch closed native 15m Gate.io USDT perpetual candles with pagination."""
+    contract = symbol[:-4] + "_USDT"
+    start_s, end_s = start_ms // 1000, end_ms // 1000
+    rows = []
+    cursor = start_s
+    while cursor < end_s:
+        batch = _gate_json("/futures/usdt/candlesticks", {
+            "contract": contract, "interval": "15m",
+            "from": cursor, "to": min(end_s, cursor + 1000 * 900),
+            "limit": 1000
+        })
+        if not batch:
+            break
+        parsed = []
+        for row in batch:
+            stamp = int(row.get("t", 0)) * 1000
+            if start_ms <= stamp < end_ms:
+                close = float(row.get("c", 0))
+                quote_volume = float(row.get("sum", 0) or 0)
+                volume_contracts = float(row.get("v", 0) or 0)
+                base_volume = quote_volume / close if close > 0 and quote_volume > 0 else None
+                parsed.append({
+                    "time": stamp, "open": float(row["o"]),
+                    "high": float(row["h"]), "low": float(row["l"]),
+                    "close": close, "volume": base_volume,
+                    "quote_volume": quote_volume,
+                    "trades": 0, "taker_buy_base": None,
+                    "taker_buy_quote": None,
+                    "close_time": stamp + FIFTEEN_MINUTES_MS - 1,
+                    "venue_contract_volume": volume_contracts
+                })
+        rows.extend(parsed)
+        newest = max((int(row.get("t", 0)) for row in batch), default=0)
+        next_cursor = newest * 1000 + FIFTEEN_MINUTES_MS
+        if next_cursor <= cursor:
+            raise RuntimeError(contract + ": Gate.io 15m pagination did not advance")
+        cursor = next_cursor
+        time.sleep(0.05)
+    unique = {row["time"]: row for row in rows}
+    native = [unique[key] for key in sorted(unique)]
+    expected = list(range(start_ms, end_ms, FIFTEEN_MINUTES_MS))
+    if [row["time"] for row in native] != expected:
+        raise ValueError(contract + ": Gate.io 15m history incomplete; expected " +
+                         str(len(expected)) + " got " + str(len(native)))
+    return native
+
+
 def _historical_15m_bybit(symbol, start_ms, end_ms):
     """Fetch native 15m Bybit USDT-linear perpetual candles, paginating backwards."""
     rows = []
@@ -288,15 +354,22 @@ def _historical_15m(symbol, start_ms, end_ms):
             )
         except Exception as exc:
             archive_error = exc
+        bybit_error = None
         try:
             bybit_rows = _historical_15m_bybit(symbol, start_ms, end_ms)
             return bybit_rows, "BYBIT_LINEAR_USDT_PERPETUAL"
-        except Exception as bybit_error:
+        except Exception as exc:
+            bybit_error = exc
+        try:
+            gate_rows = _historical_15m_gate(symbol, start_ms, end_ms)
+            return gate_rows, "GATEIO_USDT_PERPETUAL"
+        except Exception as gate_error:
             raise RuntimeError(
-                "Binance REST failed (" + str(rest_error)[:160] +
-                "); Binance archive failed (" + str(archive_error)[:160] +
-                "); Bybit linear fallback failed (" + str(bybit_error)[:200] + ")"
-            ) from bybit_error
+                "Binance REST failed (" + str(rest_error)[:130] +
+                "); Binance archive failed (" + str(archive_error)[:130] +
+                "); Bybit linear fallback failed (" + str(bybit_error)[:130] +
+                "); Gate.io USDT perpetual fallback failed (" + str(gate_error)[:180] + ")"
+            ) from gate_error
 
 
 def _aggregate_utc_15m(rows, count, timeframe):
