@@ -176,6 +176,62 @@ def _historical_15m_archive(symbol, start_ms, end_ms):
     return [unique[k] for k in sorted(unique)]
 
 
+def _bybit_json(path, params, timeout=12):
+    """Read public Bybit linear-perpetual market data; no credentials or regional bypass."""
+    query = urllib.parse.urlencode(params)
+    url = "https://api.bybit.com" + path + "?" + query
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "BTC-Signal-Pro-Elite/1.0",
+        "Accept": "application/json"
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        raw = response.read()
+    if not raw.strip():
+        raise ValueError("Bybit returned an empty response body")
+    payload = json.loads(raw.decode("utf-8"))
+    if not isinstance(payload, dict) or int(payload.get("retCode", -1)) != 0:
+        raise RuntimeError("Bybit linear API error: " + str(payload.get("retMsg", "invalid response"))[:180])
+    return payload.get("result", {}).get("list", [])
+
+
+def _historical_15m_bybit(symbol, start_ms, end_ms):
+    """Fetch native 15m Bybit USDT-linear perpetual candles, paginating backwards."""
+    rows = []
+    cursor_end = end_ms - 1
+    while cursor_end >= start_ms:
+        batch = _bybit_json("/v5/market/kline", {
+            "category": "linear", "symbol": symbol, "interval": "15",
+            "start": start_ms, "end": cursor_end, "limit": 1000
+        })
+        if not batch:
+            break
+        parsed = []
+        for row in batch:
+            stamp = int(row[0])
+            if start_ms <= stamp < end_ms:
+                parsed.append({
+                    "time": stamp, "open": float(row[1]), "high": float(row[2]),
+                    "low": float(row[3]), "close": float(row[4]),
+                    "volume": float(row[5]), "quote_volume": float(row[6]),
+                    "trades": 0, "taker_buy_base": None, "taker_buy_quote": None,
+                    "close_time": stamp + FIFTEEN_MINUTES_MS - 1
+                })
+        rows.extend(parsed)
+        oldest = min(int(row[0]) for row in batch)
+        next_end = oldest - 1
+        if next_end >= cursor_end:
+            raise RuntimeError(symbol + ": Bybit 15m pagination did not advance")
+        cursor_end = next_end
+        time.sleep(0.06)
+    unique = {row["time"]: row for row in rows}
+    native = [unique[key] for key in sorted(unique)]
+    expected = list(range(start_ms, end_ms, FIFTEEN_MINUTES_MS))
+    if [row["time"] for row in native] != expected:
+        raise ValueError(symbol + ": Bybit 15m history incomplete; expected " +
+                         str(len(expected)) + " got " + str(len(native)))
+    return native
+
+
 def _historical_15m(symbol, start_ms, end_ms):
     """Fetch native 15m USD-M Futures candles; fall back to Binance's official archive."""
     try:
@@ -211,16 +267,27 @@ def _historical_15m(symbol, start_ms, end_ms):
             return native, "BINANCE_USDM_FUTURES_REST"
         raise RuntimeError("REST returned no 15m candles in requested range")
     except Exception as rest_error:
+        archive_error = None
         try:
             archived = _historical_15m_archive(symbol, start_ms, end_ms)
-            if archived:
+            expected = list(range(start_ms, end_ms, FIFTEEN_MINUTES_MS))
+            if [row["time"] for row in archived] == expected:
                 return archived, "BINANCE_VISION_OFFICIAL_USDM_ARCHIVE"
-            raise RuntimeError("official archive returned no rows")
-        except Exception as archive_error:
+            archive_error = RuntimeError(
+                "official archive incomplete; expected " + str(len(expected)) +
+                " got " + str(len(archived))
+            )
+        except Exception as exc:
+            archive_error = exc
+        try:
+            bybit_rows = _historical_15m_bybit(symbol, start_ms, end_ms)
+            return bybit_rows, "BYBIT_LINEAR_USDT_PERPETUAL"
+        except Exception as bybit_error:
             raise RuntimeError(
-                "REST failed (" + str(rest_error)[:220] +
-                "); official Binance USD-M archive failed (" + str(archive_error)[:220] + ")"
-            ) from archive_error
+                "Binance REST failed (" + str(rest_error)[:160] +
+                "); Binance archive failed (" + str(archive_error)[:160] +
+                "); Bybit linear fallback failed (" + str(bybit_error)[:200] + ")"
+            ) from bybit_error
 
 
 def _aggregate_utc_15m(rows, count, timeframe):
@@ -260,7 +327,8 @@ def _collect_symbol_history(symbol, start_ms, end_ms):
     four_hour = _aggregate_utc_15m(native, 16, "4h")
     daily = _aggregate_utc_15m(native, 96, "1d")
     return {
-        "symbol": symbol, "market_type": "BINANCE_USDM_FUTURES",
+        "symbol": symbol, "market_type": "USDT_PERPETUAL_FUTURES",
+        "exchange": candle_source.split("_")[0],
         "candle_source": candle_source,
         "timeframes": {
             "15m": {"ok": True, "candles": native,
@@ -325,9 +393,12 @@ def collect():
     result = {
         "system": "BTC Signal Pro Elite Five Coin Futures Data Engine",
         "version": "6.1-five-coin-15m-native-utc-aggregates",
-        "symbol": "BTCUSDT", "market_type": "BINANCE_USDM_FUTURES",
-        "exchange": "Binance", "generated_at": generated.isoformat(),
-        "source": "Binance USD-M Futures native 15m; official Binance Vision archive fallback",
+        "symbol": "BTCUSDT", "market_type": "USDT_PERPETUAL_FUTURES",
+        "exchange": (next(iter({item["exchange"] for item in collected.values()}))
+                     if len({item["exchange"] for item in collected.values()}) == 1
+                     else "MIXED_PERPETUAL_VENUES"),
+        "generated_at": generated.isoformat(),
+        "source": "Native closed 15m USDT perpetual candles; Binance USD-M REST, Binance Vision archive, then Bybit linear fallback. Per-symbol source is explicit.",
         "rest_api_base": BASE, "symbols": collected, "symbol_errors": errors,
         "candle_source_by_symbol": {s: item["candle_source"] for s, item in collected.items()},
         "timeframes": primary["timeframes"], "feeds": {}, "data_quality": {}
