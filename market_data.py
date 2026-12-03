@@ -231,8 +231,8 @@ def _historical_15m_gate(symbol, start_ms, end_ms):
     while cursor < end_s:
         batch = _gate_json("/futures/usdt/candlesticks", {
             "contract": contract, "interval": "15m",
-            "from": cursor, "to": min(end_s, cursor + 1000 * 900),
-            "limit": 1000
+            "from": cursor, "to": min(end_s - 1, cursor + 200 * 900 - 1),
+            "limit": 200
         })
         if not batch:
             break
