@@ -342,6 +342,21 @@ def _historical_15m(symbol, start_ms, end_ms):
             str(len(expected)) + " got " + str(len(native))
         )
     except Exception as rest_error:
+        # Try live public derivatives venues before the historical Binance
+        # archive. The archive can require hundreds of daily downloads when
+        # the current UTC month has not yet been published.
+        bybit_error = None
+        try:
+            bybit_rows = _historical_15m_bybit(symbol, start_ms, end_ms)
+            return bybit_rows, "BYBIT_LINEAR_USDT_PERPETUAL"
+        except Exception as exc:
+            bybit_error = exc
+        gate_error = None
+        try:
+            gate_rows = _historical_15m_gate(symbol, start_ms, end_ms)
+            return gate_rows, "GATEIO_USDT_PERPETUAL"
+        except Exception as exc:
+            gate_error = exc
         archive_error = None
         try:
             archived = _historical_15m_archive(symbol, start_ms, end_ms)
@@ -354,22 +369,12 @@ def _historical_15m(symbol, start_ms, end_ms):
             )
         except Exception as exc:
             archive_error = exc
-        bybit_error = None
-        try:
-            bybit_rows = _historical_15m_bybit(symbol, start_ms, end_ms)
-            return bybit_rows, "BYBIT_LINEAR_USDT_PERPETUAL"
-        except Exception as exc:
-            bybit_error = exc
-        try:
-            gate_rows = _historical_15m_gate(symbol, start_ms, end_ms)
-            return gate_rows, "GATEIO_USDT_PERPETUAL"
-        except Exception as gate_error:
-            raise RuntimeError(
-                "Binance REST failed (" + str(rest_error)[:130] +
-                "); Binance archive failed (" + str(archive_error)[:130] +
-                "); Bybit linear fallback failed (" + str(bybit_error)[:130] +
-                "); Gate.io USDT perpetual fallback failed (" + str(gate_error)[:180] + ")"
-            ) from gate_error
+        raise RuntimeError(
+            "Binance REST failed (" + str(rest_error)[:120] +
+            "); Bybit linear fallback failed (" + str(bybit_error)[:120] +
+            "); Gate.io USDT perpetual fallback failed (" + str(gate_error)[:120] +
+            "); Binance archive failed (" + str(archive_error)[:180] + ")"
+        ) from archive_error
 
 
 def _aggregate_utc_15m(rows, count, timeframe):
