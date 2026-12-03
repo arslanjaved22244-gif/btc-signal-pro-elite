@@ -49,10 +49,10 @@ jobs:
           python-version: "3.11"
       - name: Compile market and intelligence modules
         run: python -m py_compile market_data.py signal_engine.py institutional_intelligence.py paper_trader.py advanced_modules.py
-      - name: Test Binance Futures REST failover and empty-body retry
+      - name: Test Futures REST failover, Bybit fallback and 15m pipeline
         run: |
           python -m py_compile market_data.py
-          python -m unittest tests.test_market_data_hosts -v
+          python -m unittest tests.test_market_data_hosts tests.test_five_coin_15m_pipeline -v
       - name: Collect public Futures data
         run: python market_data.py
       - name: Compile multi-market scanner
