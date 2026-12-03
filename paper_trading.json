@@ -1,21 +1,74 @@
 {
-  "status": "PAUSED_BAD_OR_MISSING_FUTURES_DATA",
+  "status": "ACTIVE",
   "mode": "PAPER_ONLY_NO_ORDERS",
-  "source": "Awaiting fresh Binance USD-M Futures 15m candles",
-  "timeframe": "15m",
+  "source": "GATEIO public Futures 15m candles",
   "horizon_minutes": 15,
   "estimated_round_trip_cost_pct": 0.14,
+  "updated_at": "2026-12-03T01:24:39.755786+00:00",
+  "current_signal": "WAIT",
+  "current_signal_reason": null,
   "closed_trades": 0,
   "pending_trades": 0,
-  "wait_abstentions": 0,
+  "wait_abstentions": 1,
   "wins": 0,
   "losses": 0,
   "win_rate_pct": null,
-  "net_return_pct_compounded": 0,
-  "max_drawdown_pct": 0,
-  "records": [],
-  "shadow_forecasts": [],
-  "note": "Previous 5m-based paper records were retired to prevent mixing 5m and 15m outcomes.",
-  "updated_at": "2026-12-02T23:40:32.657099+00:00",
-  "warning": "Paper tracker only accepts verified Futures candles."
+  "net_return_pct_compounded": 0.0,
+  "max_drawdown_pct": 0.0,
+  "shadow_evaluation": {
+    "mode": "NON_ACTIONABLE_RAW_MODEL_FORECASTS",
+    "closed_forecasts": 0,
+    "evaluated_forecasts": 0,
+    "classification_accuracy_pct": null,
+    "classification_correct": 0,
+    "majority_class_baseline_pct": null,
+    "beats_majority_baseline": false,
+    "class_recall": {
+      "SHORT": {
+        "actual_samples": 0,
+        "recall_pct": null
+      },
+      "WAIT": {
+        "actual_samples": 0,
+        "recall_pct": null
+      },
+      "LONG": {
+        "actual_samples": 0,
+        "recall_pct": null
+      }
+    },
+    "pending_forecasts": 0,
+    "abstentions": 0,
+    "wins": 0,
+    "losses": 0,
+    "directional_accuracy_pct": null,
+    "classification_note": "Includes LONG, SHORT and WAIT forecasts. Labels use the same 15m volatility-adaptive neutral band as the AI training target.",
+    "net_win_rate_pct": null,
+    "average_net_return_pct": null,
+    "net_return_pct_compounded": 0.0,
+    "validation_gate_passed_now": false,
+    "latest_model_timestamp": null,
+    "latest_model_fresh": false,
+    "latest_venue_alignment": {
+      "compatible": false,
+      "type": "BLOCKED",
+      "reason": "Both AI 15m input and evaluation feed must be verified perpetual Futures."
+    },
+    "note": "Research-only forecast tracking. Each fresh model generation is counted once; same-venue Futures or cross-venue Futures with <=0.25% price basis and <=15-minute candle skew may be scored. Spot, stale, mismatched or unaligned feeds are abstentions. Forecasts never authorize trades."
+  },
+  "limitations": "15m fixed-close simulation only. Estimated 0.14% round-trip costs; no stop/target, funding, liquidation, intrabar fills or live order execution. Shadow forecasts are non-actionable. Historical results are not predictive.",
+  "records": [
+    {
+      "entry_candle_time": 1796259600000,
+      "recorded_at": "2026-12-03T01:24:37.991469+00:00",
+      "exchange": "GATEIO",
+      "side": "WAIT",
+      "entry": 59143.5,
+      "status": "ABSTAINED",
+      "exit": null,
+      "gross_return_pct": null,
+      "net_return_pct": null
+    }
+  ],
+  "shadow_forecasts": []
 }
