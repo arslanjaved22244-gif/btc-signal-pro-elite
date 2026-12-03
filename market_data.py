@@ -500,9 +500,9 @@ def collect():
         "system": "BTC Signal Pro Elite Five Coin Futures Data Engine",
         "version": "6.1-five-coin-15m-native-utc-aggregates",
         "symbol": "BTCUSDT", "market_type": "USDT_PERPETUAL_FUTURES",
-        "exchange": (next(iter({item["exchange"] for item in collected.values()}))
-                     if len({item["exchange"] for item in collected.values()}) == 1
-                     else "MIXED_PERPETUAL_VENUES"),
+        "exchange": primary["exchange"],
+        "venue_by_symbol": {s: item["exchange"] for s, item in collected.items()},
+        "mixed_perpetual_venues": len({item["exchange"] for item in collected.values()}) > 1,
         "generated_at": generated.isoformat(),
         "source": "Native closed 15m USDT perpetual candles; Binance USD-M REST, Binance Vision archive, then Bybit linear fallback. Per-symbol source is explicit.",
         "rest_api_base": BASE, "symbols": collected, "symbol_errors": errors,
@@ -583,10 +583,13 @@ def collect():
             and item.get("counts", {}).get(tf, 0) > 0 for tf in TIMEFRAMES)
         for item in collected.values())
     all_symbols_fresh = history_coverage_ok and all(fresh.values())
+    venue_consistent = len({item["exchange"] for item in collected.values()}) == 1
+    healthy = all_symbols_fresh and venue_consistent
     result["data_quality"] = {
         "core_timeframes_ok": history_coverage_ok, "history_coverage_ok": history_coverage_ok,
-        "all_symbols_fresh": all_symbols_fresh, "futures_only": True,
-        "status": "HEALTHY" if all_symbols_fresh else "DEGRADED",
+        "all_symbols_fresh": all_symbols_fresh, "venue_consistent": venue_consistent,
+        "futures_only": True,
+        "status": "HEALTHY" if healthy else "DEGRADED",
         "required_symbols": list(SYMBOLS), "symbol_freshness": fresh,
         "timeframes_used": list(TIMEFRAMES),
         "candle_strategy_inputs": list(TIMEFRAMES), "warnings": []
@@ -601,6 +604,8 @@ def collect():
         )
     if not all_symbols_fresh:
         result["data_quality"]["warnings"].append("One or more required coins/timeframes are missing or not live-fresh.")
+    if not venue_consistent:
+        result["data_quality"]["warnings"].append("Required coins use mixed perpetual venues; directional signal remains WAIT until all five use one consistent venue.")
     # Preserve public endpoint failure details so a green workflow cannot hide
     # regional blocks, rate limits, timeouts, or malformed/empty responses.
     result["data_quality"]["feed_diagnostics"] = {
