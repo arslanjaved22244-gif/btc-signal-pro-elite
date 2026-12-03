@@ -278,11 +278,12 @@ def _historical_15m_gate(symbol, start_ms, end_ms):
     contract = symbol[:-4] + "_USDT"
     start_s, end_s = start_ms // 1000, end_ms // 1000
     rows = []
-    cursor = start_s
-    while cursor < end_s:
+    # Gate defaults to 100 points. Page backwards using only the end time;
+    # limit conflicts with from/to and a wide range may return only one page.
+    cursor = end_s - 1
+    while cursor >= start_s:
         batch = _gate_json("/futures/usdt/candlesticks", {
-            "contract": contract, "interval": "15m",
-            "from": cursor, "to": min(end_s - 1, cursor + 100 * 900 - 1)
+            "contract": contract, "interval": "15m", "to": cursor
         })
         if not batch:
             break
@@ -305,10 +306,10 @@ def _historical_15m_gate(symbol, start_ms, end_ms):
                     "venue_contract_volume": volume_contracts
                 })
         rows.extend(parsed)
-        newest = max((int(row.get("t", 0)) for row in batch), default=0)
-        next_cursor = newest * 1000 + FIFTEEN_MINUTES_MS
-        if next_cursor <= cursor:
-            raise RuntimeError(contract + ": Gate.io 15m pagination did not advance")
+        oldest = min((int(row.get("t", 0)) for row in batch), default=0)
+        next_cursor = oldest - 1
+        if next_cursor >= cursor:
+            raise RuntimeError(contract + ": Gate.io 15m pagination did not move backwards")
         cursor = next_cursor
         time.sleep(0.05)
     unique = {row["time"]: row for row in rows}
