@@ -13,6 +13,7 @@ import calendar
 import urllib.parse
 import urllib.request
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 
 BASES = [
@@ -535,6 +536,23 @@ def _bybit_derivative_fallbacks(symbol="BTCUSDT"):
     return normalized, errors
 
 
+def _collect_symbol_batch(start_ms, end_ms):
+    """Collect independent symbols concurrently while preserving per-symbol errors."""
+    collected, errors = {}, {}
+    with ThreadPoolExecutor(max_workers=len(SYMBOLS)) as executor:
+        futures = {
+            executor.submit(_collect_symbol_history, symbol, start_ms, end_ms): symbol
+            for symbol in SYMBOLS
+        }
+        for future in as_completed(futures):
+            symbol = futures[future]
+            try:
+                collected[symbol] = future.result()
+            except Exception as exc:
+                errors[symbol] = str(exc)
+    return collected, errors
+
+
 def collect():
     """Collect five USD-M perpetuals; 4H/1D are strictly UTC aggregates of 15m."""
     generated = datetime.now(timezone.utc)
@@ -547,12 +565,7 @@ def collect():
     start_day = end_day - timedelta(days=220)
     start_ms = int(datetime(start_day.year, start_day.month, start_day.day,
                             tzinfo=timezone.utc).timestamp() * 1000)
-    collected, errors = {}, {}
-    for symbol in SYMBOLS:
-        try:
-            collected[symbol] = _collect_symbol_history(symbol, start_ms, end_ms)
-        except Exception as exc:
-            errors[symbol] = str(exc)
+    collected, errors = _collect_symbol_batch(start_ms, end_ms)
 
     # Binance Vision daily archives can lag during the current UTC day. If
     # any symbol cannot complete the live-to-now range (for example REST is
@@ -566,13 +579,8 @@ def collect():
         fallback_end_ms = int(datetime(end_day.year, end_day.month, end_day.day,
                                        tzinfo=timezone.utc).timestamp() * 1000)
         if fallback_end_ms > start_ms and fallback_end_ms < end_ms:
-            fallback_collected, fallback_errors = {}, {}
-            for symbol in SYMBOLS:
-                try:
-                    fallback_collected[symbol] = _collect_symbol_history(
-                        symbol, start_ms, fallback_end_ms)
-                except Exception as exc:
-                    fallback_errors[symbol] = str(exc)
+            fallback_collected, fallback_errors = _collect_symbol_batch(
+                start_ms, fallback_end_ms)
             if not fallback_errors:
                 collected, errors = fallback_collected, {}
                 end_ms = fallback_end_ms
