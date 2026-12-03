@@ -191,7 +191,12 @@ def _bybit_json(path, params, timeout=12):
     payload = json.loads(raw.decode("utf-8"))
     if not isinstance(payload, dict) or int(payload.get("retCode", -1)) != 0:
         raise RuntimeError("Bybit linear API error: " + str(payload.get("retMsg", "invalid response"))[:180])
-    return payload.get("result", {}).get("list", [])
+    result = payload.get("result", {})
+    if isinstance(result, dict) and isinstance(result.get("list"), list):
+        return result["list"]
+    if isinstance(result, dict) and result:
+        return [result]
+    return []
 
 
 def _historical_15m_bybit(symbol, start_ms, end_ms):
