@@ -26,6 +26,9 @@ SYMBOL = "BTCUSDT"
 SYMBOLS = ("BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT")
 OUT = "market_data.json"
 TIMEFRAMES = ("15m", "4h", "1d")
+# 90 days = 8,640 native 15m candles, within Gate.io's 10,000-point history cap
+# and OKX history-candles coverage; 4H/1D remain UTC aggregates of these candles.
+HISTORY_DAYS = 90
 FIFTEEN_MINUTES_MS = 15 * 60 * 1000
 
 
@@ -620,7 +623,7 @@ def collect():
     now_ms = int(generated.timestamp() * 1000)
     end_ms = (now_ms // FIFTEEN_MINUTES_MS) * FIFTEEN_MINUTES_MS
     end_day = datetime.fromtimestamp(end_ms / 1000, timezone.utc).date()
-    start_day = end_day - timedelta(days=220)
+    start_day = end_day - timedelta(days=HISTORY_DAYS)
     start_ms = int(datetime(start_day.year, start_day.month, start_day.day,
                             tzinfo=timezone.utc).timestamp() * 1000)
     collected, errors = _collect_symbol_batch(start_ms, end_ms)
