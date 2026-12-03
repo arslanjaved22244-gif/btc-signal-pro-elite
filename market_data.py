@@ -342,6 +342,107 @@ def _collect_symbol_history(symbol, start_ms, end_ms):
     }
 
 
+def _bybit_derivative_fallbacks(symbol="BTCUSDT"):
+    """Normalize public Bybit linear-perpetual derivatives feeds to engine schemas."""
+    normalized = {}
+    errors = {}
+    try:
+        rows = _bybit_json("/v5/market/tickers", {"category": "linear", "symbol": symbol})
+        if rows:
+            row = rows[0]
+            normalized["mark_price_funding"] = {
+                "ok": True, "source": "BYBIT_LINEAR_TICKER",
+                "data": {"markPrice": row.get("markPrice"),
+                         "lastFundingRate": row.get("fundingRate"),
+                         "nextFundingTime": row.get("nextFundingTime")}
+            }
+        else:
+            raise ValueError("Bybit ticker returned no rows")
+    except Exception as exc:
+        errors["mark_price_funding"] = str(exc)[:240]
+    try:
+        rows = _bybit_json("/v5/market/open-interest", {
+            "category": "linear", "symbol": symbol,
+            "intervalTime": "15min", "limit": 30
+        })
+        rows = sorted(rows, key=lambda row: int(row.get("timestamp", 0)))
+        normalized_rows = [
+            {"sumOpenInterest": row.get("openInterest"),
+             "timestamp": int(row.get("timestamp", 0))}
+            for row in rows
+        ]
+        if normalized_rows:
+            normalized["open_interest_history_15m"] = {
+                "ok": True, "source": "BYBIT_LINEAR_OPEN_INTEREST_15M",
+                "data": normalized_rows
+            }
+            normalized["open_interest_current"] = {
+                "ok": True, "source": "BYBIT_LINEAR_OPEN_INTEREST_15M",
+                "data": {"openInterest": normalized_rows[-1]["sumOpenInterest"],
+                         "timestamp": normalized_rows[-1]["timestamp"]}
+            }
+        else:
+            raise ValueError("Bybit open-interest history returned no rows")
+    except Exception as exc:
+        errors["open_interest_history_15m"] = str(exc)[:240]
+        errors["open_interest_current"] = str(exc)[:240]
+    try:
+        rows = _bybit_json("/v5/market/recent-trade", {
+            "category": "linear", "symbol": symbol, "limit": 1000
+        })
+        buy_qty = sum(float(row.get("size", 0) or 0)
+                      for row in rows if str(row.get("side", "")).lower() == "buy")
+        sell_qty = sum(float(row.get("size", 0) or 0)
+                       for row in rows if str(row.get("side", "")).lower() == "sell")
+        latest_time = max((int(row.get("time", 0)) for row in rows), default=0)
+        normalized["recent_agg_trades"] = {
+            "ok": True, "source": "BYBIT_LINEAR_RECENT_TRADES",
+            "data": [{"q": row.get("size"), "p": row.get("price"),
+                      "m": str(row.get("side", "")).lower() == "sell",
+                      "T": int(row.get("time", 0))}
+                     for row in rows]
+        }
+        if latest_time and (buy_qty + sell_qty) > 0:
+            normalized["taker_flow_15m"] = {
+                "ok": True, "source": "BYBIT_LINEAR_RECENT_TRADES_PROXY",
+                "data": [{"buySellRatio": buy_qty / sell_qty if sell_qty else None,
+                          "timestamp": latest_time,
+                          "buy_base": buy_qty, "sell_base": sell_qty,
+                          "window": "latest up to 1000 public trades; not exchange 15m account ratio"}]
+            }
+    except Exception as exc:
+        errors["recent_agg_trades"] = str(exc)[:240]
+        errors["taker_flow_15m"] = str(exc)[:240]
+    try:
+        book = _bybit_json("/v5/market/orderbook", {
+            "category": "linear", "symbol": symbol, "limit": 50
+        })
+        if book:
+            normalized["order_book"] = {
+                "ok": True, "source": "BYBIT_LINEAR_ORDERBOOK",
+                "data": {"bids": book[0].get("b", []),
+                         "asks": book[0].get("a", []),
+                         "ts": book[0].get("ts")}
+            }
+        else:
+            raise ValueError("Bybit order book returned no rows")
+    except Exception as exc:
+        errors["order_book"] = str(exc)[:240]
+    try:
+        rows = _bybit_json("/v5/market/funding/history", {
+            "category": "linear", "symbol": symbol, "limit": 10
+        })
+        normalized["funding_history"] = {
+            "ok": True, "source": "BYBIT_LINEAR_FUNDING_HISTORY",
+            "data": [{"fundingRate": row.get("fundingRate"),
+                      "fundingTime": row.get("fundingRateTimestamp")}
+                     for row in rows]
+        }
+    except Exception as exc:
+        errors["funding_history"] = str(exc)[:240]
+    return normalized, errors
+
+
 def collect():
     """Collect five USD-M perpetuals; 4H/1D are strictly UTC aggregates of 15m."""
     generated = datetime.now(timezone.utc)
@@ -417,6 +518,20 @@ def collect():
         "/fapi/v1/aggTrades", {"symbol": "BTCUSDT", "limit": 1000})
     result["feeds"]["funding_history"] = safe_fetch(
         "/fapi/v1/fundingRate", {"symbol": "BTCUSDT", "limit": 10})
+    # If Binance derivatives endpoints are unavailable, use clearly labelled
+    # Bybit linear-perpetual equivalents. Never substitute Spot or account ratios
+    # for executed trade flow; the recent-trade ratio is explicitly a proxy.
+    bybit_fallbacks, bybit_errors = _bybit_derivative_fallbacks("BTCUSDT")
+    feed_fallback_sources = {}
+    for feed_name, fallback in bybit_fallbacks.items():
+        if not result["feeds"].get(feed_name, {}).get("ok"):
+            result["feeds"][feed_name] = fallback
+            feed_fallback_sources[feed_name] = fallback.get("source")
+    result["derivative_fallback_diagnostics"] = {
+        "source_by_feed": feed_fallback_sources,
+        "bybit_errors": bybit_errors,
+        "note": "Bybit public linear-perpetual fallback only; executed-trade ratio is a recent-trades proxy, not a native 15m taker-ratio endpoint."
+    }
     trades = result["feeds"]["recent_agg_trades"]
     if trades["ok"] and isinstance(trades["data"], list):
         buy_qty = sell_qty = 0.0
