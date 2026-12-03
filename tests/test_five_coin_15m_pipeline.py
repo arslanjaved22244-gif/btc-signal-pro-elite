@@ -34,7 +34,8 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
                 raise RuntimeError("REST blocked; current-day archive not published")
             return {
                 "symbol": symbol,
-                "market_type": "BINANCE_USDM_FUTURES",
+                "market_type": "USDT_PERPETUAL_FUTURES",
+                "exchange": "BINANCE",
                 "candle_source": "BINANCE_VISION_OFFICIAL_USDM_ARCHIVE",
                 "timeframes": {
                     "15m": {"ok": True, "age_seconds": 90000, "candles": []},
@@ -61,6 +62,18 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
         fallback_ends = {end for _, end in fallback_calls}
         self.assertEqual(len(fallback_ends), 1)
         self.assertEqual({symbol for symbol, _ in fallback_calls}, set(MODULE.SYMBOLS))
+
+    def test_bybit_linear_15m_fallback_normalizes_native_candles(self):
+        from unittest.mock import patch
+
+        start = 1_704_067_200_000
+        rows = [[str(start + i * MODULE.FIFTEEN_MINUTES_MS), "100", "102", "99", "101", "12", "1200"] for i in range(2)]
+        with patch.object(MODULE, "_bybit_json", return_value=list(reversed(rows))):
+            result = MODULE._historical_15m_bybit("BTCUSDT", start, start + 2 * MODULE.FIFTEEN_MINUTES_MS)
+        self.assertEqual([row["time"] for row in result], [start, start + MODULE.FIFTEEN_MINUTES_MS])
+        self.assertEqual(result[0]["close"], 101.0)
+        self.assertEqual(result[0]["quote_volume"], 1200.0)
+        self.assertIsNone(result[0]["taker_buy_base"])
 
     def test_strategy_timeframes_exclude_5m_and_1h(self):
         self.assertEqual(MODULE.TIMEFRAMES, ("15m", "4h", "1d"))
