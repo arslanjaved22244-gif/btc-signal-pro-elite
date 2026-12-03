@@ -75,6 +75,18 @@ class FiveCoin15mPipelineTests(unittest.TestCase):
         self.assertEqual(result[0]["quote_volume"], 1200.0)
         self.assertIsNone(result[0]["taker_buy_base"])
 
+    def test_gateio_usdt_perpetual_15m_fallback_normalizes_candles(self):
+        from unittest.mock import patch
+
+        start = 1_704_067_200_000
+        row = {"t": str(start // 1000), "o": "100", "h": "102", "l": "99", "c": "101", "v": "12", "sum": "1212"}
+        with patch.object(MODULE, "_gate_json", return_value=[row]):
+            result = MODULE._historical_15m_gate("BTCUSDT", start, start + MODULE.FIFTEEN_MINUTES_MS)
+        self.assertEqual(result[0]["time"], start)
+        self.assertEqual(result[0]["quote_volume"], 1212.0)
+        self.assertEqual(result[0]["volume"], 12.0)
+        self.assertIsNone(result[0]["taker_buy_base"])
+
     def test_strategy_timeframes_exclude_5m_and_1h(self):
         self.assertEqual(MODULE.TIMEFRAMES, ("15m", "4h", "1d"))
         self.assertEqual(MODULE.SYMBOL, "BTCUSDT")
