@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-06T09:07:19.211494+00:00",
+  "generated_at": "2026-12-06T10:04:53.053956+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "HIGH_VOLATILITY",
     "ema50_200_spread_pct": -15.4868,
     "ema50_slope_6h_pct": -4.8224,
-    "atr_pct": 0.5973,
+    "atr_pct": 0.699,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -16,29 +16,31 @@
     "method": "15m typical-price volume bins; last 400 candles maximum",
     "poc": 51805.5,
     "value_area_high": 54917.86,
-    "value_area_low": 43298.39,
-    "vwap": 50367.55,
-    "last_price": 43945.4,
+    "value_area_low": 43713.37,
+    "vwap": 50301.09,
+    "last_price": 44595.3,
     "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 627768.4926,
+    "total_sampled_volume": 629082.6951,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
+    "status": "BREAKOUT_ABOVE_PRIOR_RANGE",
+    "level": 44371.4,
+    "note": "Close is above prior 20-bar high; retest/volume confirmation still required."
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7722,
-    "call_open_interest": 252256.4,
-    "put_open_interest": 194788.6,
-    "call_volume_24h": 24282.4,
-    "put_volume_24h": 20876.3,
-    "average_call_mark_iv_pct": 99.53,
-    "average_put_mark_iv_pct": 99.53,
+    "put_call_open_interest_ratio": 0.7721,
+    "call_open_interest": 252571.0,
+    "put_open_interest": 195001.0,
+    "call_volume_24h": 22035.8,
+    "put_volume_24h": 20645.5,
+    "average_call_mark_iv_pct": 98.9,
+    "average_put_mark_iv_pct": 98.9,
     "approx_max_pain_strike": 60000.0,
-    "btc_index_price": 43818.6,
-    "instruments_sampled": 1170,
+    "btc_index_price": 44716.1,
+    "instruments_sampled": 1172,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
   "macro_correlations": {
@@ -51,12 +53,12 @@
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": 0.019,
+        "correlation": 0.018,
         "samples": 203,
         "status": "AVAILABLE"
       },
       "GOLD": {
-        "correlation": 0.097,
+        "correlation": 0.098,
         "samples": 194,
         "status": "AVAILABLE"
       }
@@ -67,10 +69,10 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 10.06,
-      "recent_momentum_pct": -0.02,
-      "ema_spread_bps": 7.47,
-      "atr_pct": 0.5973,
+      "directional_score": 25.15,
+      "recent_momentum_pct": 0.8426,
+      "ema_spread_bps": 29.33,
+      "atr_pct": 0.699,
       "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +164,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1171s"
+        "detail": "candle age 1001s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -207,7 +209,7 @@
       {
         "name": "cross_exchange_perpetuals",
         "passed": true,
-        "detail": "2 venues available; snapshot age 0.08m"
+        "detail": "2 venues available; snapshot age 0.07m"
       },
       {
         "name": "continuous_liquidation_stream",
@@ -215,7 +217,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.61,
+    "market_snapshot_age_minutes": 4.37,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
