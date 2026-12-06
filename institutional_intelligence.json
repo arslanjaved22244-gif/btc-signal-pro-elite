@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-06T00:54:08.568020+00:00",
+  "generated_at": "2026-12-06T02:10:20.551814+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "HIGH_VOLATILITY",
     "ema50_200_spread_pct": -14.7821,
     "ema50_slope_6h_pct": -5.0763,
-    "atr_pct": 0.9143,
+    "atr_pct": 0.9044,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -17,10 +17,10 @@
     "poc": 51805.5,
     "value_area_high": 54917.86,
     "value_area_low": 43298.39,
-    "vwap": 50831.79,
-    "last_price": 43346.7,
+    "vwap": 50760.59,
+    "last_price": 43512.8,
     "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 624833.7192,
+    "total_sampled_volume": 625081.0329,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
@@ -29,15 +29,15 @@
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7809,
-    "call_open_interest": 251957.0,
-    "put_open_interest": 196741.5,
-    "call_volume_24h": 41395.9,
-    "put_volume_24h": 31016.7,
-    "average_call_mark_iv_pct": 115.42,
-    "average_put_mark_iv_pct": 115.42,
+    "put_call_open_interest_ratio": 0.7784,
+    "call_open_interest": 253297.7,
+    "put_open_interest": 197161.0,
+    "call_volume_24h": 35827.8,
+    "put_volume_24h": 26727.5,
+    "average_call_mark_iv_pct": 112.1,
+    "average_put_mark_iv_pct": 112.1,
     "approx_max_pain_strike": 60000.0,
-    "btc_index_price": 43095.77,
+    "btc_index_price": 43664.43,
     "instruments_sampled": 1246,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -67,10 +67,10 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -20.86,
-      "recent_momentum_pct": 0.2057,
-      "ema_spread_bps": -14.52,
-      "atr_pct": 0.9143,
+      "directional_score": -6.9,
+      "recent_momentum_pct": 0.1897,
+      "ema_spread_bps": 6.69,
+      "atr_pct": 0.9044,
       "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +162,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1276s"
+        "detail": "candle age 1329s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +197,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.47m"
+        "detail": "news snapshot age 0.56m"
       },
       {
         "name": "trump_public_post_archive",
@@ -207,7 +207,7 @@
       {
         "name": "cross_exchange_perpetuals",
         "passed": true,
-        "detail": "2 venues available; snapshot age 0.06m"
+        "detail": "2 venues available; snapshot age 0.07m"
       },
       {
         "name": "continuous_liquidation_stream",
@@ -215,7 +215,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.99,
+    "market_snapshot_age_minutes": 4.31,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
