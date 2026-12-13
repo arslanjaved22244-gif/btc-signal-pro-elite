@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-13T18:41:13.928177+00:00",
+  "generated_at": "2026-12-13T20:01:28.232509+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
     "ema50_200_spread_pct": -15.5468,
     "ema50_slope_6h_pct": -0.4011,
-    "atr_pct": 0.3828,
+    "atr_pct": 0.3136,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -16,31 +16,28 @@
     "method": "15m typical-price volume bins; last 400 candles maximum",
     "poc": 47649.71,
     "value_area_high": 48635.04,
-    "value_area_low": 46316.62,
-    "vwap": 48043.51,
-    "last_price": 48038.6,
-    "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 280840.6998,
+    "value_area_low": 46548.47,
+    "vwap": 47920.8,
+    "last_price": 47956.9,
+    "price_vs_vwap": "ABOVE",
+    "total_sampled_volume": 268430.8235,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "BEARISH_SWEEP_REJECTION",
-    "level": 48074.1,
-    "wick": 48142.8,
-    "note": "Latest completed 15m candle swept the prior 20-bar high and closed back below."
+    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7917,
-    "call_open_interest": 261695.2,
-    "put_open_interest": 207184.4,
-    "call_volume_24h": 3634.0,
-    "put_volume_24h": 4331.3,
-    "average_call_mark_iv_pct": 74.63,
-    "average_put_mark_iv_pct": 74.63,
+    "put_call_open_interest_ratio": 0.7919,
+    "call_open_interest": 261704.3,
+    "put_open_interest": 207247.1,
+    "call_volume_24h": 3617.7,
+    "put_volume_24h": 4226.1,
+    "average_call_mark_iv_pct": 74.81,
+    "average_put_mark_iv_pct": 74.81,
     "approx_max_pain_strike": 60000.0,
-    "btc_index_price": 48061.06,
+    "btc_index_price": 47894.81,
     "instruments_sampled": 1034,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -69,11 +66,11 @@
   "next_move_scenarios": {
     "15m": {
       "status": "RESEARCH_ONLY",
-      "scenario": "RANGE_OR_WAIT",
-      "directional_score": -0.08,
-      "recent_momentum_pct": 0.1979,
-      "ema_spread_bps": 5.02,
-      "atr_pct": 0.3828,
+      "scenario": "LONG_BIAS",
+      "directional_score": 2.62,
+      "recent_momentum_pct": 0.0463,
+      "ema_spread_bps": 7.74,
+      "atr_pct": 0.3136,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -165,7 +162,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1424s"
+        "detail": "candle age 1739s"
       },
       {
         "name": "all_strategy_timeframes",
