@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-13T17:46:10.803960+00:00",
+  "generated_at": "2026-12-13T18:41:13.928177+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
     "ema50_200_spread_pct": -15.5468,
     "ema50_slope_6h_pct": -0.4011,
-    "atr_pct": 0.391,
+    "atr_pct": 0.3828,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -15,29 +15,32 @@
     "status": "AVAILABLE",
     "method": "15m typical-price volume bins; last 400 candles maximum",
     "poc": 47649.71,
-    "value_area_high": 48750.96,
+    "value_area_high": 48635.04,
     "value_area_low": 46316.62,
-    "vwap": 48069.2,
-    "last_price": 47789.8,
+    "vwap": 48043.51,
+    "last_price": 48038.6,
     "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 283020.5452,
+    "total_sampled_volume": 280840.6998,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
+    "status": "BEARISH_SWEEP_REJECTION",
+    "level": 48074.1,
+    "wick": 48142.8,
+    "note": "Latest completed 15m candle swept the prior 20-bar high and closed back below."
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7906,
-    "call_open_interest": 261644.9,
-    "put_open_interest": 206869.3,
-    "call_volume_24h": 3595.0,
-    "put_volume_24h": 4311.5,
-    "average_call_mark_iv_pct": 74.59,
-    "average_put_mark_iv_pct": 74.59,
+    "put_call_open_interest_ratio": 0.7917,
+    "call_open_interest": 261695.2,
+    "put_open_interest": 207184.4,
+    "call_volume_24h": 3634.0,
+    "put_volume_24h": 4331.3,
+    "average_call_mark_iv_pct": 74.63,
+    "average_put_mark_iv_pct": 74.63,
     "approx_max_pain_strike": 60000.0,
-    "btc_index_price": 47882.85,
+    "btc_index_price": 48061.06,
     "instruments_sampled": 1034,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -51,12 +54,12 @@
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": -0.021,
+        "correlation": -0.023,
         "samples": 239,
         "status": "AVAILABLE"
       },
       "GOLD": {
-        "correlation": 0.011,
+        "correlation": 0.012,
         "samples": 229,
         "status": "AVAILABLE"
       }
@@ -66,11 +69,11 @@
   "next_move_scenarios": {
     "15m": {
       "status": "RESEARCH_ONLY",
-      "scenario": "SHORT_BIAS",
-      "directional_score": -10.04,
-      "recent_momentum_pct": 0.3395,
-      "ema_spread_bps": -12.25,
-      "atr_pct": 0.391,
+      "scenario": "RANGE_OR_WAIT",
+      "directional_score": -0.08,
+      "recent_momentum_pct": 0.1979,
+      "ema_spread_bps": 5.02,
+      "atr_pct": 0.3828,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +165,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1679s"
+        "detail": "candle age 1424s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +200,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.56m"
+        "detail": "news snapshot age 0.54m"
       },
       {
         "name": "trump_public_post_archive",
@@ -215,7 +218,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 4.47,
+    "market_snapshot_age_minutes": 3.28,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
