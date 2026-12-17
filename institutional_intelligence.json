@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-17T14:32:12.580968+00:00",
+  "generated_at": "2026-12-17T15:18:49.872964+00:00",
   "market_regime": {
     "status": "AVAILABLE",
-    "regime": "BEAR_TREND",
+    "regime": "HIGH_VOLATILITY",
     "ema50_200_spread_pct": -15.4386,
     "ema50_slope_6h_pct": -1.1918,
-    "atr_pct": 0.3975,
+    "atr_pct": 0.5965,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -16,29 +16,32 @@
     "method": "15m typical-price volume bins; last 400 candles maximum",
     "poc": 45021.98,
     "value_area_high": 45905.23,
-    "value_area_low": 43196.6,
-    "vwap": 45169.25,
-    "last_price": 45385.4,
+    "value_area_low": 43432.13,
+    "vwap": 45159.21,
+    "last_price": 45753.9,
     "price_vs_vwap": "ABOVE",
-    "total_sampled_volume": 364570.1105,
+    "total_sampled_volume": 371424.1998,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
+    "status": "BEARISH_SWEEP_REJECTION",
+    "level": 46268.0,
+    "wick": 46285.0,
+    "note": "Latest completed 15m candle swept the prior 20-bar high and closed back below."
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.8045,
-    "call_open_interest": 277920.4,
-    "put_open_interest": 223596.8,
-    "call_volume_24h": 21418.1,
-    "put_volume_24h": 19615.8,
-    "average_call_mark_iv_pct": 84.0,
-    "average_put_mark_iv_pct": 84.0,
+    "put_call_open_interest_ratio": 0.8037,
+    "call_open_interest": 278137.0,
+    "put_open_interest": 223541.0,
+    "call_volume_24h": 24230.1,
+    "put_volume_24h": 19990.7,
+    "average_call_mark_iv_pct": 83.01,
+    "average_put_mark_iv_pct": 83.01,
     "approx_max_pain_strike": 58000.0,
-    "btc_index_price": 45215.36,
-    "instruments_sampled": 1054,
+    "btc_index_price": 45597.87,
+    "instruments_sampled": 1056,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
   "macro_correlations": {
@@ -46,17 +49,17 @@
     "window": "14 days of hourly returns",
     "correlations_vs_btc": {
       "NASDAQ": {
-        "correlation": 0.756,
+        "correlation": 0.743,
         "samples": 70,
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": -0.6,
+        "correlation": -0.649,
         "samples": 240,
         "status": "AVAILABLE"
       },
       "GOLD": {
-        "correlation": 0.372,
+        "correlation": 0.384,
         "samples": 230,
         "status": "AVAILABLE"
       }
@@ -67,11 +70,11 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 26.91,
-      "recent_momentum_pct": -0.3283,
-      "ema_spread_bps": 17.09,
-      "atr_pct": 0.3975,
-      "regime": "BEAR_TREND",
+      "directional_score": 26.43,
+      "recent_momentum_pct": -0.4978,
+      "ema_spread_bps": 19.95,
+      "atr_pct": 0.5965,
+      "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "4h": {
@@ -81,7 +84,7 @@
       "recent_momentum_pct": 1.1916,
       "ema_spread_bps": -97.79,
       "atr_pct": 2.7508,
-      "regime": "BEAR_TREND",
+      "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "1d": {
@@ -91,7 +94,7 @@
       "recent_momentum_pct": -0.5891,
       "ema_spread_bps": -964.2,
       "atr_pct": 9.0848,
-      "regime": "BEAR_TREND",
+      "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     }
   },
@@ -162,7 +165,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1762s"
+        "detail": "candle age 974s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +200,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.55m"
+        "detail": "news snapshot age 0.53m"
       },
       {
         "name": "trump_public_post_archive",
@@ -207,7 +210,7 @@
       {
         "name": "cross_exchange_perpetuals",
         "passed": true,
-        "detail": "2 venues available; snapshot age 0.07m"
+        "detail": "2 venues available; snapshot age 0.05m"
       },
       {
         "name": "continuous_liquidation_stream",
@@ -215,7 +218,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.65,
+    "market_snapshot_age_minutes": 3.66,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
