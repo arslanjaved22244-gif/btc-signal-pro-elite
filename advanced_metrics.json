@@ -1,28 +1,28 @@
 {
-  "generated_at": "2026-12-18T14:41:05.673129+00:00",
+  "generated_at": "2026-12-18T15:26:23.732651+00:00",
   "timeframe_indicators": {
     "15m": {
       "available": true,
-      "ema50": 44597.72,
-      "ema200": 44922.2,
-      "rsi14": 41.62,
+      "ema50": 44630.37,
+      "ema200": 44921.2,
+      "rsi14": 59.32,
       "macd": {
-        "macd": -164.3148,
-        "signal": -143.9629,
-        "histogram": -20.3519,
-        "bullish": false,
+        "macd": -7.3184,
+        "signal": -93.6901,
+        "histogram": 86.3717,
+        "bullish": true,
         "cross_up": false,
         "cross_down": false
       },
       "structure": {
         "trend": "DOWNTREND",
-        "event": "NONE",
+        "event": "BULLISH_BOS",
         "last_swing_high": 44576.1,
         "last_swing_low": 43810.0,
         "note": "Confirmed pivots use candles on both sides; most recent pivot is delayed by the confirmation window."
       },
-      "volatility_atr14": 189.55,
-      "atr_pct": 0.4289
+      "volatility_atr14": 316.34,
+      "atr_pct": 0.7051
     },
     "4h": {
       "available": true,
@@ -54,19 +54,19 @@
   "backtest_15m": {
     "status": "COMPLETED",
     "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
-    "total_candles": 8698,
-    "training_candles": 5218,
+    "total_candles": 8701,
+    "training_candles": 5220,
     "validation_candles": 1740,
-    "test_candles": 1740,
-    "test_start_index": 6958,
-    "test_start_time": 1796038200000,
+    "test_candles": 1741,
+    "test_start_index": 6960,
+    "test_start_time": 1796040000000,
     "trades": 72,
     "win_rate_pct": 31.94,
-    "net_return_compounded_pct": 10.374,
-    "profit_factor": 1.368,
-    "average_trade_pct": 0.1545,
-    "expectancy_pct": 0.1545,
-    "net_return_pct": 10.374,
+    "net_return_compounded_pct": 8.21,
+    "profit_factor": 1.285,
+    "average_trade_pct": 0.1274,
+    "expectancy_pct": 0.1274,
+    "net_return_pct": 8.21,
     "max_drawdown_pct": 9.63,
     "long": {
       "trades": 28,
@@ -79,27 +79,27 @@
     "short": {
       "trades": 44,
       "win_rate_pct": 31.82,
-      "net_return_compounded_pct": 12.81,
-      "profit_factor": 1.668,
-      "average_trade_pct": 0.2998,
-      "expectancy_pct": 0.2998
+      "net_return_compounded_pct": 10.598,
+      "profit_factor": 1.518,
+      "average_trade_pct": 0.2555,
+      "expectancy_pct": 0.2555
     },
     "by_exit_regime": {
       "HIGH_VOLATILITY": {
-        "trades": 46,
-        "win_rate_pct": 36.96,
-        "net_return_compounded_pct": 19.02,
-        "profit_factor": 1.903,
-        "average_trade_pct": 0.4049,
-        "expectancy_pct": 0.4049
+        "trades": 47,
+        "win_rate_pct": 36.17,
+        "net_return_compounded_pct": 16.144,
+        "profit_factor": 1.704,
+        "average_trade_pct": 0.3449,
+        "expectancy_pct": 0.3449
       },
       "RANGE": {
-        "trades": 26,
-        "win_rate_pct": 23.08,
-        "net_return_compounded_pct": -7.264,
-        "profit_factor": 0.221,
-        "average_trade_pct": -0.2887,
-        "expectancy_pct": -0.2887
+        "trades": 25,
+        "win_rate_pct": 24.0,
+        "net_return_compounded_pct": -6.831,
+        "profit_factor": 0.232,
+        "average_trade_pct": -0.2816,
+        "expectancy_pct": -0.2816
       }
     },
     "profitability_gate": {
@@ -123,8 +123,8 @@
         "slippage_per_side_bps": 2.0,
         "round_trip_cost_bps": 14.0,
         "trades": 72,
-        "net_return_pct": 10.374,
-        "profit_factor": 1.368,
+        "net_return_pct": 8.21,
+        "profit_factor": 1.285,
         "profitability_gate": "PASS",
         "status": "COMPLETED"
       },
@@ -133,9 +133,9 @@
         "slippage_per_side_bps": 5.0,
         "round_trip_cost_bps": 25.0,
         "trades": 72,
-        "net_return_pct": 1.984,
-        "profit_factor": 1.09,
-        "profitability_gate": "PASS",
+        "net_return_pct": -0.019,
+        "profit_factor": 1.033,
+        "profitability_gate": "FAIL",
         "status": "COMPLETED"
       },
       {
@@ -143,8 +143,8 @@
         "slippage_per_side_bps": 10.0,
         "round_trip_cost_bps": 40.0,
         "trades": 72,
-        "net_return_pct": -8.451,
-        "profit_factor": 0.827,
+        "net_return_pct": -10.253,
+        "profit_factor": 0.791,
         "profitability_gate": "FAIL",
         "status": "COMPLETED"
       }
@@ -155,19 +155,19 @@
     "BTCUSDT": {
       "status": "COMPLETED",
       "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
-      "total_candles": 8698,
-      "training_candles": 5218,
+      "total_candles": 8701,
+      "training_candles": 5220,
       "validation_candles": 1740,
-      "test_candles": 1740,
-      "test_start_index": 6958,
-      "test_start_time": 1796038200000,
+      "test_candles": 1741,
+      "test_start_index": 6960,
+      "test_start_time": 1796040000000,
       "trades": 72,
       "win_rate_pct": 31.94,
-      "net_return_compounded_pct": 10.374,
-      "profit_factor": 1.368,
-      "average_trade_pct": 0.1545,
-      "expectancy_pct": 0.1545,
-      "net_return_pct": 10.374,
+      "net_return_compounded_pct": 8.21,
+      "profit_factor": 1.285,
+      "average_trade_pct": 0.1274,
+      "expectancy_pct": 0.1274,
+      "net_return_pct": 8.21,
       "max_drawdown_pct": 9.63,
       "long": {
         "trades": 28,
@@ -180,27 +180,27 @@
       "short": {
         "trades": 44,
         "win_rate_pct": 31.82,
-        "net_return_compounded_pct": 12.81,
-        "profit_factor": 1.668,
-        "average_trade_pct": 0.2998,
-        "expectancy_pct": 0.2998
+        "net_return_compounded_pct": 10.598,
+        "profit_factor": 1.518,
+        "average_trade_pct": 0.2555,
+        "expectancy_pct": 0.2555
       },
       "by_exit_regime": {
         "HIGH_VOLATILITY": {
-          "trades": 46,
-          "win_rate_pct": 36.96,
-          "net_return_compounded_pct": 19.02,
-          "profit_factor": 1.903,
-          "average_trade_pct": 0.4049,
-          "expectancy_pct": 0.4049
+          "trades": 47,
+          "win_rate_pct": 36.17,
+          "net_return_compounded_pct": 16.144,
+          "profit_factor": 1.704,
+          "average_trade_pct": 0.3449,
+          "expectancy_pct": 0.3449
         },
         "RANGE": {
-          "trades": 26,
-          "win_rate_pct": 23.08,
-          "net_return_compounded_pct": -7.264,
-          "profit_factor": 0.221,
-          "average_trade_pct": -0.2887,
-          "expectancy_pct": -0.2887
+          "trades": 25,
+          "win_rate_pct": 24.0,
+          "net_return_compounded_pct": -6.831,
+          "profit_factor": 0.232,
+          "average_trade_pct": -0.2816,
+          "expectancy_pct": -0.2816
         }
       },
       "profitability_gate": {
@@ -219,27 +219,27 @@
     "ETHUSDT": {
       "status": "COMPLETED",
       "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
-      "total_candles": 8698,
-      "training_candles": 5218,
+      "total_candles": 8701,
+      "training_candles": 5220,
       "validation_candles": 1740,
-      "test_candles": 1740,
-      "test_start_index": 6958,
-      "test_start_time": 1796038200000,
+      "test_candles": 1741,
+      "test_start_index": 6960,
+      "test_start_time": 1796040000000,
       "trades": 69,
       "win_rate_pct": 27.54,
-      "net_return_compounded_pct": 6.337,
-      "profit_factor": 1.217,
-      "average_trade_pct": 0.1058,
-      "expectancy_pct": 0.1058,
-      "net_return_pct": 6.337,
+      "net_return_compounded_pct": 6.674,
+      "profit_factor": 1.229,
+      "average_trade_pct": 0.1104,
+      "expectancy_pct": 0.1104,
+      "net_return_pct": 6.674,
       "max_drawdown_pct": 11.49,
       "long": {
         "trades": 30,
         "win_rate_pct": 23.33,
-        "net_return_compounded_pct": -4.257,
-        "profit_factor": 0.657,
-        "average_trade_pct": -0.141,
-        "expectancy_pct": -0.141
+        "net_return_compounded_pct": -3.954,
+        "profit_factor": 0.674,
+        "average_trade_pct": -0.1305,
+        "expectancy_pct": -0.1305
       },
       "short": {
         "trades": 39,
@@ -251,20 +251,20 @@
       },
       "by_exit_regime": {
         "HIGH_VOLATILITY": {
-          "trades": 41,
-          "win_rate_pct": 34.15,
-          "net_return_compounded_pct": 15.326,
-          "profit_factor": 1.686,
-          "average_trade_pct": 0.3747,
-          "expectancy_pct": 0.3747
+          "trades": 42,
+          "win_rate_pct": 33.33,
+          "net_return_compounded_pct": 15.05,
+          "profit_factor": 1.668,
+          "average_trade_pct": 0.3601,
+          "expectancy_pct": 0.3601
         },
         "RANGE": {
-          "trades": 28,
-          "win_rate_pct": 17.86,
-          "net_return_compounded_pct": -7.794,
-          "profit_factor": 0.282,
-          "average_trade_pct": -0.2878,
-          "expectancy_pct": -0.2878
+          "trades": 27,
+          "win_rate_pct": 18.52,
+          "net_return_compounded_pct": -7.28,
+          "profit_factor": 0.297,
+          "average_trade_pct": -0.2779,
+          "expectancy_pct": -0.2779
         }
       },
       "profitability_gate": {
@@ -283,19 +283,19 @@
     "BNBUSDT": {
       "status": "COMPLETED",
       "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
-      "total_candles": 8698,
-      "training_candles": 5218,
+      "total_candles": 8701,
+      "training_candles": 5220,
       "validation_candles": 1740,
-      "test_candles": 1740,
-      "test_start_index": 6958,
-      "test_start_time": 1796038200000,
+      "test_candles": 1741,
+      "test_start_index": 6960,
+      "test_start_time": 1796040000000,
       "trades": 66,
       "win_rate_pct": 27.27,
-      "net_return_compounded_pct": 9.876,
-      "profit_factor": 1.456,
-      "average_trade_pct": 0.1634,
-      "expectancy_pct": 0.1634,
-      "net_return_pct": 9.876,
+      "net_return_compounded_pct": 8.249,
+      "profit_factor": 1.37,
+      "average_trade_pct": 0.141,
+      "expectancy_pct": 0.141,
+      "net_return_pct": 8.249,
       "max_drawdown_pct": 10.36,
       "long": {
         "trades": 27,
@@ -308,27 +308,27 @@
       "short": {
         "trades": 39,
         "win_rate_pct": 30.77,
-        "net_return_compounded_pct": 17.656,
-        "profit_factor": 2.199,
-        "average_trade_pct": 0.4511,
-        "expectancy_pct": 0.4511
+        "net_return_compounded_pct": 15.914,
+        "profit_factor": 1.998,
+        "average_trade_pct": 0.4133,
+        "expectancy_pct": 0.4133
       },
       "by_exit_regime": {
         "HIGH_VOLATILITY": {
-          "trades": 24,
-          "win_rate_pct": 37.5,
-          "net_return_compounded_pct": 17.883,
-          "profit_factor": 2.578,
-          "average_trade_pct": 0.7397,
-          "expectancy_pct": 0.7397
+          "trades": 25,
+          "win_rate_pct": 36.0,
+          "net_return_compounded_pct": 15.733,
+          "profit_factor": 2.218,
+          "average_trade_pct": 0.6371,
+          "expectancy_pct": 0.6371
         },
         "RANGE": {
-          "trades": 42,
-          "win_rate_pct": 21.43,
-          "net_return_compounded_pct": -6.793,
-          "profit_factor": 0.439,
-          "average_trade_pct": -0.166,
-          "expectancy_pct": -0.166
+          "trades": 41,
+          "win_rate_pct": 21.95,
+          "net_return_compounded_pct": -6.466,
+          "profit_factor": 0.451,
+          "average_trade_pct": -0.1615,
+          "expectancy_pct": -0.1615
         }
       },
       "profitability_gate": {
@@ -347,20 +347,20 @@
     "SOLUSDT": {
       "status": "COMPLETED",
       "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
-      "total_candles": 8698,
-      "training_candles": 5218,
+      "total_candles": 8701,
+      "training_candles": 5220,
       "validation_candles": 1740,
-      "test_candles": 1740,
-      "test_start_index": 6958,
-      "test_start_time": 1796038200000,
+      "test_candles": 1741,
+      "test_start_index": 6960,
+      "test_start_time": 1796040000000,
       "trades": 71,
       "win_rate_pct": 30.99,
-      "net_return_compounded_pct": -3.646,
-      "profit_factor": 0.921,
-      "average_trade_pct": -0.0383,
-      "expectancy_pct": -0.0383,
-      "net_return_pct": -3.646,
-      "max_drawdown_pct": 12.95,
+      "net_return_compounded_pct": -5.163,
+      "profit_factor": 0.881,
+      "average_trade_pct": -0.0604,
+      "expectancy_pct": -0.0604,
+      "net_return_pct": -5.163,
+      "max_drawdown_pct": 14.32,
       "long": {
         "trades": 18,
         "win_rate_pct": 22.22,
@@ -372,27 +372,27 @@
       "short": {
         "trades": 53,
         "win_rate_pct": 33.96,
-        "net_return_compounded_pct": 1.781,
-        "profit_factor": 1.104,
-        "average_trade_pct": 0.0509,
-        "expectancy_pct": 0.0509
+        "net_return_compounded_pct": 0.179,
+        "profit_factor": 1.041,
+        "average_trade_pct": 0.0213,
+        "expectancy_pct": 0.0213
       },
       "by_exit_regime": {
         "HIGH_VOLATILITY": {
-          "trades": 55,
-          "win_rate_pct": 34.55,
-          "net_return_compounded_pct": 2.284,
-          "profit_factor": 1.115,
-          "average_trade_pct": 0.0588,
-          "expectancy_pct": 0.0588
+          "trades": 56,
+          "win_rate_pct": 33.93,
+          "net_return_compounded_pct": 0.221,
+          "profit_factor": 1.04,
+          "average_trade_pct": 0.0217,
+          "expectancy_pct": 0.0217
         },
         "RANGE": {
-          "trades": 13,
-          "win_rate_pct": 15.38,
-          "net_return_compounded_pct": -5.416,
-          "profit_factor": 0.061,
-          "average_trade_pct": -0.4268,
-          "expectancy_pct": -0.4268
+          "trades": 12,
+          "win_rate_pct": 16.67,
+          "net_return_compounded_pct": -4.989,
+          "profit_factor": 0.066,
+          "average_trade_pct": -0.4249,
+          "expectancy_pct": -0.4249
         },
         "TRENDING_UP": {
           "trades": 3,
@@ -419,27 +419,27 @@
     "XRPUSDT": {
       "status": "COMPLETED",
       "method": "Chronological 60% development / 20% validation / untouched final 20% holdout; fixed EMA50/EMA200 plus MACD rules; next-open execution",
-      "total_candles": 8698,
-      "training_candles": 5218,
+      "total_candles": 8701,
+      "training_candles": 5220,
       "validation_candles": 1740,
-      "test_candles": 1740,
-      "test_start_index": 6958,
-      "test_start_time": 1796038200000,
-      "trades": 80,
-      "win_rate_pct": 26.25,
-      "net_return_compounded_pct": -13.366,
+      "test_candles": 1741,
+      "test_start_index": 6960,
+      "test_start_time": 1796040000000,
+      "trades": 81,
+      "win_rate_pct": 25.93,
+      "net_return_compounded_pct": -13.396,
       "profit_factor": 0.621,
-      "average_trade_pct": -0.1743,
-      "expectancy_pct": -0.1743,
-      "net_return_pct": -13.366,
-      "max_drawdown_pct": 15.8,
+      "average_trade_pct": -0.1726,
+      "expectancy_pct": -0.1726,
+      "net_return_pct": -13.396,
+      "max_drawdown_pct": 15.82,
       "long": {
-        "trades": 44,
-        "win_rate_pct": 13.64,
-        "net_return_compounded_pct": -14.217,
-        "profit_factor": 0.244,
-        "average_trade_pct": -0.3459,
-        "expectancy_pct": -0.3459
+        "trades": 45,
+        "win_rate_pct": 13.33,
+        "net_return_compounded_pct": -14.247,
+        "profit_factor": 0.243,
+        "average_trade_pct": -0.339,
+        "expectancy_pct": -0.339
       },
       "short": {
         "trades": 36,
@@ -459,12 +459,12 @@
           "expectancy_pct": -0.0617
         },
         "RANGE": {
-          "trades": 44,
-          "win_rate_pct": 20.45,
-          "net_return_compounded_pct": -10.753,
+          "trades": 45,
+          "win_rate_pct": 20.0,
+          "net_return_compounded_pct": -10.784,
           "profit_factor": 0.316,
-          "average_trade_pct": -0.2569,
-          "expectancy_pct": -0.2569
+          "average_trade_pct": -0.2519,
+          "expectancy_pct": -0.2519
         },
         "TRENDING_UP": {
           "trades": 1,
