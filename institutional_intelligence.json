@@ -1,44 +1,47 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-19T07:43:38.041807+00:00",
+  "generated_at": "2026-12-19T08:23:46.291181+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
-    "ema50_200_spread_pct": -14.715,
-    "ema50_slope_6h_pct": -0.375,
-    "atr_pct": 0.3071,
+    "ema50_200_spread_pct": -14.5316,
+    "ema50_slope_6h_pct": -0.1559,
+    "atr_pct": 0.3526,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
   "volume_profile": {
     "status": "AVAILABLE",
     "method": "15m typical-price volume bins; last 400 candles maximum",
-    "poc": 44830.21,
-    "value_area_high": 45875.83,
-    "value_area_low": 44083.33,
-    "vwap": 44866.86,
-    "last_price": 47123.7,
+    "poc": 44817.3,
+    "value_area_high": 45903.37,
+    "value_area_low": 44041.53,
+    "vwap": 44885.85,
+    "last_price": 47299.7,
     "price_vs_vwap": "ABOVE",
-    "total_sampled_volume": 430421.7993,
+    "total_sampled_volume": 429343.0028,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
+    "status": "BEARISH_SWEEP_REJECTION",
+    "level": 47364.9,
+    "wick": 47454.9,
+    "note": "Latest completed 15m candle swept the prior 20-bar high and closed back below."
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7952,
-    "call_open_interest": 271055.5,
-    "put_open_interest": 215553.4,
-    "call_volume_24h": 16377.0,
-    "put_volume_24h": 16548.4,
-    "average_call_mark_iv_pct": 80.37,
-    "average_put_mark_iv_pct": 80.37,
+    "put_call_open_interest_ratio": 0.788,
+    "call_open_interest": 267748.7,
+    "put_open_interest": 210983.9,
+    "call_volume_24h": 14110.4,
+    "put_volume_24h": 14914.3,
+    "average_call_mark_iv_pct": 78.21,
+    "average_put_mark_iv_pct": 78.21,
     "approx_max_pain_strike": 58000.0,
-    "btc_index_price": 47065.18,
-    "instruments_sampled": 1018,
+    "btc_index_price": 47257.38,
+    "instruments_sampled": 1008,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
   "macro_correlations": {
@@ -67,20 +70,20 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 41.9,
-      "recent_momentum_pct": 0.0399,
-      "ema_spread_bps": 30.76,
-      "atr_pct": 0.3071,
+      "directional_score": 42.76,
+      "recent_momentum_pct": 0.1514,
+      "ema_spread_bps": 33.03,
+      "atr_pct": 0.3526,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "4h": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -27.69,
-      "recent_momentum_pct": 2.6296,
-      "ema_spread_bps": 36.11,
-      "atr_pct": 2.3107,
+      "directional_score": -8.81,
+      "recent_momentum_pct": 0.6571,
+      "ema_spread_bps": 70.65,
+      "atr_pct": 2.2939,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +165,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1565s"
+        "detail": "candle age 1279s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -215,7 +218,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.7,
+    "market_snapshot_age_minutes": 3.46,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
