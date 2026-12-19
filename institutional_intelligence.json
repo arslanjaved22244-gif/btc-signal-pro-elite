@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-19T03:21:14.306853+00:00",
+  "generated_at": "2026-12-19T04:11:16.737030+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "HIGH_VOLATILITY",
-    "ema50_200_spread_pct": -14.8836,
-    "ema50_slope_6h_pct": -0.583,
-    "atr_pct": 0.6635,
+    "ema50_200_spread_pct": -14.715,
+    "ema50_slope_6h_pct": -0.375,
+    "atr_pct": 0.6682,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -17,10 +17,10 @@
     "poc": 44830.21,
     "value_area_high": 45875.83,
     "value_area_low": 44083.33,
-    "vwap": 44842.72,
-    "last_price": 46749.0,
+    "vwap": 44843.14,
+    "last_price": 46919.9,
     "price_vs_vwap": "ABOVE",
-    "total_sampled_volume": 434287.3114,
+    "total_sampled_volume": 432591.6074,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
@@ -29,15 +29,15 @@
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7921,
-    "call_open_interest": 270405.7,
-    "put_open_interest": 214184.5,
-    "call_volume_24h": 16929.4,
-    "put_volume_24h": 17814.9,
-    "average_call_mark_iv_pct": 80.11,
-    "average_put_mark_iv_pct": 80.11,
+    "put_call_open_interest_ratio": 0.7945,
+    "call_open_interest": 270538.5,
+    "put_open_interest": 214945.5,
+    "call_volume_24h": 16633.9,
+    "put_volume_24h": 17859.6,
+    "average_call_mark_iv_pct": 79.79,
+    "average_put_mark_iv_pct": 79.79,
     "approx_max_pain_strike": 58000.0,
-    "btc_index_price": 46750.32,
+    "btc_index_price": 46970.16,
     "instruments_sampled": 1014,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -67,20 +67,20 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 62.92,
-      "recent_momentum_pct": -0.0115,
-      "ema_spread_bps": 70.05,
-      "atr_pct": 0.6635,
+      "directional_score": 59.66,
+      "recent_momentum_pct": 0.0051,
+      "ema_spread_bps": 61.27,
+      "atr_pct": 0.6682,
       "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "4h": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -61.49,
-      "recent_momentum_pct": -0.1062,
-      "ema_spread_bps": -3.15,
-      "atr_pct": 2.3421,
+      "directional_score": -27.69,
+      "recent_momentum_pct": 2.6296,
+      "ema_spread_bps": 36.11,
+      "atr_pct": 2.3107,
       "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +162,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1124s"
+        "detail": "candle age 1408s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +197,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.53m"
+        "detail": "news snapshot age 0.57m"
       },
       {
         "name": "trump_public_post_archive",
@@ -207,7 +207,7 @@
       {
         "name": "cross_exchange_perpetuals",
         "passed": true,
-        "detail": "2 venues available; snapshot age 0.06m"
+        "detail": "2 venues available; snapshot age 0.07m"
       },
       {
         "name": "continuous_liquidation_stream",
@@ -215,7 +215,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.29,
+    "market_snapshot_age_minutes": 3.63,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
