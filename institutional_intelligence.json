@@ -1,26 +1,26 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-21T18:59:37.681870+00:00",
+  "generated_at": "2026-12-21T19:42:12.124827+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
     "ema50_200_spread_pct": -12.9052,
     "ema50_slope_6h_pct": -0.2641,
-    "atr_pct": 0.4391,
+    "atr_pct": 0.3982,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
   "volume_profile": {
     "status": "AVAILABLE",
     "method": "15m typical-price volume bins; last 400 candles maximum",
-    "poc": 45672.0,
-    "value_area_high": 47306.0,
-    "value_area_low": 45178.0,
-    "vwap": 45837.24,
-    "last_price": 44803.0,
+    "poc": 44836.0,
+    "value_area_high": 46470.0,
+    "value_area_low": 43810.0,
+    "vwap": 45835.16,
+    "last_price": 44726.8,
     "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 328395.2495,
+    "total_sampled_volume": 319649.2884,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
@@ -29,16 +29,16 @@
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7857,
-    "call_open_interest": 270295.9,
-    "put_open_interest": 212374.1,
-    "call_volume_24h": 14225.8,
-    "put_volume_24h": 21642.3,
-    "average_call_mark_iv_pct": 79.73,
-    "average_put_mark_iv_pct": 79.73,
+    "put_call_open_interest_ratio": 0.7833,
+    "call_open_interest": 270744.2,
+    "put_open_interest": 212072.6,
+    "call_volume_24h": 14495.1,
+    "put_volume_24h": 22059.0,
+    "average_call_mark_iv_pct": 80.36,
+    "average_put_mark_iv_pct": 80.36,
     "approx_max_pain_strike": 58000.0,
-    "btc_index_price": 44795.29,
-    "instruments_sampled": 964,
+    "btc_index_price": 44761.5,
+    "instruments_sampled": 966,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
   "macro_correlations": {
@@ -46,17 +46,17 @@
     "window": "14 days of hourly returns",
     "correlations_vs_btc": {
       "NASDAQ": {
-        "correlation": 0.166,
+        "correlation": 0.164,
         "samples": 70,
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": -0.4,
+        "correlation": -0.427,
         "samples": 240,
         "status": "AVAILABLE"
       },
       "GOLD": {
-        "correlation": 0.498,
+        "correlation": 0.525,
         "samples": 230,
         "status": "AVAILABLE"
       }
@@ -67,10 +67,10 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -24.14,
-      "recent_momentum_pct": 0.042,
-      "ema_spread_bps": -21.49,
-      "atr_pct": 0.4391,
+      "directional_score": -26.49,
+      "recent_momentum_pct": -0.1355,
+      "ema_spread_bps": -24.39,
+      "atr_pct": 0.3982,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +162,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1648s"
+        "detail": "candle age 1437s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +197,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.47m"
+        "detail": "news snapshot age 0.52m"
       },
       {
         "name": "trump_public_post_archive",
@@ -215,7 +215,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.02,
+    "market_snapshot_age_minutes": 4.41,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
