@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-24T04:36:34.070700+00:00",
+  "generated_at": "2026-12-24T05:34:56.448469+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "TRANSITION",
     "ema50_200_spread_pct": -11.1697,
     "ema50_slope_6h_pct": 0.4416,
-    "atr_pct": 0.3,
+    "atr_pct": 0.2742,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -17,27 +17,29 @@
     "poc": 45015.68,
     "value_area_high": 46895.1,
     "value_area_low": 44747.19,
-    "vwap": 46202.39,
-    "last_price": 47230.9,
+    "vwap": 46205.72,
+    "last_price": 47427.1,
     "price_vs_vwap": "ABOVE",
-    "total_sampled_volume": 308019.7283,
+    "total_sampled_volume": 308675.2695,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
+    "status": "BREAKOUT_ABOVE_PRIOR_RANGE",
+    "level": 47280.0,
+    "note": "Close is above prior 20-bar high; retest/volume confirmation still required."
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.6949,
-    "call_open_interest": 290578.3,
-    "put_open_interest": 201934.7,
-    "call_volume_24h": 8854.5,
-    "put_volume_24h": 9753.5,
-    "average_call_mark_iv_pct": 79.62,
-    "average_put_mark_iv_pct": 79.62,
+    "put_call_open_interest_ratio": 0.6931,
+    "call_open_interest": 291362.4,
+    "put_open_interest": 201934.6,
+    "call_volume_24h": 7576.9,
+    "put_volume_24h": 8761.4,
+    "average_call_mark_iv_pct": 79.91,
+    "average_put_mark_iv_pct": 79.91,
     "approx_max_pain_strike": 55000.0,
-    "btc_index_price": 47143.64,
+    "btc_index_price": 47480.45,
     "instruments_sampled": 984,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -46,18 +48,18 @@
     "window": "14 days of hourly returns",
     "correlations_vs_btc": {
       "NASDAQ": {
-        "correlation": 0.015,
+        "correlation": 0.019,
         "samples": 70,
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": -0.299,
-        "samples": 240,
+        "correlation": -0.283,
+        "samples": 239,
         "status": "AVAILABLE"
       },
       "GOLD": {
-        "correlation": 0.43,
-        "samples": 230,
+        "correlation": 0.414,
+        "samples": 229,
         "status": "AVAILABLE"
       }
     },
@@ -67,10 +69,10 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 6.47,
-      "recent_momentum_pct": 0.0731,
-      "ema_spread_bps": 7.26,
-      "atr_pct": 0.3,
+      "directional_score": 11.05,
+      "recent_momentum_pct": 0.4762,
+      "ema_spread_bps": 12.76,
+      "atr_pct": 0.2742,
       "regime": "TRANSITION",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +164,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1131s"
+        "detail": "candle age 1009s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +199,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.5m"
+        "detail": "news snapshot age 0.53m"
       },
       {
         "name": "trump_public_post_archive",
@@ -215,7 +217,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.53,
+    "market_snapshot_age_minutes": 4.3,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
