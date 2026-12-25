@@ -1,7 +1,7 @@
 {
   "system": "BTC Signal Pro Elite Hybrid Confluence Engine",
   "version": "4.3-hybrid-sweep-validated-futures",
-  "generated_at": "2026-12-25T04:48:26.877322+00:00",
+  "generated_at": "2026-12-25T05:41:36.400632+00:00",
   "symbol": "BTCUSDT",
   "market_type": "USDT_PERPETUAL_FUTURES",
   "market_exchange": "GATEIO",
@@ -19,7 +19,7 @@
       "SHORT": 0.0
     },
     "risk_levels": {
-      "entry_reference": 49243.6,
+      "entry_reference": 49682.7,
       "stop_loss": null,
       "take_profit_1": null,
       "take_profit_2": null,
@@ -28,13 +28,13 @@
     "authorization": "PAPER_AND_OBSERVATION_ONLY_NO_LIVE_APPROVAL"
   },
   "early_setup": {
-    "direction": "WAIT",
-    "status": "NO_CLEAR_EARLY_SETUP",
+    "direction": "LONG",
+    "status": "EARLY_SETUP_ONLY_NOT_ENTRY",
     "momentum_scores": {
-      "LONG": 1.5,
+      "LONG": 3.5,
       "SHORT": 0.0
     },
-    "momentum_margin": 1.5,
+    "momentum_margin": 3.5,
     "note": "Early setup is a watchlist hint only, not an entry signal. Confirm the main signal and manual risk levels before any trade."
   },
   "confidence_score": 17.65,
@@ -46,18 +46,18 @@
     "15m": {
       "available": true,
       "bias": "BULLISH",
-      "momentum_bias": "NEUTRAL",
-      "price": 49243.6,
-      "ema50": 49041.63,
-      "ema200": 47989.55,
-      "rsi14": 51.02,
-      "atr14": 183.2,
+      "momentum_bias": "BULLISH",
+      "price": 49682.7,
+      "ema50": 49104.39,
+      "ema200": 48047.25,
+      "rsi14": 64.32,
+      "atr14": 182.8,
       "macd": {
-        "line": 85.48731,
-        "signal": 117.81885,
-        "histogram": -32.33154
+        "line": 106.61981,
+        "signal": 101.04301,
+        "histogram": 5.5768
       },
-      "age_seconds": 1852
+      "age_seconds": 1440
     },
     "4h": {
       "available": true,
@@ -73,7 +73,7 @@
         "signal": 543.5433,
         "histogram": 254.28902
       },
-      "age_seconds": 17152
+      "age_seconds": 20340
     },
     "1d": {
       "available": false,
@@ -87,7 +87,7 @@
   "observed_liquidation_clusters": {
     "status": "NO_EVENTS_OBSERVED",
     "source": "Binance USD-M forceOrder WebSocket",
-    "generated_at": "2026-12-25T04:48:19.326843+00:00",
+    "generated_at": "2026-12-25T05:41:28.912530+00:00",
     "sample_window_seconds": 10,
     "continuous": false,
     "events_analyzed": 0,
@@ -101,7 +101,7 @@
   },
   "microstructure_radar": {
     "status": "ANALYZED",
-    "price_impulse_pct": -0.10913,
+    "price_impulse_pct": 0.43199,
     "cvd_base": null,
     "taker_buy_sell_ratio": null,
     "open_interest_change_pct": null,
@@ -133,7 +133,7 @@
     "signal": "WAIT"
   },
   "risk_levels": {
-    "entry_reference": 49243.6,
+    "entry_reference": 49682.7,
     "stop_loss": null,
     "take_profit_1": null,
     "take_profit_2": null,
@@ -143,10 +143,10 @@
   "data_quality": {
     "core_timeframes_ok": true,
     "history_coverage_ok": true,
-    "all_symbols_fresh": false,
+    "all_symbols_fresh": true,
     "venue_consistent": true,
     "futures_only": true,
-    "status": "DEGRADED",
+    "status": "HEALTHY",
     "required_symbols": [
       "BTCUSDT",
       "ETHUSDT",
@@ -155,11 +155,11 @@
       "XRPUSDT"
     ],
     "symbol_freshness": {
-      "BTCUSDT": false,
-      "ETHUSDT": false,
-      "BNBUSDT": false,
-      "SOLUSDT": false,
-      "XRPUSDT": false
+      "BTCUSDT": true,
+      "ETHUSDT": true,
+      "BNBUSDT": true,
+      "SOLUSDT": true,
+      "XRPUSDT": true
     },
     "timeframes_used": [
       "15m",
@@ -172,7 +172,6 @@
       "1d"
     ],
     "warnings": [
-      "One or more required coins/timeframes are missing or not live-fresh.",
       "mark_price_funding feed unavailable: Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please",
       "open_interest_current feed unavailable: Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please",
       "open_interest_history_15m feed unavailable: Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please",
@@ -184,43 +183,43 @@
     "feed_diagnostics": {
       "mark_price_funding": {
         "ok": false,
-        "latency_ms": 5373,
+        "latency_ms": 5537,
         "error": "Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you be | https://fapi1.binance."
       },
       "open_interest_current": {
         "ok": false,
-        "latency_ms": 5291,
+        "latency_ms": 5376,
         "error": "Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you be | https://fapi1.binance."
       },
       "open_interest_history_15m": {
         "ok": false,
-        "latency_ms": 5119,
+        "latency_ms": 5444,
         "error": "Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you be | https://fapi1.binance."
       },
       "taker_flow_15m": {
         "ok": false,
-        "latency_ms": 5316,
+        "latency_ms": 5369,
         "error": "Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you be | https://fapi1.binance."
       },
       "order_book": {
         "ok": false,
-        "latency_ms": 5353,
+        "latency_ms": 5365,
         "error": "Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you be | https://fapi1.binance."
       },
       "recent_agg_trades": {
         "ok": false,
-        "latency_ms": 5189,
+        "latency_ms": 5110,
         "error": "Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you be | https://fapi1.binance."
       },
       "funding_history": {
         "ok": false,
-        "latency_ms": 5270,
+        "latency_ms": 5104,
         "error": "Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please contact customer service if you be | https://fapi1.binance."
       }
     }
   },
   "news_guard": {
-    "generated_at": "2026-12-25T04:47:55.279146+00:00",
+    "generated_at": "2026-12-25T05:41:04.752534+00:00",
     "source": "Google News RSS public fallback + Trump's Truth independent archive (unofficial)",
     "available": true,
     "block": false,
@@ -234,7 +233,7 @@
   },
   "volatility_guard": {
     "blocked": false,
-    "atr_15m_pct": 0.372,
+    "atr_15m_pct": 0.3679,
     "atr_threshold_pct": 0.45,
     "range_spike": false
   },
@@ -263,7 +262,6 @@
     "warning": "Run walk_forward_optimizer.py with closed BTC OHLCV candles to generate a report."
   },
   "warnings": [
-    "One or more required coins/timeframes are missing or not live-fresh.",
     "mark_price_funding feed unavailable: Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please",
     "open_interest_current feed unavailable: Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please",
     "open_interest_history_15m feed unavailable: Binance USD-M REST unavailable; archive fallback required: https://fapi.binance.com: HTTP 451: {\n  \"code\": 0,\n  \"msg\": \"Service unavailable from a restricted location according to 'b. Eligibility' in https://www.binance.com/en/terms. Please",
