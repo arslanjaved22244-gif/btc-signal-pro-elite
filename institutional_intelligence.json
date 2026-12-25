@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-25T16:37:21.229492+00:00",
+  "generated_at": "2026-12-25T17:24:41.367309+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "HIGH_VOLATILITY",
     "ema50_200_spread_pct": -9.0729,
     "ema50_slope_6h_pct": 1.3068,
-    "atr_pct": 0.5629,
+    "atr_pct": 0.4659,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -15,12 +15,12 @@
     "status": "AVAILABLE",
     "method": "15m typical-price volume bins; last 400 candles maximum",
     "poc": 45413.62,
-    "value_area_high": 48774.95,
+    "value_area_high": 48906.77,
     "value_area_low": 44425.0,
-    "vwap": 47470.45,
-    "last_price": 49407.8,
+    "vwap": 47489.36,
+    "last_price": 49455.6,
     "price_vs_vwap": "ABOVE",
-    "total_sampled_volume": 367747.2436,
+    "total_sampled_volume": 368470.7641,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
@@ -29,15 +29,15 @@
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7731,
-    "call_open_interest": 171610.1,
-    "put_open_interest": 132676.0,
-    "call_volume_24h": 13589.6,
-    "put_volume_24h": 15294.8,
-    "average_call_mark_iv_pct": 64.04,
-    "average_put_mark_iv_pct": 64.04,
+    "put_call_open_interest_ratio": 0.7745,
+    "call_open_interest": 171812.3,
+    "put_open_interest": 133060.5,
+    "call_volume_24h": 13427.4,
+    "put_volume_24h": 15174.7,
+    "average_call_mark_iv_pct": 63.44,
+    "average_put_mark_iv_pct": 63.44,
     "approx_max_pain_strike": 52000.0,
-    "btc_index_price": 49375.34,
+    "btc_index_price": 49454.14,
     "instruments_sampled": 960,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -46,18 +46,18 @@
     "window": "14 days of hourly returns",
     "correlations_vs_btc": {
       "NASDAQ": {
-        "correlation": 0.299,
-        "samples": 64,
+        "correlation": 0.302,
+        "samples": 63,
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": 0.105,
-        "samples": 209,
+        "correlation": 0.048,
+        "samples": 208,
         "status": "AVAILABLE"
       },
       "GOLD": {
-        "correlation": -0.006,
-        "samples": 200,
+        "correlation": 0.02,
+        "samples": 199,
         "status": "AVAILABLE"
       }
     },
@@ -67,10 +67,10 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -19.01,
-      "recent_momentum_pct": 0.0642,
-      "ema_spread_bps": -38.31,
-      "atr_pct": 0.5629,
+      "directional_score": -16.24,
+      "recent_momentum_pct": -0.1077,
+      "ema_spread_bps": -28.28,
+      "atr_pct": 0.4659,
       "regime": "HIGH_VOLATILITY",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +162,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1175s"
+        "detail": "candle age 1324s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +197,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.52m"
+        "detail": "news snapshot age 0.5m"
       },
       {
         "name": "trump_public_post_archive",
@@ -215,7 +215,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.91,
+    "market_snapshot_age_minutes": 3.63,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
