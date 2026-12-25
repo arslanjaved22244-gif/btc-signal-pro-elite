@@ -1,13 +1,13 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2026-12-25T06:36:33.922842+00:00",
+  "generated_at": "2026-12-25T07:53:48.917791+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "TRANSITION",
     "ema50_200_spread_pct": -9.8335,
     "ema50_slope_6h_pct": 1.1124,
-    "atr_pct": 0.3607,
+    "atr_pct": 0.3882,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
@@ -15,12 +15,12 @@
     "status": "AVAILABLE",
     "method": "15m typical-price volume bins; last 400 candles maximum",
     "poc": 45057.9,
-    "value_area_high": 48107.33,
+    "value_area_high": 48222.41,
     "value_area_low": 44425.0,
-    "vwap": 46965.65,
-    "last_price": 49705.6,
+    "vwap": 47009.36,
+    "last_price": 49498.4,
     "price_vs_vwap": "ABOVE",
-    "total_sampled_volume": 348940.9142,
+    "total_sampled_volume": 347526.008,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
@@ -30,14 +30,14 @@
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
     "put_call_open_interest_ratio": 0.6902,
-    "call_open_interest": 293926.3,
-    "put_open_interest": 202869.1,
-    "call_volume_24h": 17198.7,
-    "put_volume_24h": 9046.2,
-    "average_call_mark_iv_pct": 79.63,
-    "average_put_mark_iv_pct": 79.63,
+    "call_open_interest": 293995.2,
+    "put_open_interest": 202917.3,
+    "call_volume_24h": 17536.3,
+    "put_volume_24h": 9141.6,
+    "average_call_mark_iv_pct": 79.89,
+    "average_put_mark_iv_pct": 79.89,
     "approx_max_pain_strike": 55000.0,
-    "btc_index_price": 49734.44,
+    "btc_index_price": 50053.14,
     "instruments_sampled": 1064,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
@@ -46,18 +46,18 @@
     "window": "14 days of hourly returns",
     "correlations_vs_btc": {
       "NASDAQ": {
-        "correlation": 0.298,
+        "correlation": 0.3,
         "samples": 66,
         "status": "AVAILABLE"
       },
       "DXY": {
-        "correlation": 0.046,
-        "samples": 219,
+        "correlation": 0.143,
+        "samples": 218,
         "status": "AVAILABLE"
       },
       "GOLD": {
-        "correlation": 0.154,
-        "samples": 210,
+        "correlation": 0.053,
+        "samples": 209,
         "status": "AVAILABLE"
       }
     },
@@ -67,10 +67,10 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "LONG_BIAS",
-      "directional_score": 27.81,
-      "recent_momentum_pct": 0.0209,
-      "ema_spread_bps": 28.01,
-      "atr_pct": 0.3607,
+      "directional_score": 21.95,
+      "recent_momentum_pct": 0.0954,
+      "ema_spread_bps": 16.5,
+      "atr_pct": 0.3882,
       "regime": "TRANSITION",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -162,7 +162,7 @@
       {
         "name": "15m_futures_candles",
         "passed": true,
-        "detail": "candle age 1144s"
+        "detail": "candle age 1274s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +197,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.5m"
+        "detail": "news snapshot age 0.59m"
       },
       {
         "name": "trump_public_post_archive",
@@ -207,7 +207,7 @@
       {
         "name": "cross_exchange_perpetuals",
         "passed": true,
-        "detail": "2 venues available; snapshot age 0.06m"
+        "detail": "2 venues available; snapshot age 0.07m"
       },
       {
         "name": "continuous_liquidation_stream",
@@ -215,7 +215,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.26,
+    "market_snapshot_age_minutes": 3.6,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
