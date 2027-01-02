@@ -1,44 +1,46 @@
 {
   "system": "BTC Signal Pro Elite Institutional Intelligence",
   "version": "1.0-six-upgrades",
-  "generated_at": "2027-01-02T07:16:03.261630+00:00",
+  "generated_at": "2027-01-02T14:33:15.157431+00:00",
   "market_regime": {
     "status": "AVAILABLE",
     "regime": "BEAR_TREND",
-    "ema50_200_spread_pct": -4.214,
-    "ema50_slope_6h_pct": -0.1055,
-    "atr_pct": 0.3668,
+    "ema50_200_spread_pct": -4.3357,
+    "ema50_slope_6h_pct": -0.4832,
+    "atr_pct": 0.3169,
     "source_timeframe": "4h trend + 15m volatility",
     "note": "Rule-based regime classification, not a forecast."
   },
   "volume_profile": {
     "status": "AVAILABLE",
     "method": "15m typical-price volume bins; last 400 candles maximum",
-    "poc": 49173.58,
+    "poc": 49288.43,
     "value_area_high": 50035.0,
-    "value_area_low": 47623.02,
-    "vwap": 49052.25,
-    "last_price": 46897.0,
+    "value_area_low": 47048.74,
+    "vwap": 48943.97,
+    "last_price": 46702.7,
     "price_vs_vwap": "BELOW",
-    "total_sampled_volume": 309822.8189,
+    "total_sampled_volume": 306553.8081,
     "note": "Estimated profile from candle volume, not exchange tick-level volume-at-price."
   },
   "liquidity_structure": {
-    "status": "NO_CONFIRMED_SWEEP_OR_BREAKOUT"
+    "status": "BREAKDOWN_BELOW_PRIOR_RANGE",
+    "level": 46793.0,
+    "note": "Close is below prior 20-bar low; retest/volume confirmation still required."
   },
   "options": {
     "status": "AVAILABLE",
     "venue": "Deribit public BTC options",
-    "put_call_open_interest_ratio": 0.7781,
-    "call_open_interest": 184360.8,
-    "put_open_interest": 143450.1,
-    "call_volume_24h": 7824.1,
-    "put_volume_24h": 14268.8,
-    "average_call_mark_iv_pct": 68.2,
-    "average_put_mark_iv_pct": 68.2,
+    "put_call_open_interest_ratio": 0.7774,
+    "call_open_interest": 185018.3,
+    "put_open_interest": 143825.4,
+    "call_volume_24h": 6189.6,
+    "put_volume_24h": 12643.7,
+    "average_call_mark_iv_pct": 67.35,
+    "average_put_mark_iv_pct": 67.35,
     "approx_max_pain_strike": 52000.0,
-    "btc_index_price": 46907.56,
-    "instruments_sampled": 998,
+    "btc_index_price": 46708.63,
+    "instruments_sampled": 988,
     "note": "Aggregated listed BTC options snapshot; max-pain is an approximation across returned instruments, not a price target."
   },
   "macro_correlations": {
@@ -67,20 +69,20 @@
     "15m": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -41.31,
-      "recent_momentum_pct": 0.0621,
-      "ema_spread_bps": -26.97,
-      "atr_pct": 0.3668,
+      "directional_score": -16.25,
+      "recent_momentum_pct": -0.3776,
+      "ema_spread_bps": -10.5,
+      "atr_pct": 0.3169,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
     "4h": {
       "status": "RESEARCH_ONLY",
       "scenario": "SHORT_BIAS",
-      "directional_score": -17.99,
-      "recent_momentum_pct": -0.1922,
-      "ema_spread_bps": -69.18,
-      "atr_pct": 2.1293,
+      "directional_score": -52.28,
+      "recent_momentum_pct": 0.8133,
+      "ema_spread_bps": -121.71,
+      "atr_pct": 1.7182,
       "regime": "BEAR_TREND",
       "note": "Heuristic scenario, not a calibrated probability or an entry signal."
     },
@@ -156,13 +158,13 @@
   },
   "feed_health": {
     "status": "PARTIAL",
-    "passed": 5,
+    "passed": 4,
     "total": 11,
     "items": [
       {
         "name": "15m_futures_candles",
-        "passed": true,
-        "detail": "candle age 1715s"
+        "passed": false,
+        "detail": "candle age 1837s"
       },
       {
         "name": "all_strategy_timeframes",
@@ -197,7 +199,7 @@
       {
         "name": "fresh_news_scan",
         "passed": true,
-        "detail": "news snapshot age 0.51m"
+        "detail": "news snapshot age 0.52m"
       },
       {
         "name": "trump_public_post_archive",
@@ -207,7 +209,7 @@
       {
         "name": "cross_exchange_perpetuals",
         "passed": true,
-        "detail": "2 venues available; snapshot age 0.05m"
+        "detail": "2 venues available; snapshot age 0.06m"
       },
       {
         "name": "continuous_liquidation_stream",
@@ -215,7 +217,7 @@
         "detail": "runner heartbeat missing / stream disconnected"
       }
     ],
-    "market_snapshot_age_minutes": 3.52,
+    "market_snapshot_age_minutes": 3.67,
     "note": "A feed marked unavailable is not guessed or replaced. Continuous liquidation health requires the always-on runner heartbeat; GitHub Actions sampled liquidation data does not count as a continuous stream."
   },
   "execution": "MANUAL_ONLY_NO_ORDERS",
